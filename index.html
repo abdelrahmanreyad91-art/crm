@@ -363,6 +363,7 @@ function openLead(id){
   <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div>
   ${l?`<div style="margin-top:16px"><div class="lb">Activity</div><div class="log">${la.map(a=>`<div><span class="mu">${esc((a.date||"").slice(0,16).replace("T"," "))} · ${esc(a.by)} · <b>${esc(a.type)}</b>${a.outcome?" · "+esc(a.outcome):""}</span><br>${esc(a.note)}</div>`).join("")||'<div class="mu">No activity yet</div>'}</div>
   <div class="g"><select id="at">${ATYPES.map(t=>`<option>${t}</option>`).join("")}</select><input id="ao" placeholder="Outcome (interested / no answer…)"><textarea id="an" class="fu" rows="2" placeholder="Notes"></textarea></div><button id="aa" style="margin-top:8px">${ico("plus")}Log activity</button></div>`:""}
+  ${!l?`<div style="margin-top:12px"><label class="lb">Notes</label><textarea id="nn0" rows="3" placeholder="Notes about this merchant (saved in the activity log)…"></textarea></div>`:""}
   <div class="row sticky"><div>${l&&isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><button class="p" id="sv">${ico("save")}Save</button></div>`;
   $("#ov").classList.add("on");
 }
@@ -380,7 +381,7 @@ async function saveLead(){
   if(d.stage===REACT&&(!old||old.stage!==REACT))d.reactAt=today();
   try{
     if(id){await fs.collection("leads").doc(id).set(d,{merge:true});if(old&&old.stage!==d.stage)logAct({...d,id},"Note","","Stage changed to: "+STAGES[d.stage]);dupSync({...d,id},old)}
-    else{d.created=Date.now();const r=await fs.collection("leads").add(d);dupSync({...d,id:r.id},null)}
+    else{d.created=Date.now();const r=await fs.collection("leads").add(d);dupSync({...d,id:r.id},null);const nt=((document.querySelector("#md #nn0")||{}).value||"").trim();if(nt)await logAct({...d,id:r.id},"Note","",nt)}
     closeM();
   }catch(e){alert("Permission denied or save failed.")}
 }
