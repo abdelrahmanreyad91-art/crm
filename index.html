@@ -57,6 +57,7 @@ tr.r{cursor:pointer}tr.r:hover td{background:var(--sf2)}
 .mv{display:flex;gap:6px;margin-top:9px}.mv button{flex:1;padding:4px}
 .tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);margin-top:6px;color:var(--mu)}
 .tag.late{color:var(--bad);border-color:var(--bad)}
+.tag.warn{color:var(--wr);border-color:var(--wr);font-weight:600}
 .ov{position:fixed;inset:0;background:rgba(8,10,18,.55);backdrop-filter:blur(2px);display:none;justify-content:center;align-items:flex-start;overflow:auto;z-index:9;padding:20px 12px}
 .ov.on{display:flex}
 .modal{background:var(--sf);border-radius:18px;width:100%;max-width:700px;padding:20px;border:1px solid var(--bd);box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -115,7 +116,7 @@ tr.r{cursor:pointer}tr.r:hover td{background:var(--sf2)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 /* ====== Paste your Firebase config here ====== */
-const firebaseConfig={apiKey:"AIzaSyBXPqaJ9wgW9bd-PgNlE39pRhHRooUobkQ",authDomain:"Pabdelrahmancrm.firebaseapp.comASTE",projectId:"abdelrahmancrm",appId:"1:138072675386:web:c4fd59361aeb08e04a9103"};
+const firebaseConfig={apiKey:"PASTE",authDomain:"PASTE",projectId:"PASTE",appId:"PASTE"};
 /* ============================================= */
 
 const STAGES=["New","Contacted","Meeting / Demo","Proposal","KYC Docs","Live","Lost"],LIVE=5,LOST=6;
@@ -146,12 +147,13 @@ up:'<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
 check:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
 cal:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
 bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
-save:'<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/>'};
+save:'<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/>',
+copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'};
 const ico=n=>`<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),fs=firebase.firestore();
-let P=null,users=[],leads=[],acts=[],targets=[],tab="dash",unsubs=[],q="",ed=null;
+let P=null,users=[],leads=[],acts=[],targets=[],dups=[],tab="dash",unsubs=[],q="",ed=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso=()=>new Date().toISOString(),today=()=>nowIso().slice(0,10),month=()=>nowIso().slice(0,7);
@@ -189,32 +191,68 @@ function start(){
   if(P.role==="acquisition"){lq=lq.where("ownerId","==",P.id);aq=aq.where("ownerId","==",P.id);tq=tq.where("userId","==",P.id)}
   else if(P.role==="teamleader"){lq=lq.where("tlId","==",P.id);aq=aq.where("tlId","==",P.id);tq=tq.where("tlId","==",P.id)}
   const sub=(ref,set)=>unsubs.push(ref.onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));paint()},e=>console.error(e)));
-  sub(fs.collection("users"),v=>users=v);sub(lq,v=>leads=v);
+  sub(fs.collection("users"),v=>users=v);sub(lq,v=>leads=v);if(isLead())sub(fs.collection("dups"),v=>dups=v);
   sub(aq,v=>acts=v.sort((a,b)=>(b.date||"").localeCompare(a.date||"")));sub(tq,v=>targets=v);
   shell();
 }
 const TABS=[["dash","Dashboard","dash"],["pipeline","Pipeline","kanban"],["leads","Leads","users"],["acts","Activities","activity"],["targets","Targets","target"]];
 function shell(){
-  const tabs=TABS.concat(P.role==="admin"?[["users","Users","shield"]]:[]);
+  const tabs=TABS.concat(isLead()?[["dups","Duplicates","copy"]]:[],P.role==="admin"?[["users","Users","shield"]]:[]);
   $("#app").innerHTML=`<div class="app"><header class="mtop"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div><div class="row" style="gap:2px">${themeBtn()}<button class="g0" data-lo="1" title="Sign out">${ico("out")}</button></div></header><aside class="side"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div>
   ${tabs.map(t=>`<button class="nv" data-tab="${t[0]}">${ico(t[2])}<span>${t[1]}</span></button>`).join("")}
   <div class="me"><div class="av">${esc((P.name||"?")[0].toUpperCase())}</div><div><b>${esc(P.name)}</b><small class="mu">${RN[P.role]}</small></div>${themeBtn()}<button class="g0" data-lo="1" title="Sign out">${ico("out")}</button></div></aside>
   <main class="main" id="pg"></main></div>`;
   paint(true);
 }
-const SUB={dash:"Overview of your performance this month",pipeline:"Move merchants through the stages",leads:"All merchants you can access",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles"};
+const SUB={dash:"Overview of your performance this month",pipeline:"Move merchants through the stages",leads:"All merchants you can access",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles",dups:"Merchants being worked by more than one person"};
 function paint(force){
   const pg=$("#pg");if(!pg)return;
   const a=document.activeElement;
   if(!force&&a&&a.closest&&a.closest("#pg")&&/INPUT|SELECT/.test(a.tagName))return;
   document.querySelectorAll(".nv").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
-  const T=[...TABS,["users","Users"]].find(t=>t[0]===tab);
+  const T=[...TABS,["dups","Duplicates"],["users","Users"]].find(t=>t[0]===tab);
   const act=tab==="leads"?`<button class="p" data-new="1">${ico("plus")}New merchant</button>`:"";
-  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,leads:leadsV,acts:actsV,targets:targetsV,users:usersV})[tab]();
+  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,leads:leadsV,acts:actsV,targets:targetsV,users:usersV,dups:dupsV})[tab]();
 }
 const search=()=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div></div>`;
 const flt=()=>leads.filter(l=>!q||[l.name,l.contact,l.phone,l.city,l.industry].join(" ").toLowerCase().includes(q.toLowerCase()));
 const dueTag=l=>!l.next||l.stage>=LIVE?"":l.next<today()?`<span class="tag late">Overdue · ${esc(l.next)}</span>`:`<span class="tag">Follow-up · ${esc(l.next)}</span>`;
+
+/* duplicates: same merchant name + same contact person */
+const nm=s=>String(s||"").toLowerCase().replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const hs=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+const dk=(n,c)=>{const a=nm(n),b=nm(c);return a&&b?hs(a+"|"+b):""};
+const dupRec=(l,ow)=>({dupKey:dk(l.name,l.contact),contact:l.contact||"",phone:l.phone||"",leadId:l.id,ownerId:l.ownerId,tlId:l.tlId||"",ownerName:(ow&&ow.name)||"",name:l.name,stage:l.stage,updated:Date.now()});
+const groups=()=>{const m={};dups.filter(d=>d.dupKey).forEach(d=>(m[d.dupKey]=m[d.dupKey]||[]).push(d));return Object.values(m).filter(a=>new Set(a.map(x=>x.ownerId)).size>=2)};
+const dupOf=l=>{const k=l&&dk(l.name,l.contact);if(!k||!isLead())return null;const g=dups.filter(d=>d.dupKey===k);return new Set(g.map(x=>x.ownerId)).size>=2?g:null};
+const dupTag=l=>{const g=dupOf(l);return g?`<span class="tag warn">Shared · ${g.length}</span>`:""};
+const dupBox=l=>{const g=dupOf(l);if(!g)return"";return`<div class="box" style="border-color:var(--wr)"><b style="color:var(--wr)">Duplicate merchant</b><div class="mu" style="margin-bottom:6px">${g.length} people are working on the same merchant and contact person.</div>${g.map(d=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><span>${esc(d.ownerName)}${l&&d.leadId===l.id?' <span class="mu">(this lead)</span>':""}<div class="mu">${esc(d.name)} · ${esc(d.contact)}</div></span>${pill(d.stage)}</div>`).join("")}</div>`};
+async function dupSync(l,old){
+  const b=fs.batch(),k=dk(l.name,l.contact);
+  if(old){const ok=dk(old.name,old.contact);if(ok&&(ok!==k||old.ownerId!==l.ownerId))b.delete(fs.collection("dups").doc(ok+"_"+old.ownerId))}
+  if(k)b.set(fs.collection("dups").doc(k+"_"+l.ownerId),dupRec(l,users.find(u=>u.id===l.ownerId)||P));
+  try{await b.commit()}catch(e){console.error(e)}
+}
+function dupsV(){
+  const g=groups().map(a=>({a,diff:new Set(a.map(x=>x.stage)).size>1})).sort((x,y)=>y.diff-x.diff);
+  if(!g.length)return`<div class="box mu" style="text-align:center;padding:30px">No duplicate merchants.</div>`;
+  return g.map(({a,diff})=>`<div class="box"><div class="row" style="margin-bottom:8px"><b>${esc(a[0].name)} · ${esc(a[0].contact)}</b><span class="tag ${diff?"warn":""}" style="margin:0">${diff?"Different stages":"Same stage"}</span></div>
+  <div class="tbl" style="box-shadow:none"><table style="min-width:0"><tr><th>Owner</th><th>Business</th><th>Stage</th></tr>${a.map(d=>{const can=leads.some(x=>x.id===d.leadId);return`<tr ${can?`class="r" data-open="${esc(d.leadId)}"`:""}><td><b>${esc(d.ownerName)}</b></td><td>${esc(d.name)}</td><td>${pill(d.stage)}</td></tr>`}).join("")}</table></div></div>`).join("");
+}
+async function rebuildDups(){
+  if(!confirm("Rebuild the duplicate index from all merchants?"))return;
+  try{
+    let b=fs.batch(),n=0,c=0;
+    const flush=async()=>{if(c){await b.commit();b=fs.batch();c=0}};
+    const old=await fs.collection("dups").get();
+    for(const d of old.docs){b.delete(d.ref);if(++c>=400)await flush()}
+    await flush();
+    const snap=await fs.collection("leads").get();
+    for(const d of snap.docs){const l={id:d.id,...d.data()},k=dk(l.name,l.contact);if(!k)continue;
+      b.set(fs.collection("dups").doc(k+"_"+l.ownerId),dupRec(l,users.find(u=>u.id===l.ownerId)));n++;if(++c>=400)await flush()}
+    await flush();alert("Done: "+n+" merchants indexed.");
+  }catch(e){alert("Failed: "+(e.message||e))}
+}
 
 /* dashboard */
 function dash(){
@@ -223,7 +261,7 @@ function dash(){
   const due=act.filter(l=>l.next&&l.next<=today()).length,tl=targets.reduce((a,t)=>a+Number(t.liveTarget||0),0);
   const closed=leads.filter(l=>l.stage>=LIVE).length,won=leads.filter(l=>l.stage===LIVE).length;
   const mx=Math.max(1,...STAGES.map((_,i)=>leads.filter(l=>l.stage===i).length));
-  const K=[["Total merchants",leads.length,"users"],["In progress",act.length,"activity"],["Live this month",live.length+(tl?" / "+tl:""),"check"],["Meetings & visits",meet,"cal"],["Win rate",closed?Math.round(won/closed*100)+"%":"–","up"],["Follow-ups due",due,"bell"]];
+  const K=[["Total merchants",leads.length,"users"],["In progress",act.length,"activity"],["Live this month",live.length+(tl?" / "+tl:""),"check"],["Meetings & visits",meet,"cal"],["Win rate",closed?Math.round(won/closed*100)+"%":"–","up"],["Follow-ups due",due,"bell"]].concat(isLead()?[["Shared merchants",groups().length,"copy"]]:[]);
   let lb="";
   if(isLead()){
     const by={},g=id=>by[id]=by[id]||{live:0,n:0,a:0};
@@ -238,16 +276,16 @@ function dash(){
 function pipeline(){
   const f=flt();
   return search()+`<div class="board">${STAGES.map((s,i)=>{const c=f.filter(l=>l.stage===i);
-  return`<div class="col"><h3><i style="background:${SC[i]}"></i>${s}<span class="mu">${c.length}</span></h3><div class="cards">${c.map(l=>`<div class="card" data-open="${l.id}"><b>${esc(l.name)}</b><div class="mu">${esc(l.contact)}${l.phone?" · "+esc(l.phone):""}</div>${l.volume?`<div class="mu">EGP ${fmt(l.volume)} / month</div>`:""}${dueTag(l)}
+  return`<div class="col"><h3><i style="background:${SC[i]}"></i>${s}<span class="mu">${c.length}</span></h3><div class="cards">${c.map(l=>`<div class="card" data-open="${l.id}"><b>${esc(l.name)}</b><div class="mu">${esc(l.contact)}${l.phone?" · "+esc(l.phone):""}</div>${l.volume?`<div class="mu">EGP ${fmt(l.volume)} / month</div>`:""}${dueTag(l)}${dupTag(l)}
   <div class="mv"><button data-mv="-1" data-id="${l.id}" ${i<=0?"disabled":""}>${ico("l")}</button><button data-mv="1" data-id="${l.id}" ${i>=LOST?"disabled":""}>${ico("r")}</button></div></div>`).join("")}</div></div>`}).join("")}</div>`;
 }
 function leadsV(){
-  return search()+`<div class="tbl"><table class="rt"><tr><th>Merchant</th><th>Contact</th><th>City</th><th>Stage</th><th>Volume (EGP)</th><th>Follow-up</th><th>Owner</th></tr>${flt().map(l=>`<tr class="r" data-open="${l.id}"><td data-label="Merchant"><b>${esc(l.name)}</b></td><td data-label="Contact">${esc(l.contact)} <span class="mu">${esc(l.phone)}</span></td><td data-label="City">${esc(l.city)}</td><td data-label="Stage">${pill(l.stage)}</td><td data-label="Volume">${fmt(l.volume)}</td><td data-label="Follow-up">${esc(l.next)}</td><td data-label="Owner">${esc(uname(l.ownerId))}</td></tr>`).join("")}</table></div>`;
+  return search()+`<div class="tbl"><table class="rt"><tr><th>Merchant</th><th>Contact</th><th>City</th><th>Stage</th><th>Volume (EGP)</th><th>Follow-up</th><th>Owner</th></tr>${flt().map(l=>`<tr class="r" data-open="${l.id}"><td data-label="Merchant"><b>${esc(l.name)}</b></td><td data-label="Contact">${esc(l.contact)} <span class="mu">${esc(l.phone)}</span></td><td data-label="City">${esc(l.city)}</td><td data-label="Stage">${pill(l.stage)}${dupTag(l)}</td><td data-label="Volume">${fmt(l.volume)}</td><td data-label="Follow-up">${esc(l.next)}</td><td data-label="Owner">${esc(uname(l.ownerId))}</td></tr>`).join("")}</table></div>`;
 }
 async function move(id,dir){
   const l=leads.find(x=>x.id===id);if(!l)return;const ns=Math.max(0,Math.min(LOST,l.stage+dir));
   const u={stage:ns,updated:Date.now()};if(ns===LIVE)u.liveAt=today();
-  await fs.collection("leads").doc(id).update(u);logAct(l,"Note","","Stage changed to: "+STAGES[ns]);
+  await fs.collection("leads").doc(id).update(u);logAct(l,"Note","","Stage changed to: "+STAGES[ns]);dupSync({...l,stage:ns},l);
 }
 const logAct=(l,type,outcome,note)=>fs.collection("activities").add({leadId:l.id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type,outcome,note,date:nowIso(),by:P.name});
 
@@ -261,7 +299,7 @@ function openLead(id){
   const la=l?acts.filter(a=>a.leadId===l.id):[];
   $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New merchant"}</h2>${l?pill(l.stage):""}</div>
   <div class="row">${l&&l.phone?`<a href="tel:${esc(l.phone)}"><button>${ico("phone")}Call</button></a><a href="${wa(l.phone)}" target="_blank" rel="noopener"><button>${ico("chat")}WhatsApp</button></a>`:""}<button class="g0" id="cx">${ico("x")}</button></div></div>
-  <div class="g">${f("name","Business name *")}${f("contact","Contact person")}${f("phone","Phone","tel")}${f("city","City")}${f("industry","Industry")}${f("volume","Expected monthly volume (EGP)","number")}${f("provider","Current payment provider")}${f("next","Next follow-up","date")}
+  ${dupBox(l)}<div class="g">${f("name","Business name *")}${f("contact","Contact person")}${f("phone","Phone","tel")}${f("city","City")}${f("industry","Industry")}${f("volume","Expected monthly volume (EGP)","number")}${f("provider","Current payment provider")}${f("next","Next follow-up","date")}
   ${sel("stage","Stage",STAGES,1)}${sel("source","Source",SOURCES)}${sel("lostReason","Lost reason",LOSTR)}
   <div><label>Owner</label><select data-k="ownerId" ${P.role==="acquisition"?"disabled":""}>${owners.map(u=>`<option value="${u.id}" ${e.ownerId===u.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
   <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div>
@@ -273,7 +311,7 @@ function openLead(id){
 async function saveLead(){
   const d={...ed};
   document.querySelectorAll("#md [data-k]").forEach(i=>{if(!i.disabled)d[i.dataset.k]=i.value});
-  d.stage=Number(d.stage);d.volume=Number(d.volume||0);
+  d.stage=Number(d.stage);d.volume=Number(d.volume||0);d.dupKey=dk(d.name,d.contact);
   d.kyc=KYC.map((_,i)=>{const c=document.querySelector(`#md [data-kyc="${i}"]`);return c?c.checked:false});
   if(!String(d.name||"").trim())return alert("Please enter the business name.");
   const ow=users.find(u=>u.id===d.ownerId)||P;d.tlId=ow.role==="teamleader"?ow.id:(ow.teamLeadId||"");
@@ -281,8 +319,8 @@ async function saveLead(){
   const old=id?leads.find(x=>x.id===id):null;
   if(d.stage===LIVE&&(!old||old.stage!==LIVE))d.liveAt=today();
   try{
-    if(id){await fs.collection("leads").doc(id).set(d,{merge:true});if(old&&old.stage!==d.stage)logAct({...d,id},"Note","","Stage changed to: "+STAGES[d.stage])}
-    else{d.created=Date.now();await fs.collection("leads").add(d)}
+    if(id){await fs.collection("leads").doc(id).set(d,{merge:true});if(old&&old.stage!==d.stage)logAct({...d,id},"Note","","Stage changed to: "+STAGES[d.stage]);dupSync({...d,id},old)}
+    else{d.created=Date.now();const r=await fs.collection("leads").add(d);dupSync({...d,id:r.id},null)}
     closeM();
   }catch(e){alert("Permission denied or save failed.")}
 }
@@ -317,6 +355,7 @@ function usersV(){
   const tls=users.filter(u=>u.role==="teamleader"),rs=(v)=>Object.entries(RN).map(([k,n])=>`<option value="${k}" ${v===k?"selected":""}>${n}</option>`).join("");
   return`<div class="box"><b>Add user</b><div class="g" style="margin-top:10px"><input id="nn" placeholder="Full name"><input id="ne" type="email" placeholder="Email"><input id="np" placeholder="Temporary password (6+ chars)">
   <select id="nr">${rs("")}</select><select id="nt"><option value="">No Team Leader</option>${tls.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select><button class="p" id="nu">${ico("plus")}Add user</button></div></div>
+  <div class="box row"><div><b>Duplicate index</b><div class="mu">Run once after upgrading so existing merchants are included.</div></div><button id="rb">Rebuild</button></div>
   <div class="tbl"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Team Leader</th><th>Active</th></tr>${users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td>
   <td><select data-u="${u.id}" data-f="role">${rs(u.role)}</select></td>
   <td><select data-u="${u.id}" data-f="teamLeadId"><option value="">—</option>${tls.map(t=>`<option value="${t.id}" ${u.teamLeadId===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></td>
@@ -343,9 +382,10 @@ document.addEventListener("click",e=>{
   if(t.dataset.new)return openLead();
   if(t.dataset.lo)return auth.signOut();
   if(t.id==="nu")return addUser();
+  if(t.id==="rb")return rebuildDups();
   if(t.id==="cx"||t.id==="ov")return closeM();
   if(t.id==="sv")return saveLead();
-  if(t.id==="dl"&&confirm("Delete this merchant permanently?")){fs.collection("leads").doc(ed.id).delete();return closeM()}
+  if(t.id==="dl"&&confirm("Delete this merchant permanently?")){const dl=leads.find(x=>x.id===ed.id),k=dl&&dk(dl.name,dl.contact);fs.collection("leads").doc(ed.id).delete();if(k)fs.collection("dups").doc(k+"_"+dl.ownerId).delete().catch(()=>{});return closeM()}
   if(t.id==="aa"){const n=$("#an").value.trim(),o=$("#ao").value.trim();if(!n&&!o)return;logAct(ed,$("#at").value,o,n).then(()=>{const id=ed.id;closeM();openLead(id)});return}
   if(t.dataset.open&&!e.target.closest("#md"))openLead(t.dataset.open);
 });
