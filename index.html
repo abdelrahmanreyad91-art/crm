@@ -75,9 +75,9 @@ tr.r{cursor:pointer}tr.r:hover td{background:var(--sf2)}
  .app{display:block}
  .mtop{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;background:var(--sf);border-bottom:1px solid var(--bd);padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px}
  .mtop .logo{padding:0}
- .side{position:fixed;inset:auto 0 0 0;height:auto;z-index:6;flex-direction:row;justify-content:space-around;gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-inline-end:0;border-top:1px solid var(--bd);overflow:visible}
+ .side{position:fixed;inset:auto 0 0 0;height:auto;z-index:6;flex-direction:row;justify-content:space-around;gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-inline-end:0;border-top:1px solid var(--bd);overflow-x:auto}
  .side .logo,.side .me{display:none}
- .nv{flex-direction:column;gap:3px;width:auto;flex:1;padding:6px 2px;font-size:10.5px;border-radius:10px}
+ .nv{flex-direction:column;gap:3px;width:auto;flex:1;min-width:62px;padding:6px 2px;font-size:10.5px;border-radius:10px}
  .nv span{display:block}
  .main{padding:14px 14px calc(88px + env(safe-area-inset-bottom,0px))}
  h1{font-size:20px}
@@ -148,12 +148,13 @@ check:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>'
 cal:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
 bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
 save:'<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/>',
+settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'};
 const ico=n=>`<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),fs=firebase.firestore();
-let P=null,users=[],leads=[],acts=[],targets=[],dups=[],tab="dash",unsubs=[],q="",ed=null;
+let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,tab="dash",unsubs=[],q="",ed=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso=()=>new Date().toISOString(),today=()=>nowIso().slice(0,10),month=()=>nowIso().slice(0,7);
@@ -192,31 +193,76 @@ function start(){
   else if(P.role==="teamleader"){lq=lq.where("tlId","==",P.id);aq=aq.where("tlId","==",P.id);tq=tq.where("tlId","==",P.id)}
   const sub=(ref,set)=>unsubs.push(ref.onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));paint()},e=>console.error(e)));
   sub(fs.collection("users"),v=>users=v);sub(lq,v=>leads=v);if(isLead())sub(fs.collection("dups"),v=>dups=v);
+  unsubs.push(fs.collection("config").doc("lists").onSnapshot(d=>{if(d.exists)applyCfg(d.data());if(!cdirty)cdraft=null;paint()},()=>{}));
   sub(aq,v=>acts=v.sort((a,b)=>(b.date||"").localeCompare(a.date||"")));sub(tq,v=>targets=v);
   shell();
 }
 const TABS=[["dash","Dashboard","dash"],["pipeline","Pipeline","kanban"],["leads","Leads","users"],["acts","Activities","activity"],["targets","Targets","target"]];
 function shell(){
-  const tabs=TABS.concat(isLead()?[["dups","Duplicates","copy"]]:[],P.role==="admin"?[["users","Users","shield"]]:[]);
+  const tabs=TABS.concat(isLead()?[["dups","Duplicates","copy"]]:[],P.role==="admin"?[["users","Users","shield"],["config","Config","settings"]]:[]);
   $("#app").innerHTML=`<div class="app"><header class="mtop"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div><div class="row" style="gap:2px">${themeBtn()}<button class="g0" data-lo="1" title="Sign out">${ico("out")}</button></div></header><aside class="side"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div>
   ${tabs.map(t=>`<button class="nv" data-tab="${t[0]}">${ico(t[2])}<span>${t[1]}</span></button>`).join("")}
   <div class="me"><div class="av">${esc((P.name||"?")[0].toUpperCase())}</div><div><b>${esc(P.name)}</b><small class="mu">${RN[P.role]}</small></div>${themeBtn()}<button class="g0" data-lo="1" title="Sign out">${ico("out")}</button></div></aside>
   <main class="main" id="pg"></main></div>`;
   paint(true);
 }
-const SUB={dash:"Overview of your performance this month",pipeline:"Move merchants through the stages",leads:"All merchants you can access",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles",dups:"Merchants being worked by more than one person"};
+const SUB={dash:"Overview of your performance this month",pipeline:"Move merchants through the stages",leads:"All merchants you can access",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles",dups:"Merchants being worked by more than one person",config:"Manage the dropdown lists used across the system"};
 function paint(force){
   const pg=$("#pg");if(!pg)return;
   const a=document.activeElement;
   if(!force&&a&&a.closest&&a.closest("#pg")&&/INPUT|SELECT/.test(a.tagName))return;
   document.querySelectorAll(".nv").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
-  const T=[...TABS,["dups","Duplicates"],["users","Users"]].find(t=>t[0]===tab);
-  const act=tab==="leads"?`<button class="p" data-new="1">${ico("plus")}New merchant</button>`:"";
-  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,leads:leadsV,acts:actsV,targets:targetsV,users:usersV,dups:dupsV})[tab]();
+  const T=[...TABS,["dups","Duplicates"],["users","Users"],["config","Configurations"]].find(t=>t[0]===tab);
+  const act=tab==="leads"?`<button class="p" data-new="1">${ico("plus")}New merchant</button>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
+  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,leads:leadsV,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
 }
 const search=()=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div></div>`;
 const flt=()=>leads.filter(l=>!q||[l.name,l.contact,l.phone,l.city,l.industry].join(" ").toLowerCase().includes(q.toLowerCase()));
 const dueTag=l=>!l.next||l.stage>=LIVE?"":l.next<today()?`<span class="tag late">Overdue · ${esc(l.next)}</span>`:`<span class="tag">Follow-up · ${esc(l.next)}</span>`;
+
+/* configurations (admin) */
+const CL=()=>({stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice()});
+function applyCfg(c){
+  const set=(a,v)=>{if(Array.isArray(v)&&v.length)a.splice(0,a.length,...v)};
+  if(Array.isArray(c.stages)&&c.stages.length===7)STAGES.splice(0,7,...c.stages);
+  set(SOURCES,c.sources);set(LOSTR,c.lostReasons);set(ATYPES,c.activityTypes);set(KYC,c.kyc);
+  if(Array.isArray(c.meetTypes))MEET.splice(0,MEET.length,...c.meetTypes);
+}
+function configV(){
+  const d=cdraft||(cdraft=CL());
+  const card=(key,title,desc,fixed)=>`<div class="box"><b>${title}</b><div class="mu">${desc}</div>
+  <div style="margin-top:12px;display:grid;gap:8px">${d[key].map((v,i)=>`<div class="row" style="gap:8px;justify-content:flex-start"><input style="flex:1;min-width:150px" data-ci="${key}" data-i="${i}" value="${esc(v)}">${key==="activityTypes"?`<label class="mu" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-cm="${i}" ${d.meetTypes.includes(v)?"checked":""}>Counts as meeting</label>`:""}${fixed?"":`<button class="g0 d" data-cdel="${key}" data-i="${i}" title="Remove">${ico("trash")}</button>`}</div>`).join("")}</div>
+  ${fixed?"":`<div class="row" style="margin-top:12px;gap:8px"><input style="flex:1;min-width:150px" data-cnew="${key}" placeholder="Add new item…"><button data-cadd="${key}">${ico("plus")}Add</button></div>`}</div>`;
+  return`<div class="mu" style="margin-bottom:12px">Changes apply to everyone after you press <b>Save changes</b>. Existing merchants keep the value they already have, even if you remove it from a list.</div>`+
+  card("stages","Pipeline stages","Rename only. The order is fixed: the 6th stage counts as Live (won) and the 7th as Lost.",true)+
+  card("sources","Lead sources","Where the merchant came from.")+
+  card("lostReasons","Lost reasons","Shown when a merchant is marked as Lost.")+
+  card("activityTypes","Activity types","Tick “Counts as meeting” for the types that count toward the meetings & visits target. Renaming a type does not change old activities.")+
+  card("kyc","KYC documents","Checklist shown on each merchant. Prefer renaming over removing: removing shifts saved checkmarks.");
+}
+function cfgAdd(k){
+  const i=document.querySelector(`[data-cnew="${k}"]`),v=(i.value||"").trim();if(!v)return;
+  if(cdraft[k].some(x=>x.toLowerCase()===v.toLowerCase()))return alert("Already in the list.");
+  cdraft[k].push(v);cdirty=true;paint(true);
+}
+function cfgDel(k,i){
+  if(k==="kyc"&&!confirm("Removing a KYC item shifts the saved checkmarks of existing merchants. Continue?"))return;
+  const v=cdraft[k].splice(i,1)[0];
+  if(k==="activityTypes")cdraft.meetTypes=cdraft.meetTypes.filter(x=>x!==v);
+  cdirty=true;paint(true);
+}
+async function cfgSave(){
+  const d=cdraft;if(!d)return;
+  for(const k of ["stages","sources","lostReasons","activityTypes","kyc"]){
+    d[k]=d[k].map(x=>String(x).trim());
+    if(!d[k].length)return alert("Each list needs at least one item.");
+    if(d[k].some(x=>!x))return alert("Remove or fill empty items before saving.");
+    if(new Set(d[k].map(x=>x.toLowerCase())).size!==d[k].length)return alert("There are duplicate names in one of the lists.");
+  }
+  d.meetTypes=d.meetTypes.filter(x=>d.activityTypes.includes(x));
+  try{await fs.collection("config").doc("lists").set(d);cdirty=false;cdraft=null;alert("Saved.")}
+  catch(e){alert("Permission denied or save failed.")}
+}
 
 /* duplicates: same merchant name + same contact person */
 const nm=s=>String(s||"").toLowerCase().replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -294,7 +340,7 @@ function openLead(id){
   const l=id?leads.find(x=>x.id===id):null;
   ed=l?{...l}:{stage:0,next:today(),ownerId:P.id,kyc:[]};const e=ed;
   const f=(k,lab,t="text")=>`<div><label>${lab}</label><input data-k="${k}" type="${t}" value="${esc(e[k])}"></div>`;
-  const sel=(k,lab,arr,idx)=>`<div><label>${lab}</label><select data-k="${k}">${idx?"":'<option value="">—</option>'}${arr.map((s,i)=>`<option value="${idx?i:s}" ${(idx?e[k]===i:e[k]===s)?"selected":""}>${s}</option>`).join("")}</select></div>`;
+  const sel=(k,lab,arr,idx)=>`<div><label>${lab}</label><select data-k="${k}">${idx?"":'<option value="">—</option>'}${((!idx&&e[k]&&!arr.includes(e[k]))?[...arr,e[k]]:arr).map((s,i)=>`<option value="${idx?i:s}" ${(idx?e[k]===i:e[k]===s)?"selected":""}>${s}</option>`).join("")}</select></div>`;
   const owners=users.filter(u=>["acquisition","teamleader"].includes(u.role)&&u.active!==false&&(isTop()||u.id===P.id||u.teamLeadId===P.id));
   const la=l?acts.filter(a=>a.leadId===l.id):[];
   $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New merchant"}</h2>${l?pill(l.stage):""}</div>
@@ -374,13 +420,17 @@ async function addUser(){
 
 /* events */
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],button[id]")||e.target;
+  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],button[id]")||e.target;
   if(t.dataset.tab){tab=t.dataset.tab;return paint(true)}
   if(t.dataset.th){setTheme(getTheme()==="dark"?"light":"dark");return auth.currentUser&&P?shell():loginView()}
   if(t.dataset.mv)return move(t.dataset.id,Number(t.dataset.mv));
   if(t.dataset.st)return saveTarget(t.dataset.st);
   if(t.dataset.new)return openLead();
   if(t.dataset.lo)return auth.signOut();
+  if(t.dataset.cadd)return cfgAdd(t.dataset.cadd);
+  if(t.dataset.cdel)return cfgDel(t.dataset.cdel,Number(t.dataset.i));
+  if(t.id==="cs")return cfgSave();
+  if(t.id==="cd"){cdraft=null;cdirty=false;return paint(true)}
   if(t.id==="nu")return addUser();
   if(t.id==="rb")return rebuildDups();
   if(t.id==="cx"||t.id==="ov")return closeM();
@@ -390,6 +440,17 @@ document.addEventListener("click",e=>{
   if(t.dataset.open&&!e.target.closest("#md"))openLead(t.dataset.open);
 });
 document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;e.target.blur();paint(true);const i=$("#q");if(i){i.focus();i.setSelectionRange(q.length,q.length)}}});
+document.addEventListener("input",e=>{
+  const t=e.target;if(!t.dataset||t.dataset.ci===undefined||!cdraft)return;
+  const k=t.dataset.ci,i=Number(t.dataset.i),old=cdraft[k][i];cdraft[k][i]=t.value;
+  if(k==="activityTypes"){const m=cdraft.meetTypes.indexOf(old);if(m>=0)cdraft.meetTypes[m]=t.value}
+  cdirty=true;
+});
+document.addEventListener("change",e=>{
+  const t=e.target;if(!t.dataset||t.dataset.cm===undefined||!cdraft)return;
+  const n=cdraft.activityTypes[Number(t.dataset.cm)];
+  cdraft.meetTypes=cdraft.meetTypes.filter(x=>x!==n);if(t.checked)cdraft.meetTypes.push(n);cdirty=true;
+});
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset.u)return;
   fs.collection("users").doc(t.dataset.u).update({[t.dataset.f]:t.dataset.f==="active"?t.checked:t.value}).catch(()=>alert("Permission denied."));
