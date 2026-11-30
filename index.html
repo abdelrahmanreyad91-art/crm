@@ -126,6 +126,9 @@ const SOURCES=["Cold call","Referral","Event","Social","Inbound","Field visit","
 const LOSTR=["Pricing","Existing provider","Not interested","Missing documents","Not eligible","Other"];
 const ATYPES=["Call","WhatsApp","Meeting","Visit","Note"],MEET=["Meeting","Visit"];
 const KYC=["Commercial register","Tax card","National ID","Bank account"];
+const CITIES=["Nasr City","Heliopolis","Maadi","New Cairo","El Rehab","Madinaty","El Shorouk","Badr City","Obour City","New Administrative Capital","Downtown Cairo","Zamalek","Garden City","Manial","Mokattam","Abbasia","Shubra","Shubra El Kheima","Ain Shams","El Matareya","El Marg","El Zeitoun","Hadayek El Kobba","El Nozha","Sheraton","El Sayeda Zeinab","Old Cairo","Helwan","15th of May City","Tura","El Basatin","Dar El Salam","Katameya","Ramses","Rod El Farag","Boulaq Abo El Ela","Abdeen","El Salam City","Giza","Dokki","Mohandessin","Agouza","Haram","Faisal","Imbaba","Boulaq El Dakrour","Omraneya","Warraq","6th of October City","Sheikh Zayed","Hadayek October","Smart Village","Abu Rawash","Kerdasa","Badrashein","El Ayat","El Saf","Hawamdeya"];
+const INDUSTRIES=["Retail - General","Supermarkets & Grocery","Fashion & Apparel","Shoes & Accessories","Electronics & Mobiles","Home Appliances","Furniture & Home Decor","Restaurants","Cafés & Coffee Shops","Fast Food","Bakeries & Sweets","Catering","Pharmacies","Clinics & Medical Centers","Hospitals & Labs","Dental","Beauty Salons & Spa","Cosmetics & Perfumes","Gyms & Fitness","Education & Training","Schools & Nurseries","Books & Stationery","Toys & Kids","Pet Shops","Jewelry & Gold","Auto Parts & Services","Car Dealers","Gas Stations","Real Estate & Developers","Construction & Building Materials","Hotels & Hospitality","Travel & Tourism","Entertainment & Events","Logistics & Delivery","Telecom & Internet","Software & Tech","E-commerce","Printing & Advertising","Utilities & Bills","NGOs & Donations","Professional Services","Agriculture & Food Supply","Wholesale & Distribution","Freelancers & Individuals","Government & Public"];
+const PROVIDERS=[];
 const RN={acquisition:"Acquisition",teamleader:"Team Leader",manager:"Manager",admin:"Admin"};
 const IC={
 dash:'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
@@ -158,7 +161,9 @@ const auth=firebase.auth(),fs=firebase.firestore();
 let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,tab="dash",unsubs=[],q="",ed=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const nowIso=()=>new Date().toISOString(),today=()=>nowIso().slice(0,10),month=()=>nowIso().slice(0,7);
+const nowIso=()=>new Date().toISOString();
+const ld=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const today=()=>ld(),tomorrow=()=>ld(1),month=()=>ld().slice(0,7),nowLocal=()=>ld()+"T"+new Date().toTimeString().slice(0,8);
 const fmt=n=>Number(n||0).toLocaleString("en-US");
 const uname=id=>(users.find(u=>u.id===id)||{}).name||"—";
 const isTop=()=>P&&["manager","admin"].includes(P.role),isLead=()=>P&&["teamleader","manager","admin"].includes(P.role);
@@ -222,10 +227,11 @@ const flt=()=>leads.filter(l=>!q||[l.name,l.contact,l.phone,l.city,l.industry].j
 const dueTag=l=>!l.next||(l.stage>=LIVE&&l.stage!==REACT)?"":l.next<today()?`<span class="tag late">Overdue · ${esc(l.next)}</span>`:`<span class="tag">Follow-up · ${esc(l.next)}</span>`;
 
 /* configurations (admin) */
-const CL=()=>({stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice()});
+const CL=()=>({stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice(),cities:CITIES.slice(),industries:INDUSTRIES.slice(),providers:PROVIDERS.slice()});
 function applyCfg(c){
   const set=(a,v)=>{if(Array.isArray(v)&&v.length)a.splice(0,a.length,...v)};
   if(Array.isArray(c.stages)&&(c.stages.length===7||c.stages.length===8))STAGES.splice(0,c.stages.length,...c.stages);
+  set(CITIES,c.cities);set(INDUSTRIES,c.industries);if(Array.isArray(c.providers))PROVIDERS.splice(0,PROVIDERS.length,...c.providers);
   set(SOURCES,c.sources);set(LOSTR,c.lostReasons);set(ATYPES,c.activityTypes);set(KYC,c.kyc);
   if(Array.isArray(c.meetTypes))MEET.splice(0,MEET.length,...c.meetTypes);
 }
@@ -239,6 +245,9 @@ function configV(){
   card("sources","Lead sources","Where the merchant came from.")+
   card("lostReasons","Lost reasons","Shown when a merchant is marked as Lost.")+
   card("activityTypes","Activity types","Tick “Counts as meeting” for the types that count toward the meetings & visits target. Renaming a type does not change old activities.")+
+  card("cities","Cities / areas","Shown in the City dropdown. “Other…” (with a text box) is always added automatically.")+
+  card("industries","Industries","Shown in the Industry dropdown. “Other…” (with a text box) is always added automatically.")+
+  card("providers","Payment providers","Shown in “Current payment provider”. Empty by default, so add the providers you want here.")+
   card("kyc","KYC documents","Checklist shown on each merchant. Prefer renaming over removing: removing shifts saved checkmarks.");
 }
 function cfgAdd(k){
@@ -254,9 +263,9 @@ function cfgDel(k,i){
 }
 async function cfgSave(){
   const d=cdraft;if(!d)return;
-  for(const k of ["stages","sources","lostReasons","activityTypes","kyc"]){
-    d[k]=d[k].map(x=>String(x).trim());
-    if(!d[k].length)return alert("Each list needs at least one item.");
+  for(const k of ["stages","sources","lostReasons","activityTypes","kyc","cities","industries","providers"]){
+    d[k]=(d[k]||[]).map(x=>String(x).trim());
+    if(!d[k].length&&k!=="providers")return alert("Each list needs at least one item.");
     if(d[k].some(x=>!x))return alert("Remove or fill empty items before saving.");
     if(new Set(d[k].map(x=>x.toLowerCase())).size!==d[k].length)return alert("There are duplicate names in one of the lists.");
   }
@@ -334,19 +343,21 @@ async function move(id,dir){
   const u={stage:ns,updated:Date.now()};if(ns===LIVE)u.liveAt=today();if(ns===REACT)u.reactAt=today();
   await fs.collection("leads").doc(id).update(u);logAct(l,"Note","","Stage changed to: "+STAGES[ns]);dupSync({...l,stage:ns},l);
 }
-const logAct=(l,type,outcome,note)=>fs.collection("activities").add({leadId:l.id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type,outcome,note,date:nowIso(),by:P.name});
+const logAct=(l,type,outcome,note)=>fs.collection("activities").add({leadId:l.id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type,outcome,note,date:nowLocal(),by:P.name});
 
 /* merchant profile */
 function openLead(id){
   const l=id?leads.find(x=>x.id===id):null;
-  ed=l?{...l}:{stage:0,next:today(),ownerId:P.id,kyc:[]};const e=ed;
+  ed=l?{...l}:{stage:0,next:tomorrow(),ownerId:P.id,kyc:[]};const e=ed;
   const f=(k,lab,t="text")=>`<div><label>${lab}</label><input data-k="${k}" type="${t}" value="${esc(e[k])}"></div>`;
   const sel=(k,lab,arr,idx)=>`<div><label>${lab}</label><select data-k="${k}">${idx?"":'<option value="">—</option>'}${((!idx&&e[k]&&!arr.includes(e[k]))?[...arr,e[k]]:arr).map((s,i)=>`<option value="${idx?i:s}" ${(idx?e[k]===i:e[k]===s)?"selected":""}>${s}</option>`).join("")}</select></div>`;
+  const dd=(k,lab,arr)=>{const v=e[k]||"",other=v&&!arr.includes(v);
+    return`<div><label>${lab}</label><select data-dd="${k}"><option value="">—</option>${arr.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-ddo="${k}" placeholder="Type ${lab.toLowerCase()}" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}"></div>`};
   const owners=users.filter(u=>["acquisition","teamleader"].includes(u.role)&&u.active!==false&&(isTop()||u.id===P.id||u.teamLeadId===P.id));
   const la=l?acts.filter(a=>a.leadId===l.id):[];
   $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New merchant"}</h2>${l?pill(l.stage):""}</div>
   <div class="row">${l&&l.phone?`<a href="tel:${esc(l.phone)}"><button>${ico("phone")}Call</button></a><a href="${wa(l.phone)}" target="_blank" rel="noopener"><button>${ico("chat")}WhatsApp</button></a>`:""}<button class="g0" id="cx">${ico("x")}</button></div></div>
-  ${dupBox(l)}<div class="g">${f("name","Business name *")}${f("contact","Contact person")}${f("phone","Phone","tel")}${f("city","City")}${f("industry","Industry")}${f("volume","Expected monthly volume (EGP)","number")}${f("provider","Current payment provider")}${f("next","Next follow-up","date")}
+  ${dupBox(l)}<div class="g">${f("name","Business name *")}${f("contact","Contact person")}${f("phone","Phone","tel")}${dd("city","City",CITIES)}${dd("industry","Industry",INDUSTRIES)}${f("volume","Expected monthly volume (EGP)","number")}${sel("provider","Current payment provider",PROVIDERS)}${f("next","Next follow-up","date")}
   <div><label>Stage</label><select data-k="stage">${ORDER.map(i=>`<option value="${i}" ${e.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></div>${sel("source","Source",SOURCES)}${sel("lostReason","Lost reason",LOSTR)}
   <div><label>Owner</label><select data-k="ownerId" ${P.role==="acquisition"?"disabled":""}>${owners.map(u=>`<option value="${u.id}" ${e.ownerId===u.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
   <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div>
@@ -358,6 +369,7 @@ function openLead(id){
 async function saveLead(){
   const d={...ed};
   document.querySelectorAll("#md [data-k]").forEach(i=>{if(!i.disabled)d[i.dataset.k]=i.value});
+  document.querySelectorAll("#md [data-dd]").forEach(x=>{const k=x.dataset.dd;d[k]=x.value==="__other"?((document.querySelector(`#md [data-ddo="${k}"]`)||{}).value||"").trim():x.value});
   d.stage=Number(d.stage);d.volume=Number(d.volume||0);d.dupKey=dk(d.name,d.contact);
   d.kyc=KYC.map((_,i)=>{const c=document.querySelector(`#md [data-kyc="${i}"]`);return c?c.checked:false});
   if(!String(d.name||"").trim())return alert("Please enter the business name.");
@@ -447,6 +459,10 @@ document.addEventListener("input",e=>{
   const k=t.dataset.ci,i=Number(t.dataset.i),old=cdraft[k][i];cdraft[k][i]=t.value;
   if(k==="activityTypes"){const m=cdraft.meetTypes.indexOf(old);if(m>=0)cdraft.meetTypes[m]=t.value}
   cdirty=true;
+});
+document.addEventListener("change",e=>{
+  const t=e.target;if(!t.dataset||t.dataset.dd===undefined)return;
+  const o=document.querySelector(`[data-ddo="${t.dataset.dd}"]`);if(o){o.style.display=t.value==="__other"?"":"none";if(t.value==="__other")o.focus()}
 });
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset||t.dataset.cm===undefined||!cdraft)return;
