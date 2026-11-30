@@ -87,6 +87,17 @@ tr.x td{background:var(--sf2);padding:10px 14px}
 .crow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center}
 .crow input,.crow select{flex:1 1 130px;min-width:0}
 .crow a{padding:8px}
+.bf{display:flex;gap:9px;align-items:flex-start;padding:8px 11px;border-radius:10px;background:var(--sf2);margin:6px 0;font-size:13.5px}
+.bf svg{margin-top:1px}.bf.bad{background:rgba(229,72,77,.12);color:var(--bad)}.bf.warn{background:rgba(217,138,0,.14);color:var(--wr)}
+.bq{display:flex;gap:9px;padding:4px 0;font-size:13.5px;align-items:flex-start}.bq svg{color:var(--ok)}
+details.brief summary{cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px;list-style:none}
+details.brief summary::-webkit-details-marker{display:none}
+.pgb{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pgn{display:flex;gap:4px;align-items:center}.pgn button{min-width:36px;padding:6px 8px}
+.rp{display:flex;align-items:center;gap:8px}.rp select{width:auto;padding:5px 8px}
+.tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--bd);overflow-x:auto}
+.tabs button{border:0;border-radius:10px 10px 0 0;background:transparent;color:var(--mu);padding:9px 16px;border-bottom:2px solid transparent;font-weight:600}
+.tabs button.on{color:var(--pr);border-bottom-color:var(--pr)}
 .mtop{display:none}
 .sticky{position:sticky;bottom:0;background:var(--sf);padding:12px 0 2px;margin-top:14px}
 @media(max-width:820px){
@@ -132,6 +143,7 @@ tr.x td{background:var(--sf2);padding:10px 14px}
 <body>
 <div id="app"></div>
 <div class="ov" id="ov"><div class="modal" id="md"></div></div>
+<div class="ov" id="ov2" style="z-index:12"><div class="modal" id="md2" style="max-width:520px"></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -183,6 +195,11 @@ pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" c
 user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
 userplus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
 upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+clip:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+card:'<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
+globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
 table:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>'};
 const ico=n=>`<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
@@ -242,7 +259,7 @@ function start(){
   sub(aq,v=>acts=v.sort((a,b)=>(b.date||"").localeCompare(a.date||"")));sub(tq,v=>targets=v);
   shell();
 }
-const TABS=[["dash","Dashboard","dash"],["pipeline","Pipeline","kanban"],["leads","Leads","users"],["acts","Activities","activity"],["targets","Targets","target"]];
+const TABS=[["dash","Dashboard","dash"],["pipeline","Pipeline","kanban"],["acts","Activities","activity"],["targets","Targets","target"]];
 function shell(){
   const tabs=TABS.concat(isLead()?[["dups","Duplicates","copy"]]:[],P.role==="admin"?[["users","Users","shield"],["config","Config","settings"]]:[]);
   $("#app").innerHTML=`<div class="app"><header class="mtop"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div><div class="row" style="gap:2px">${themeBtn()}<button class="g0" data-lo="1" title="Sign out">${ico("out")}</button></div></header><aside class="side"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div>
@@ -251,7 +268,7 @@ function shell(){
   <main class="main" id="pg"></main></div>`;
   paint(true);
 }
-const SUB={dash:"Overview of your performance this month",pipeline:"Move merchants through the stages",leads:"All merchants you can access",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles",dups:"Merchants being worked by more than one person",config:"Manage the dropdown lists used across the system"};
+const SUB={dash:"Overview of your performance this month",pipeline:"All merchants, their next steps and anything to know before you contact them",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles",dups:"Merchants being worked by more than one person",config:"Manage the dropdown lists used across the system"};
 function paint(force){
   const pg=$("#pg");if(!pg)return;
   const a=document.activeElement;
@@ -259,12 +276,179 @@ function paint(force){
   document.querySelectorAll(".nv").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   const T=[...TABS,["dups","Duplicates"],["users","Users"],["config","Configurations"]].find(t=>t[0]===tab);
   const bi=`<button data-imp="1">${ico("upload")}Import</button>`,bn=`<button class="p" data-new="1">${ico("plus")}New merchant</button>`;
-  const act=tab==="leads"?`<div class="row" style="gap:8px">${bi}${bn}</div>`:tab==="pipeline"?`<div class="row" style="gap:8px"><button data-pv="${pv==="table"?"board":"table"}">${ico(pv==="table"?"kanban":"table")}${pv==="table"?"Board":"Table"}</button>${bi}${bn}</div>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
-  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,leads:leadsV,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
+  const act=tab==="pipeline"?`<div class="row" style="gap:8px">${bi}${bn}</div>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
+  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
 }
 const search=()=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div></div>`;
 const flt=()=>leads.filter(l=>!q||[l.name,l.contact,l.phone,l.city,l.industry,l.mcc,(l.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q.toLowerCase()));
 const dueTag=l=>!l.next||(l.stage>=LIVE&&l.stage!==REACT)?"":l.next<today()?`<span class="tag late">Overdue · ${esc(l.next)}</span>`:`<span class="tag">Follow-up · ${esc(l.next)}</span>`;
+
+/* merchant study */
+const STUDY=[
+ {title:"Business & products",icon:"store",f:[
+  {k:"legalType",l:"Legal entity",t:"sel",o:["Individual / sole proprietor","Company (LLC)","Partnership","Freelancer","NGO"]},
+  {k:"customerType",l:"Customers",t:"sel",o:["B2C","B2B","Both"]},
+  {k:"avgTicket",l:"Average ticket (EGP)",t:"num",p:"e.g. 350 or 2k"},
+  {k:"monthlyTx",l:"Transactions per month",t:"num"},
+  {k:"yearsOp",l:"Years in business",t:"num"},
+  {k:"salesChannels",l:"Sales channels",t:"multi",o:["In-store","Online website","Social media (Instagram / Facebook)","WhatsApp orders","Marketplaces (Amazon / Noon / Jumia)","Delivery apps (Talabat / Elmenus)","Field / door-to-door","B2B / wholesale"]},
+  {k:"seasons",l:"Peak seasons",t:"multi",o:["Ramadan","Eid","Back to school","Summer","Winter","Black Friday","Weddings season","Year-round (no peak)"]},
+  {k:"productsNote",l:"Main products / services",t:"long"}]},
+ {title:"Current payment methods",icon:"card",f:[
+  {k:"mixCash",l:"Cash %",t:"pct"},{k:"mixCard",l:"Cards %",t:"pct"},{k:"mixWallet",l:"Wallets %",t:"pct"},{k:"mixTransfer",l:"Bank transfer / InstaPay %",t:"pct"},{k:"mixOther",l:"Other %",t:"pct"},
+  {k:"hasPos",l:"Has a POS today?",t:"sel",o:["Yes","No","Planning to"]},
+  {k:"posCount",l:"Number of POS terminals",t:"num"},
+  {k:"cardFee",l:"Current card fee (%)",t:"pct"},
+  {k:"settleDays",l:"Settlement time (days)",t:"num"},
+  {k:"monthlyFees",l:"Monthly fixed fees (EGP)",t:"num"}]},
+ {title:"Competitors & current provider",icon:"target",f:[
+  {k:"currentProviders",l:"Current providers",t:"multi",o:["Fawry","Paymob","Geidea","Valu","Contact","Aman","Bank POS (CIB / NBE / Banque Misr…)","InstaPay only","Vodafone Cash / wallets","Cash only","Other"]},
+  {k:"satisfaction",l:"Satisfaction with current provider",t:"sel",o:["Very unhappy","Unhappy","Neutral","Happy","Very happy"]},
+  {k:"switchWillingness",l:"Willingness to switch",t:"sel",o:["High","Medium","Low"]},
+  {k:"providerSince",l:"Using since (year)",t:"num"},
+  {k:"contractEnd",l:"Contract ends",t:"date"},
+  {k:"painPoints",l:"Pain points",t:"multi",o:["High fees","Slow settlement","Poor support","Downtime","Hidden charges","Hardware issues","Limited features","No online option"]},
+  {k:"compNotes",l:"Competitor notes",t:"long"}]},
+ {title:"Needs & fit",icon:"check",f:[
+  {k:"interestLevel",l:"Interest level",t:"sel",o:["Hot","Warm","Cold"]},
+  {k:"needs",l:"What they need",t:"multi",o:["POS terminal","Soft POS (phone)","QR code","Payment links","Online checkout / website plugin","Installments / BNPL","Invoicing","Recurring / subscriptions","Wallet acceptance","Cash collection","Payouts"]},
+  {k:"pitchNotes",l:"Pitch angle / notes",t:"long"}]},
+ {title:"Buying decision",icon:"users",f:[
+  {k:"decisionProcess",l:"Who decides",t:"sel",o:["Owner decides alone","Owner + partner","Committee / management","Head office / HQ","Finance approval needed"]},
+  {k:"timeline",l:"Decision timeline",t:"sel",o:["Immediately (< 2 weeks)","Within a month","1–3 months","3+ months","Not sure"]},
+  {k:"blockers",l:"Blockers",t:"multi",o:["Existing contract","Fees","Trust / brand","Integration effort","Hardware cost","Waiting for owner","Cash flow","Staff training"]},
+  {k:"nextStep",l:"Agreed next step",t:"long"}]},
+ {title:"Online presence",icon:"globe",f:[
+  {k:"website",l:"Website",t:"text",p:"example.com"},{k:"instagram",l:"Instagram",t:"text",p:"@handle or link"},
+  {k:"facebook",l:"Facebook",t:"text",p:"page name or link"},{k:"tiktok",l:"TikTok",t:"text",p:"@handle or link"},
+  {k:"maps",l:"Google Maps",t:"text",p:"link"},
+  {k:"platform",l:"Online platform",t:"sel",o:["Shopify","WooCommerce","Custom website","None","Other"]},
+  {k:"onlinePct",l:"Share of sales online (%)",t:"pct"},{k:"onlineOrders",l:"Online orders per month",t:"num"}]}
+];
+const MIXK=["mixCash","mixCard","mixWallet","mixTransfer","mixOther"],LINKS=[["website","Website"],["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"],["maps","Maps"]];
+const FITC={High:"var(--ok)",Medium:"var(--wr)",Low:"var(--mu)"};
+const nz=v=>Array.isArray(v)?v.length>0:(v!==undefined&&v!==null&&String(v).trim()!=="");
+const safeUrl=(k,v)=>{v=String(v||"").trim();if(!v)return"";if(/^https?:\/\//i.test(v))return v;if(/^[a-z][a-z0-9+.-]*:/i.test(v))return"";
+  const h=v.replace(/^@/,"");if(k==="instagram"&&!/[./]/.test(h))return"https://instagram.com/"+h;if(k==="facebook"&&!/[./]/.test(h))return"https://facebook.com/"+h;if(k==="tiktok"&&!/[./]/.test(h))return"https://tiktok.com/@"+h;
+  return/\./.test(h)?"https://"+h:""};
+function completeness(st,l){
+  const K=[["Average ticket",nz(st.avgTicket)],["Sales channels",nz(st.salesChannels)],["Payment mix",MIXK.some(k=>nz(st[k]))],["POS status",nz(st.hasPos)],["Current provider",nz(st.currentProviders)||nz(l.provider)],["Pain points",nz(st.painPoints)],["Needs",nz(st.needs)],["Decision process",nz(st.decisionProcess)],["Timeline",nz(st.timeline)],["Interest level",nz(st.interestLevel)],["Online presence",LINKS.some(x=>nz(st[x[0]]))]];
+  return{pct:Math.round(K.filter(x=>x[1]).length/K.length*100),missing:K.filter(x=>!x[1]).map(x=>x[0])};
+}
+function suggest(st,l){
+  const S=new Map(),add=(n,r)=>{if(!S.has(n))S.set(n,r)},ch=st.salesChannels||[],nd=st.needs||[],pp=st.painPoints||[],cash=Number(st.mixCash||0),tk=Number(st.avgTicket||0);
+  nd.forEach(n=>add(n,"Requested by the merchant"));
+  const inStore=ch.includes("In-store"),social=ch.some(c=>/Social|WhatsApp/.test(c)),web=ch.includes("Online website")||nz(st.website)||st.platform&&!["None","Other"].includes(st.platform);
+  if(inStore&&st.hasPos!=="Yes")add("POS terminal","Sells in-store and has no POS today");
+  if(inStore&&cash>=50)add("QR code","Cash is "+cash+"% of sales: QR reduces cash handling");
+  if(social)add("Payment links","Sells through social media / WhatsApp");
+  if(web)add("Online checkout / website plugin","Has a website or online store");
+  if(tk>=3000||nd.includes("Installments / BNPL"))add("Installments / BNPL","Higher ticket size"+(tk?" (EGP "+fmtK(tk)+")":""));
+  if(ch.some(c=>/Delivery|Field/.test(c)))add("Cash collection","Delivery or field sales");
+  if(ch.includes("B2B / wholesale"))add("Invoicing","B2B / wholesale customers");
+  if(pp.includes("Slow settlement")||Number(st.settleDays||0)>=3)add("Faster settlement","Current settlement takes "+(st.settleDays?st.settleDays+" days":"too long"));
+  if(pp.includes("High fees")||Number(st.cardFee||0)>=2.5)add("Competitive pricing","Pays high fees today"+(st.cardFee?" ("+st.cardFee+"%)":""));
+  return[...S.entries()];
+}
+function fitOf(l){
+  const st=l.study||{};if(!Object.values(st).some(nz))return null;
+  let sc=0;const v=Number(l.volume||0);sc+=v>=1e6?3:v>=2e5?2:v>0?1:0;
+  const ip={Hot:3,Warm:2,Cold:0}[st.interestLevel];if(ip!==undefined)sc+=ip;
+  const sw={High:2,Medium:1,Low:-1}[st.switchWillingness];if(sw!==undefined)sc+=sw;
+  sc+={"Immediately (< 2 weeks)":2,"Within a month":2,"1–3 months":1}[st.timeline]||0;
+  if(nz(st.painPoints))sc+=1;if(contactsOf(l).some(c=>/decision/i.test(c.role||"")))sc+=1;
+  return sc>=8?"High":sc>=5?"Medium":"Low";
+}
+const fitChip=l=>{const f=fitOf(l);return f?`<span class="tag" style="margin:0 0 0 6px;color:${FITC[f]};border-color:${FITC[f]}">Fit ${f}</span>`:""};
+const sfield=(f,v)=>{
+  if(f.t==="multi")return`<div class="fu"><label>${f.l}</label><div class="kyc">${f.o.map(o=>`<label><input type="checkbox" data-sm="${f.k}" value="${esc(o)}" ${(v||[]).includes(o)?"checked":""}>${esc(o)}</label>`).join("")}</div></div>`;
+  if(f.t==="sel")return`<div><label>${f.l}</label><select data-sk="${f.k}"><option value="">—</option>${f.o.map(o=>`<option ${v===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
+  if(f.t==="long")return`<div class="fu"><label>${f.l}</label><textarea data-sk="${f.k}" rows="2">${esc(v)}</textarea></div>`;
+  return`<div><label>${f.l}</label><input data-sk="${f.k}" type="${f.t==="date"?"date":"text"}"${f.t==="num"||f.t==="pct"?' inputmode="decimal"':""} placeholder="${esc(f.p||"")}" value="${esc(v)}"></div>`;
+};
+const studyPane=e=>{const st=e.study||{};return`<div id="sins" class="box" style="margin-bottom:12px"></div>`+STUDY.map(sec=>`<details class="box brief" open style="margin-bottom:12px"><summary>${ico(sec.icon)}${sec.title}</summary><div class="g" style="margin-top:12px">${sec.f.map(f=>sfield(f,st[f.k])).join("")}</div></details>`).join("")};
+const readStudy=()=>{const o={};STUDY.forEach(sec=>sec.f.forEach(f=>{
+  if(f.t==="multi")o[f.k]=[...document.querySelectorAll(`#md [data-sm="${f.k}"]:checked`)].map(c=>c.value);
+  else{const el=document.querySelector(`#md [data-sk="${f.k}"]`);let v=el?el.value.trim():"";if(f.t==="num")v=v===""?"":parseVol(v);else if(f.t==="pct"){const n=parseFloat(v.replace(/[^\d.]/g,""));v=isNaN(n)?"":n}o[f.k]=v}}));return o};
+const insightsHtml=l=>{
+  const st=l.study||{},cp=completeness(st,l),sg=suggest(st,l),ft=fitOf(l),mixOn=MIXK.some(k=>nz(st[k])),mix=MIXK.reduce((a,k)=>a+(Number(st[k])||0),0);
+  const lk=LINKS.map(x=>{const u=safeUrl(x[0],st[x[0]]);return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" class="chp">${ico("globe")}${x[1]}</a>`:""}).join("");
+  return`<div class="xr" style="margin-bottom:8px"><b>Study</b><span class="pill">${cp.pct}% complete</span>${ft?`<span class="pill" style="color:${FITC[ft]}">Fit: ${ft}</span>`:""}${mixOn&&mix!==100?`<span class="tag warn" style="margin:0">Payment mix adds up to ${mix}%</span>`:""}</div>
+  <div class="bar"><i style="width:${cp.pct}%;background:var(--pr)"></i></div>
+  ${cp.missing.length?`<div class="mu" style="margin-top:8px">Still missing: ${cp.missing.join(", ")}</div>`:""}
+  ${sg.length?`<div class="lb" style="margin-top:12px">Suggested solutions</div>${sg.map(x=>`<div class="bq">${ico("check")}<span><b>${esc(x[0])}</b> <span class="mu">${esc(x[1])}</span></span></div>`).join("")}`:""}
+  ${lk?`<div style="margin-top:10px">${lk}</div>`:""}`;
+};
+function refreshStudy(){
+  const box=$("#sins");if(!box||!ed)return;
+  const vi=document.querySelector('#md [data-k="volume"]');
+  box.innerHTML=insightsHtml({...ed,study:readStudy(),contacts:readContacts(),volume:vi?parseVol(vi.value):ed.volume,provider:(document.querySelector('#md [data-k="provider"]')||{}).value||ed.provider});
+}
+function showMT(m){
+  document.querySelectorAll("#md [data-pane]").forEach(p=>p.style.display=p.dataset.pane===m?"":"none");
+  document.querySelectorAll("#md .tabs button").forEach(b=>b.classList.toggle("on",b.dataset.mt===m));
+  if(m==="s")refreshStudy();
+}
+
+/* merchant brief: what to know before contacting */
+const skipToday=()=>{try{return localStorage.getItem("skipbrief")===today()}catch(e){return false}};
+function briefOf(l,ph){
+  const T=today(),open=l.stage<LIVE||l.stage===REACT,cs=contactsOf(l),la=acts.filter(a=>a.leadId===l.id),
+    touches=la.filter(a=>a.type!=="Note"),last=touches[0],lastNote=la.find(a=>a.note&&!/^Stage changed/.test(a.note)),
+    days=d=>Math.max(0,Math.round((Date.now()-new Date(d))/864e5)),F=[],Q=[];
+  const dm=cs.find(c=>/decision/i.test(c.role||"")),cur=ph?cs.find(c=>c.phone&&cleanPhone(c.phone)===cleanPhone(ph)):cs[0];
+  if(open&&l.next&&l.next<T)F.push(["bad","Follow-up overdue since "+l.next]);else if(open&&l.next===T)F.push(["info","Follow-up is due today"]);
+  const dp=dupOf(l);if(dp){const o=dp.filter(d=>d.leadId!==l.id);if(o.length)F.push(["bad","Also being worked by "+o.map(d=>d.ownerName+" ("+STAGES[d.stage]+")").join(", ")+". Coordinate before contacting."])}
+  if(l.stage===LOST)F.push(["warn","Marked Lost"+(l.lostReason?": "+l.lostReason:"")]);
+  if(l.stage===REACT)F.push(["info","Reactivation: this merchant was Live before. Find out why they stopped."]);
+  if(cs.length&&!dm)F.push(["warn","No Decision Maker identified yet"]);
+  else if(dm&&cur&&cur!==dm&&/gate|influenc/i.test(cur.role||""))F.push(["info","This contact is a "+cur.role+". Ask for "+(dm.name||"the Decision Maker")+(dm.phone?" ("+dm.phone+")":"")]);
+  if(!cs.some(c=>c.phone))F.push(["warn","No phone number saved"]);
+  if(l.stage===4){const miss=KYC.filter((_,i)=>!(l.kyc&&l.kyc[i]));if(miss.length)F.push(["warn","Missing KYC documents: "+miss.join(", ")])}
+  const bn=l.branches||0,nb=(l.branchCities||[]).slice(0,bn).filter(x=>!x).length+Math.max(0,bn-(l.branchCities||[]).length);
+  if(bn&&nb)F.push(["info",nb+" of "+bn+" branch locations not set"]);
+  if(!touches.length)F.push(["info","First contact: nothing logged yet"]);
+  else F.push(["info","Last contact "+days(last.date)+" day(s) ago ("+last.type+(last.outcome?", "+last.outcome:"")+") by "+last.by]);
+  if(!l.industry)Q.push("Confirm the business activity"+(l.mcc?" (MCC: "+l.mcc+")":""));
+  if(!l.volume)Q.push("Expected monthly volume");
+  if(!l.provider)Q.push("Current payment provider and fees");
+  if(!bn)Q.push("Number of branches and their locations");
+  if(cs.some(c=>!c.role))Q.push("Each contact's role");
+  const st=l.study||{},cp=completeness(st,l),sg=suggest(st,l),ft=fitOf(l),mixT=[["Cash","mixCash"],["Cards","mixCard"],["Wallets","mixWallet"],["Transfer","mixTransfer"],["Other","mixOther"]].filter(x=>Number(st[x[1]])).map(x=>x[0]+" "+st[x[1]]+"%");
+  if(ft)F.push(["info","Fit: "+ft+" ("+cp.pct+"% of the study filled)"]);
+  if(sg.length)F.push(["info","Suggested pitch: "+sg.slice(0,4).map(x=>x[0]).join(", ")]);
+  if(mixT.length)F.push(["info","Payment mix: "+mixT.join(" · ")]);
+  if(nz(st.currentProviders))F.push(["info","Current provider: "+st.currentProviders.join(", ")+(st.satisfaction?" ("+st.satisfaction+")":"")]);
+  if(nz(st.painPoints))F.push(["info","Pain points: "+st.painPoints.join(", ")]);
+  if(st.contractEnd&&(new Date(st.contractEnd)-new Date(T))/864e5>=0&&(new Date(st.contractEnd)-new Date(T))/864e5<=60)F.push(["info","Contract with the current provider ends "+st.contractEnd]);
+  if(st.switchWillingness==="Low")F.push(["info","Low willingness to switch provider"]);
+  if(nz(st.blockers))F.push(["info","Blockers: "+st.blockers.join(", ")]);
+  if(nz(st.nextStep))F.push(["info","Agreed next step: "+st.nextStep]);
+  const QM={"Average ticket":"Average ticket size","Sales channels":"How they sell (channels)","Payment mix":"Payment mix (cash / cards / wallets)","POS status":"Do they have a POS today?","Pain points":"Pain points with the current setup","Needs":"What they need","Decision process":"Who decides, and how","Timeline":"Decision timeline","Interest level":"Interest level","Online presence":"Website / social links"};
+  cp.missing.filter(m=>QM[m]).forEach(m=>Q.push(QM[m]));
+  const rk={bad:0,warn:1,info:2};F.sort((a,b)=>rk[a[0]]-rk[b[0]]);
+  const facts=[l.city?ico("pin")+esc(l.city):"",l.industry||l.mcc?esc(l.industry||l.mcc):"",bn?ico("store")+bn+" branches":"",l.volume?"EGP "+fmtK(l.volume)+" / month":"",l.provider?"Provider: "+esc(l.provider):""].filter(Boolean);
+  return{F,Q:Q.slice(0,7),facts,note:lastNote};
+}
+const briefHtml=(l,ph)=>{const b=briefOf(l,ph);return`<div class="xr" style="gap:6px;margin-bottom:6px">${pill(l.stage)}${b.facts.map(x=>`<span class="chp">${x}</span>`).join("")}</div>
+  ${b.F.map(f=>`<div class="bf ${f[0]}">${ico(f[0]==="info"?"info":"alert")}<span>${esc(f[1])}</span></div>`).join("")}
+  ${b.note?`<div class="bf"><b>Last note</b><span>${esc(b.note.note)} <span class="mu">· ${esc(b.note.by)}</span></span></div>`:""}
+  ${b.Q.length?`<div class="lb" style="margin-top:10px">Ask on this contact</div>${b.Q.map(x=>`<div class="bq">${ico("check")}<span>${esc(x)}</span></div>`).join("")}`:""}`};
+const alertsOf=l=>briefOf(l).F.filter(f=>f[0]!=="info");
+const closeB=()=>$("#ov2").classList.remove("on");
+function showBrief(lid,href,target,ph){
+  const go=()=>{target==="_blank"?window.open(href,"_blank","noopener"):(location.href=href)};
+  const l=lid&&leads.find(x=>x.id===lid);
+  if(!l||skipToday()){go();return}
+  $("#md2").innerHTML=`<div class="row"><h3 style="margin:0;display:flex;gap:8px;align-items:center">${ico("clip")}Before you contact</h3><button class="g0" id="bcx">${ico("x")}</button></div>
+  <div style="margin:6px 0 12px"><b>${esc(l.name)}</b><div class="mu">${target==="_blank"?"WhatsApp":"Call"} · ${esc(ph)}</div></div>${briefHtml(l,ph)}
+  <label class="mu" style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" id="bskip">Don’t show this brief again today</label>
+  <div class="row" style="margin-top:12px"><button id="bcx2">Cancel</button><button class="p" id="bgo">${ico(target==="_blank"?"chat":"phone")}Continue</button></div>`;
+  $("#ov2").classList.add("on");
+  $("#ov2").onclick=e=>{if(e.target.id==="ov2")closeB()};
+  $("#bcx").onclick=$("#bcx2").onclick=closeB;
+  $("#bgo").onclick=()=>{if($("#bskip").checked){try{localStorage.setItem("skipbrief",today())}catch(x){}}closeB();go()};
+}
 
 /* import from Excel */
 const mapStage=t=>{const x=String(t).toLowerCase().trim();if(!x)return 0;const i=STAGES.findIndex(s=>s.toLowerCase()===x);if(i>=0)return i;
@@ -380,6 +564,19 @@ async function cfgSave(){
   catch(e){alert("Permission denied or save failed.")}
 }
 
+/* pagination */
+const PG={pipe:{p:1,s:50},acts:{p:1,s:50},dups:{p:1,s:25},users:{p:1,s:50}};
+function paged(key,arr){
+  const g=PG[key],tot=arr.length,pages=Math.max(1,Math.ceil(tot/g.s));
+  if(g.p>pages)g.p=pages;if(g.p<1)g.p=1;
+  const from=(g.p-1)*g.s,set=[...new Set([1,pages,g.p-1,g.p,g.p+1].filter(n=>n>=1&&n<=pages))].sort((a,b)=>a-b),nums=[];
+  set.forEach((n,i)=>{if(i&&n-set[i-1]>1)nums.push("…");nums.push(n)});
+  const bar=tot?`<div class="pgb"><div class="mu">${from+1}–${Math.min(from+g.s,tot)} of ${tot}</div>
+  <div class="pgn"><button data-pg="${key}:${g.p-1}" ${g.p<=1?"disabled":""}>${ico("l")}</button>${nums.map(n=>n==="…"?'<span class="mu">…</span>':`<button class="${n===g.p?"p":""}" data-pg="${key}:${n}">${n}</button>`).join("")}<button data-pg="${key}:${g.p+1}" ${g.p>=pages?"disabled":""}>${ico("r")}</button></div>
+  <label class="mu rp">Rows per page <select data-psz="${key}">${[10,25,50,100,200].map(n=>`<option ${g.s===n?"selected":""}>${n}</option>`).join("")}</select></label></div>`:"";
+  return{items:arr.slice(from,from+g.s),bar};
+}
+
 /* duplicates: same merchant name + same contact person */
 const nm=s=>String(s||"").toLowerCase().replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const hs=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
@@ -398,8 +595,9 @@ async function dupSync(l,old){
 function dupsV(){
   const g=groups().map(a=>({a,diff:new Set(a.map(x=>x.stage)).size>1})).sort((x,y)=>y.diff-x.diff);
   if(!g.length)return`<div class="box mu" style="text-align:center;padding:30px">No duplicate merchants.</div>`;
-  return g.map(({a,diff})=>`<div class="box"><div class="row" style="margin-bottom:8px"><b>${esc(a[0].name)} · ${esc(a[0].contact)}</b><span class="tag ${diff?"warn":""}" style="margin:0">${diff?"Different stages":"Same stage"}</span></div>
-  <div class="tbl" style="box-shadow:none"><table style="min-width:0"><tr><th>Owner</th><th>Business</th><th>Stage</th></tr>${a.map(d=>{const can=leads.some(x=>x.id===d.leadId);return`<tr ${can?`class="r" data-open="${esc(d.leadId)}"`:""}><td><b>${esc(d.ownerName)}</b></td><td>${esc(d.name)}</td><td>${pill(d.stage)}</td></tr>`}).join("")}</table></div></div>`).join("");
+  const pd=paged("dups",g);
+  return pd.items.map(({a,diff})=>`<div class="box"><div class="row" style="margin-bottom:8px"><b>${esc(a[0].name)} · ${esc(a[0].contact)}</b><span class="tag ${diff?"warn":""}" style="margin:0">${diff?"Different stages":"Same stage"}</span></div>
+  <div class="tbl" style="box-shadow:none"><table style="min-width:0"><tr><th>Owner</th><th>Business</th><th>Stage</th></tr>${a.map(d=>{const can=leads.some(x=>x.id===d.leadId);return`<tr ${can?`class="r" data-open="${esc(d.leadId)}"`:""}><td><b>${esc(d.ownerName)}</b></td><td>${esc(d.name)}</td><td>${pill(d.stage)}</td></tr>`}).join("")}</table></div></div>`).join("")+pd.bar;
 }
 async function rebuildDups(){
   if(!confirm("Rebuild the duplicate index from all merchants?"))return;
@@ -435,23 +633,17 @@ function dash(){
 }
 
 /* pipeline & leads */
-function pipelineBoard(){
-  const f=flt();
-  return search()+`<div class="board">${ORDER.map((i,p)=>{const s=STAGES[i],c=f.filter(l=>l.stage===i);
-  return`<div class="col"><h3><i style="background:${SC[i]}"></i>${s}<span class="mu">${c.length}</span></h3><div class="cards">${c.map(l=>`<div class="card" data-open="${l.id}"><b>${esc(l.name)}</b><div class="mu">${esc(l.contact)}${l.phone?" · "+esc(l.phone):""}</div>${l.volume?`<div class="mu">EGP ${fmt(l.volume)} / month</div>`:""}${dueTag(l)}${dupTag(l)}
-  <div class="mv"><button data-mv="-1" data-id="${l.id}" ${p<=0?"disabled":""}>${ico("l")}</button><button data-mv="1" data-id="${l.id}" ${p>=ORDER.length-1?"disabled":""}>${ico("r")}</button></div></div>`).join("")}</div></div>`}).join("")}</div>`;
-}
 const contactsOf=l=>l.contacts&&l.contacts.length?l.contacts:((l.contact||l.phone)?[{name:l.contact||"",phone:l.phone||"",role:l.contactRole||""}]:[]);
-const cw=p=>p?`<a href="tel:${esc(p)}" title="Call">${ico("phone")}</a><a href="${wa(p)}" target="_blank" rel="noopener" title="WhatsApp">${ico("chat")}</a>`:"";
+const cw=(p,lid)=>p?`<a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="tel:${esc(p)}" title="Call">${ico("phone")}</a><a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="${wa(p)}" target="_blank" rel="noopener" title="WhatsApp">${ico("chat")}</a>`:"";
 function pipeline(){
-  if(pv==="board")return search()+pipelineBoard();
   const f=flt().filter(l=>pf===""||String(l.stage)===pf).sort((a,b)=>(a.next||"9").localeCompare(b.next||"9"));
   const chips=`<div class="chips"><button class="${pf===""?"on":""}" data-pf="">All <b>${leads.length}</b></button>${ORDER.map(i=>`<button class="${pf===String(i)?"on":""}" data-pf="${i}"><i style="background:${SC[i]}"></i>${STAGES[i]} <b>${leads.filter(l=>l.stage===i).length}</b></button>`).join("")}</div>`;
-  const rows=f.map(l=>{
+  const pgd=paged("pipe",f);
+  const rows=pgd.items.map(l=>{
     const cs=contactsOf(l),bn=l.branches||0,kb=l.id+":b",kc=l.id+":c",open=l.stage<LIVE||l.stage===REACT,late=open&&l.next&&l.next<today();
     let r=`<tr class="r" data-open="${l.id}">
-    <td data-label="Merchant"><b>${esc(l.name)}</b><div class="mu">${esc(l.industry||l.mcc||"")}</div></td>
-    <td data-label="Contact"><span class="xr" style="gap:6px">${cs[0]?`${ico("user")}${esc(cs[0].name||"—")}`:'<span class="mu">—</span>'}${cs.length>1?`<button class="cnt" data-xp="${kc}" title="Show all contacts">+${cs.length-1}</button>`:""}${cs[0]?cw(cs[0].phone):""}</span></td>
+    <td data-label="Merchant"><b>${esc(l.name)}</b>${fitChip(l)}${(()=>{const al=alertsOf(l);return al.length?` <span title="${esc(al.map(a=>a[1]).join(" | "))}" style="color:${al.some(a=>a[0]==="bad")?"var(--bad)":"var(--wr)"}">${ico("alert")}</span>`:""})()}<div class="mu">${esc(l.industry||l.mcc||"")}</div></td>
+    <td data-label="Contact"><span class="xr" style="gap:6px">${cs[0]?`${ico("user")}${esc(cs[0].name||"—")}`:'<span class="mu">—</span>'}${cs.length>1?`<button class="cnt" data-xp="${kc}" title="Show all contacts">+${cs.length-1}</button>`:""}${cs[0]?cw(cs[0].phone,l.id):""}</span></td>
     <td data-label="Branches">${bn?`<button class="cnt" data-xp="${kb}" title="Show branches">${ico("store")}${bn}</button>`:'<span class="mu">—</span>'}</td>
     <td data-label="Location">${l.city?`<span class="xr" style="gap:5px">${ico("pin")}${esc(l.city)}</span>`:""}</td>
     <td data-label="Exp. volume">${l.volume?`<b>${fmtK(l.volume)}</b>`:""}</td>
@@ -459,12 +651,9 @@ function pipeline(){
     <td data-label="Follow-up">${l.next?`<span class="xr" style="gap:5px;${late?"color:var(--bad);font-weight:600":"color:var(--mu)"}">${ico("cal")}${esc(l.next)}</span>`:""}</td>
     <td data-label="Owner"><span class="av sm" title="${esc(uname(l.ownerId))}">${esc((uname(l.ownerId)||"?")[0].toUpperCase())}</span></td></tr>`;
     if(exp.has(kb))r+=`<tr class="x"><td colspan="8"><div class="xr"><b class="mu">Branches</b>${Array.from({length:bn},(_,i)=>{const c=(l.branchCities||[])[i];return c?`<span class="chp">${ico("pin")}${esc(c)}</span>`:`<span class="chp warn">${ico("pin")}Not set</span>`}).join("")}</div></td></tr>`;
-    if(exp.has(kc))r+=`<tr class="x"><td colspan="8">${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone)}</div>`).join("")}</td></tr>`;
+    if(exp.has(kc))r+=`<tr class="x"><td colspan="8">${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")}</td></tr>`;
     return r}).join("");
-  return search()+chips+`<div class="tbl"><table class="rt pt"><tr><th>Merchant</th><th>Contact</th><th>Branches</th><th>Location</th><th>Exp. volume</th><th>Stage</th><th>Follow-up</th><th>Owner</th></tr>${rows||""}</table></div>${f.length?"":'<div class="box mu" style="text-align:center;margin-top:12px">No merchants here.</div>'}`;
-}
-function leadsV(){
-  return search()+`<div class="tbl"><table class="rt"><tr><th>Merchant</th><th>Contact</th><th>City</th><th>Stage</th><th>Volume (EGP)</th><th>Follow-up</th><th>Owner</th></tr>${flt().map(l=>`<tr class="r" data-open="${l.id}"><td data-label="Merchant"><b>${esc(l.name)}</b></td><td data-label="Contact">${esc(l.contact)} <span class="mu">${esc(l.phone)}</span></td><td data-label="City">${esc(l.city)}</td><td data-label="Stage">${pill(l.stage)}${dupTag(l)}</td><td data-label="Volume">${fmt(l.volume)}</td><td data-label="Follow-up">${esc(l.next)}</td><td data-label="Owner">${esc(uname(l.ownerId))}</td></tr>`).join("")}</table></div>`;
+  return search()+chips+`<div class="tbl"><table class="rt pt"><tr><th>Merchant</th><th>Contact</th><th>Branches</th><th>Location</th><th>Exp. volume</th><th>Stage</th><th>Follow-up</th><th>Owner</th></tr>${rows||""}</table></div>${f.length?pgd.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No merchants here.</div>'}`;
 }
 async function setStage(id,ns){
   const l=leads.find(x=>x.id===id);if(!l||l.stage===ns)return;
@@ -475,13 +664,13 @@ const move=(id,dir)=>{const l=leads.find(x=>x.id===id);if(l)setStage(id,ORDER[Ma
 const logAct=(l,type,outcome,note)=>fs.collection("activities").add({leadId:l.id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type,outcome,note,date:nowLocal(),by:P.name});
 
 /* merchant profile */
-const crow=(c,i)=>`<div class="crow"><input data-cf="name" placeholder="Name" value="${esc(c.name)}"><input data-cf="phone" type="tel" placeholder="Phone" value="${esc(c.phone)}"><select data-cf="role"><option value="">Role…</option>${((c.role&&!CROLES.includes(c.role))?[...CROLES,c.role]:CROLES).map(r=>`<option ${c.role===r?"selected":""}>${esc(r)}</option>`).join("")}</select>${cw(c.phone)}<button type="button" class="g0 d" data-cdel2="${i}" title="Remove">${ico("trash")}</button></div>`;
+const crow=(c,i)=>`<div class="crow"><input data-cf="name" placeholder="Name" value="${esc(c.name)}"><input data-cf="phone" type="tel" placeholder="Phone" value="${esc(c.phone)}"><select data-cf="role"><option value="">Role…</option>${((c.role&&!CROLES.includes(c.role))?[...CROLES,c.role]:CROLES).map(r=>`<option ${c.role===r?"selected":""}>${esc(r)}</option>`).join("")}</select>${cw(c.phone,ed&&ed.id)}<button type="button" class="g0 d" data-cdel2="${i}" title="Remove">${ico("trash")}</button></div>`;
 const contactsBlock=e=>{const cs=contactsOf(e);return`<label>Contacts</label><div id="cts">${(cs.length?cs:[{}]).map(crow).join("")}</div><button id="addc" type="button">${ico("userplus")}Add another contact</button>`};
 const readContacts=()=>[...document.querySelectorAll("#md .crow")].map(r=>({name:r.querySelector('[data-cf="name"]').value.trim(),phone:r.querySelector('[data-cf="phone"]').value.trim(),role:r.querySelector('[data-cf="role"]').value}));
 const pick=(a,i,v)=>{const other=v&&!CITIES.includes(v);return`<select data-pk="${a}" data-pi="${i}"><option value="">Branch ${i+1} city…</option>${CITIES.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-pko="${a}" data-pi="${i}" placeholder="Type city" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}">`};
 const branchesHtml=vals=>vals.length?`<label>Branch locations</label><div class="g">${vals.map((v,i)=>`<div>${pick("br",i,v)}</div>`).join("")}</div>`:"";
 const readBranches=()=>[...document.querySelectorAll('#md select[data-pk="br"]')].map(s=>s.value==="__other"?((document.querySelector(`#md input[data-pko="br"][data-pi="${s.dataset.pi}"]`)||{}).value||"").trim():s.value);
-function openLead(id){
+function openLead(id,tab0){
   const l=id?leads.find(x=>x.id===id):null;
   ed=l?{...l}:{stage:0,next:tomorrow(),ownerId:P.id,kyc:[]};const e=ed;
   const f=(k,lab,t="text")=>`<div><label>${lab}</label><input data-k="${k}" type="${t}" value="${esc(e[k])}"></div>`;
@@ -491,16 +680,19 @@ function openLead(id){
   const owners=users.filter(u=>["acquisition","teamleader"].includes(u.role)&&u.active!==false&&(isTop()||u.id===P.id||u.teamLeadId===P.id));
   const la=l?acts.filter(a=>a.leadId===l.id):[];
   $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New merchant"}</h2>${l?pill(l.stage):""}</div>
-  <div class="row">${l&&l.phone?`<a href="tel:${esc(l.phone)}"><button>${ico("phone")}Call</button></a><a href="${wa(l.phone)}" target="_blank" rel="noopener"><button>${ico("chat")}WhatsApp</button></a>`:""}<button class="g0" id="cx">${ico("x")}</button></div></div>
-  ${dupBox(l)}<div class="g">${f("name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${dd("city","City",CITIES)}${dd("industry","Industry",INDUSTRIES)}<div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>(e.branchCities||[])[i]||""))}</div>${sel("provider","Current payment provider",PROVIDERS)}${f("next","Next follow-up","date")}
+  <div class="row">${l&&l.phone?`<a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="tel:${esc(l.phone)}"><button>${ico("phone")}Call</button></a><a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="${wa(l.phone)}" target="_blank" rel="noopener"><button>${ico("chat")}WhatsApp</button></a>`:""}<button class="g0" id="cx">${ico("x")}</button></div></div>
+  <div class="tabs"><button class="on" data-mt="d">Details</button><button data-mt="s">Study</button>${l?'<button data-mt="a">Activity</button>':""}</div>
+  <div data-pane="d">${l?(()=>{const al=alertsOf(l);return`<details class="box brief" ${al.length?"open":""} style="margin-bottom:12px"><summary>${ico("clip")}Brief before contact${al.length?` <span class="tag warn" style="margin:0 8px">${al.length} alert${al.length>1?"s":""}</span>`:""}</summary><div style="margin-top:10px">${briefHtml(l)}</div></details>`})():""}${dupBox(l)}<div class="g">${f("name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${dd("city","City",CITIES)}${dd("industry","Industry",INDUSTRIES)}<div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>(e.branchCities||[])[i]||""))}</div>${sel("provider","Current payment provider",PROVIDERS)}${f("next","Next follow-up","date")}
   <div><label>Stage</label><select data-k="stage">${ORDER.map(i=>`<option value="${i}" ${e.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></div>${sel("source","Source",SOURCES)}${sel("lostReason","Lost reason",LOSTR)}
   <div><label>Owner</label><select data-k="ownerId" ${P.role==="acquisition"?"disabled":""}>${owners.map(u=>`<option value="${u.id}" ${e.ownerId===u.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
   <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div>
-  ${l?`<div style="margin-top:16px"><div class="lb">Activity</div><div class="log">${la.map(a=>`<div><span class="mu">${esc((a.date||"").slice(0,16).replace("T"," "))} · ${esc(a.by)} · <b>${esc(a.type)}</b>${a.outcome?" · "+esc(a.outcome):""}</span><br>${esc(a.note)}</div>`).join("")||'<div class="mu">No activity yet</div>'}</div>
-  <div class="g"><select id="at">${ATYPES.map(t=>`<option>${t}</option>`).join("")}</select><input id="ao" placeholder="Outcome (interested / no answer…)"><textarea id="an" class="fu" rows="2" placeholder="Notes"></textarea></div><button id="aa" style="margin-top:8px">${ico("plus")}Log activity</button></div>`:""}
-  ${!l?`<div style="margin-top:12px"><label class="lb">Notes</label><textarea id="nn0" rows="3" placeholder="Notes about this merchant (saved in the activity log)…"></textarea></div>`:""}
+  ${!l?`<div style="margin-top:12px"><label class="lb">Notes</label><textarea id="nn0" rows="3" placeholder="Notes about this merchant (saved in the activity log)…"></textarea></div>`:""}</div>
+  <div data-pane="s" style="display:none">${studyPane(e)}</div>
+  <div data-pane="a" style="display:none">${l?`<div style="margin-top:6px"><div class="lb">Activity</div><div class="log">${la.map(a=>`<div><span class="mu">${esc((a.date||"").slice(0,16).replace("T"," "))} · ${esc(a.by)} · <b>${esc(a.type)}</b>${a.outcome?" · "+esc(a.outcome):""}</span><br>${esc(a.note)}</div>`).join("")||'<div class="mu">No activity yet</div>'}</div>
+  <div class="g"><select id="at">${ATYPES.map(t=>`<option>${t}</option>`).join("")}</select><input id="ao" placeholder="Outcome (interested / no answer…)"><textarea id="an" class="fu" rows="2" placeholder="Notes"></textarea></div><button id="aa" style="margin-top:8px">${ico("plus")}Log activity</button></div>`:""}</div>
   <div class="row sticky"><div>${l&&isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><button class="p" id="sv">${ico("save")}Save</button></div>`;
   $("#ov").classList.add("on");
+  if(tab0)showMT(tab0);
 }
 async function saveLead(){
   const d={...ed};
@@ -508,6 +700,7 @@ async function saveLead(){
   document.querySelectorAll("#md [data-dd]").forEach(x=>{const k=x.dataset.dd;d[k]=x.value==="__other"?((document.querySelector(`#md [data-ddo="${k}"]`)||{}).value||"").trim():x.value});
   const cs=readContacts().filter(c=>c.name||c.phone);d.contacts=cs;d.contact=(cs[0]||{}).name||"";d.phone=(cs[0]||{}).phone||"";d.contactRole=(cs[0]||{}).role||"";
   d.branches=Math.max(0,Math.min(200,parseInt((document.querySelector("#md #brn")||{}).value)||0));const bc=readBranches();d.branchCities=Array.from({length:d.branches},(_,i)=>bc[i]||"");
+  d.study=readStudy();
   d.stage=Number(d.stage);d.volume=parseVol(d.volume);d.dupKey=dk(d.name,d.contact);
   d.kyc=KYC.map((_,i)=>{const c=document.querySelector(`#md [data-kyc="${i}"]`);return c?c.checked:false});
   if(!String(d.name||"").trim())return alert("Please enter the business name.");
@@ -526,7 +719,8 @@ const closeM=()=>{$("#ov").classList.remove("on");ed=null};
 
 /* activities */
 function actsV(){
-  return`<div class="tbl"><table class="rt"><tr><th>Date</th><th>Merchant</th><th>Type</th><th>Outcome</th><th>Notes</th><th>By</th></tr>${acts.slice(0,300).map(a=>`<tr class="r" data-open="${esc(a.leadId)}"><td data-label="Date">${esc((a.date||"").slice(0,16).replace("T"," "))}</td><td data-label="Merchant"><b>${esc(a.leadName)}</b></td><td data-label="Type"><span class="pill">${esc(a.type)}</span></td><td data-label="Outcome">${esc(a.outcome)}</td><td data-label="Notes">${esc(a.note)}</td><td data-label="By">${esc(a.by)}</td></tr>`).join("")}</table></div>`;
+  const g=paged("acts",acts);
+  return`<div class="tbl"><table class="rt"><tr><th>Date</th><th>Merchant</th><th>Type</th><th>Outcome</th><th>Notes</th><th>By</th></tr>${g.items.map(a=>`<tr class="r" data-open="${esc(a.leadId)}"><td data-label="Date">${esc((a.date||"").slice(0,16).replace("T"," "))}</td><td data-label="Merchant"><b>${esc(a.leadName)}</b></td><td data-label="Type"><span class="pill">${esc(a.type)}</span></td><td data-label="Outcome">${esc(a.outcome)}</td><td data-label="Notes">${esc(a.note)}</td><td data-label="By">${esc(a.by)}</td></tr>`).join("")}</table></div>${g.bar}`;
 }
 
 /* targets */
@@ -550,14 +744,14 @@ async function saveTarget(uid){
 
 /* users (admin) */
 function usersV(){
-  const tls=users.filter(u=>u.role==="teamleader"),rs=(v)=>Object.entries(RN).map(([k,n])=>`<option value="${k}" ${v===k?"selected":""}>${n}</option>`).join("");
+  const pu=paged("users",users),tls=users.filter(u=>u.role==="teamleader"),rs=(v)=>Object.entries(RN).map(([k,n])=>`<option value="${k}" ${v===k?"selected":""}>${n}</option>`).join("");
   return`<div class="box"><b>Add user</b><div class="g" style="margin-top:10px"><input id="nn" placeholder="Full name"><input id="ne" type="email" placeholder="Email"><input id="np" placeholder="Temporary password (6+ chars)">
   <select id="nr">${rs("")}</select><select id="nt"><option value="">No Team Leader</option>${tls.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select><button class="p" id="nu">${ico("plus")}Add user</button></div></div>
   <div class="box row"><div><b>Duplicate index</b><div class="mu">Run once after upgrading so existing merchants are included.</div></div><button id="rb">Rebuild</button></div>
-  <div class="tbl"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Team Leader</th><th>Active</th></tr>${users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td>
+  <div class="tbl"><table><tr><th>Name</th><th>Email</th><th>Role</th><th>Team Leader</th><th>Active</th></tr>${pu.items.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td>
   <td><select data-u="${u.id}" data-f="role">${rs(u.role)}</select></td>
   <td><select data-u="${u.id}" data-f="teamLeadId"><option value="">—</option>${tls.map(t=>`<option value="${t.id}" ${u.teamLeadId===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></td>
-  <td><input type="checkbox" data-u="${u.id}" data-f="active" ${u.active!==false?"checked":""} ${u.id===P.id?"disabled":""}></td></tr>`).join("")}</table></div>`;
+  <td><input type="checkbox" data-u="${u.id}" data-f="active" ${u.active!==false?"checked":""} ${u.id===P.id?"disabled":""}></td></tr>`).join("")}</table></div>${pu.bar}`;
 }
 async function addUser(){
   const name=$("#nn").value.trim(),email=$("#ne").value.trim(),pw=$("#np").value;
@@ -572,19 +766,21 @@ async function addUser(){
 
 /* events */
 document.addEventListener("click",e=>{
+  const cl=e.target.closest("a.cl");if(cl){e.preventDefault();return showBrief(cl.dataset.lid,cl.getAttribute("href"),cl.getAttribute("target"),cl.dataset.ph)}
   const xp=e.target.closest("[data-xp]");if(xp){const k=xp.dataset.xp;exp.has(k)?exp.delete(k):exp.add(k);return paint(true)}
   const dc=e.target.closest("[data-cdel2]");if(dc){const cs=readContacts();cs.splice(Number(dc.dataset.cdel2),1);if(!cs.length)cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
   if(e.target.closest("#addc")){const cs=readContacts();cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
   if(e.target.closest("[data-sst],a"))return;
-  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pv],[data-pf],button[id]")||e.target;
+  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pg],[data-pf],[data-mt],button[id]")||e.target;
   if(t.dataset.tab){tab=t.dataset.tab;return paint(true)}
   if(t.dataset.th){setTheme(getTheme()==="dark"?"light":"dark");return auth.currentUser&&P?shell():loginView()}
   if(t.dataset.mv)return move(t.dataset.id,Number(t.dataset.mv));
   if(t.dataset.st)return saveTarget(t.dataset.st);
   if(t.dataset.new)return openLead();
   if(t.dataset.imp)return openImport();
-  if(t.dataset.pv){pv=t.dataset.pv;return paint(true)}
-  if(t.dataset.pf!==undefined){pf=t.dataset.pf;return paint(true)}
+  if(t.dataset.mt)return showMT(t.dataset.mt);
+  if(t.dataset.pg){const[k,n]=t.dataset.pg.split(":");PG[k].p=Number(n);return paint(true)}
+  if(t.dataset.pf!==undefined){pf=t.dataset.pf;PG.pipe.p=1;return paint(true)}
   if(t.dataset.lo)return auth.signOut();
   if(t.dataset.cadd)return cfgAdd(t.dataset.cadd);
   if(t.dataset.cdel)return cfgDel(t.dataset.cdel,Number(t.dataset.i));
@@ -596,19 +792,21 @@ document.addEventListener("click",e=>{
   if(t.id==="cx"||t.id==="ov")return closeM();
   if(t.id==="sv")return saveLead();
   if(t.id==="dl"&&confirm("Delete this merchant permanently?")){const dl=leads.find(x=>x.id===ed.id),k=dl&&dk(dl.name,dl.contact);fs.collection("leads").doc(ed.id).delete();if(k)fs.collection("dups").doc(k+"_"+dl.ownerId).delete().catch(()=>{});return closeM()}
-  if(t.id==="aa"){const n=$("#an").value.trim(),o=$("#ao").value.trim();if(!n&&!o)return;logAct(ed,$("#at").value,o,n).then(()=>{const id=ed.id;closeM();openLead(id)});return}
+  if(t.id==="aa"){const n=$("#an").value.trim(),o=$("#ao").value.trim();if(!n&&!o)return;logAct(ed,$("#at").value,o,n).then(()=>{const id=ed.id;closeM();openLead(id,"a")});return}
   if(t.dataset.open&&!e.target.closest("#md"))openLead(t.dataset.open);
 });
-document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;e.target.blur();paint(true);const i=$("#q");if(i){i.focus();i.setSelectionRange(q.length,q.length)}}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;PG.pipe.p=1;e.target.blur();paint(true);const i=$("#q");if(i){i.focus();i.setSelectionRange(q.length,q.length)}}});
 document.addEventListener("input",e=>{
   const t=e.target;if(!t.dataset||t.dataset.ci===undefined||!cdraft)return;
   const k=t.dataset.ci,i=Number(t.dataset.i),old=cdraft[k][i];cdraft[k][i]=t.value;
   if(k==="activityTypes"){const m=cdraft.meetTypes.indexOf(old);if(m>=0)cdraft.meetTypes[m]=t.value}
   cdirty=true;
 });
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.dataset;if(d&&(d.sk!==undefined||d.sm!==undefined))refreshStudy()}));
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset)return;
   if(t.dataset.sst){setStage(t.dataset.sst,Number(t.value));t.blur();return}
+  if(t.dataset.psz){PG[t.dataset.psz].s=Number(t.value);PG[t.dataset.psz].p=1;t.blur();paint(true);return}
   let o=null;
   if(t.dataset.dd!==undefined)o=document.querySelector(`[data-ddo="${t.dataset.dd}"]`);
   else if(t.dataset.pk!==undefined)o=document.querySelector(`input[data-pko="${t.dataset.pk}"][data-pi="${t.dataset.pi}"]`);
