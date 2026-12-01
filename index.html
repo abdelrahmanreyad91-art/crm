@@ -98,6 +98,21 @@ details.brief summary::-webkit-details-marker{display:none}
 .tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--bd);overflow-x:auto}
 .tabs button{border:0;border-radius:10px 10px 0 0;background:transparent;color:var(--mu);padding:9px 16px;border-bottom:2px solid transparent;font-weight:600}
 .tabs button.on{color:var(--pr);border-bottom-color:var(--pr)}
+.selbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--prs);border:1px solid var(--pr);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.selbar .sp{flex:1}.lnk{border:0;background:transparent;color:var(--pr);padding:2px 4px;font-weight:600;text-decoration:underline}
+.pt td.sc{width:36px}.pt input[type=checkbox]{width:17px;height:17px}
+.mobonly{display:none}
+.cfg{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start}
+.cnav{position:sticky;top:16px;display:flex;flex-direction:column;gap:4px}
+.cn{justify-content:flex-start;border:0;background:transparent;color:var(--mu);width:100%;padding:10px 12px;font-weight:600}
+.cn b{margin-inline-start:auto;font-size:12px;background:var(--sf2);border-radius:99px;padding:1px 8px;color:var(--mu)}
+.cn.on{background:var(--prs);color:var(--pr)}
+.cmain{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-content:start}
+.ccard{margin:0}
+.clist{max-height:340px;overflow:auto;margin-top:12px;display:grid;gap:6px;padding-inline-end:4px}
+.crw{display:flex;align-items:center;gap:6px}
+.crw input[data-ci]{flex:1;min-width:0;padding:7px 10px}
+.mvb{display:flex;flex-direction:column}.mvb button{min-height:0;padding:0 6px;line-height:1}.mvb svg{width:14px;height:14px}
 .mtop{display:none}
 .sticky{position:sticky;bottom:0;background:var(--sf);padding:12px 0 2px;margin-top:14px}
 @media(max-width:820px){
@@ -130,6 +145,14 @@ details.brief summary::-webkit-details-marker{display:none}
  table.rt td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:5px 0;border:0;text-align:end}
  table.rt td::before{content:attr(data-label);color:var(--mu);font-size:12px;font-weight:600;flex:none;text-align:start}
  table.rt td:empty{display:none}
+ table.rt td.sc{justify-content:flex-start}
+ table.rt td.sc::before{content:none}
+ .mobonly{display:flex}
+ .cfg{grid-template-columns:1fr}
+ .cnav{position:static;flex-direction:row;overflow-x:auto;flex-wrap:nowrap}
+ .cnav .sr,.cnav>.mu{display:none}
+ .cn{width:auto;flex:none}
+ .cmain{grid-template-columns:1fr}
  table.rt tr.x{display:block;border:1px solid var(--bd);border-radius:12px;margin:-4px 0 10px;background:var(--sf2)}
  table.rt tr.x td{display:block;padding:10px 14px;border:0}
  table.rt tr.x td::before{content:none}
@@ -200,12 +223,16 @@ alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 
 clip:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
 card:'<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>',
 globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
+download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+up2:'<path d="m18 15-6-6-6 6"/>',
+down:'<path d="m6 9 6 6 6-6"/>',
+undo:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
 table:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>'};
 const ico=n=>`<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),fs=firebase.firestore();
-let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,pv="table",pf="",exp=new Set(),imp=null,tab="dash",unsubs=[],q="",ed=null;
+let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,cg="Pipeline",cq="",sel=new Set(),selAll=false,curF=[],curP=[],pv="table",pf="",exp=new Set(),imp=null,tab="dash",unsubs=[],q="",ed=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso=()=>new Date().toISOString();
@@ -275,8 +302,8 @@ function paint(force){
   if(!force&&a&&a.closest&&a.closest("#pg")&&/INPUT|SELECT/.test(a.tagName))return;
   document.querySelectorAll(".nv").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   const T=[...TABS,["dups","Duplicates"],["users","Users"],["config","Configurations"]].find(t=>t[0]===tab);
-  const bi=`<button data-imp="1">${ico("upload")}Import</button>`,bn=`<button class="p" data-new="1">${ico("plus")}New merchant</button>`;
-  const act=tab==="pipeline"?`<div class="row" style="gap:8px">${bi}${bn}</div>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
+  const bi=`<button data-imp="1">${ico("upload")}Import</button>`,be=`<button data-exp="1">${ico("download")}Export</button>`,bn=`<button class="p" data-new="1">${ico("plus")}New merchant</button>`;
+  const act=tab==="pipeline"?`<div class="row" style="gap:8px">${be}${bi}${bn}</div>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
   pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
 }
 const search=()=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div></div>`;
@@ -450,6 +477,40 @@ function showBrief(lid,href,target,ph){
   $("#bgo").onclick=()=>{if($("#bskip").checked){try{localStorage.setItem("skipbrief",today())}catch(x){}}closeB();go()};
 }
 
+/* bulk delete + Excel export */
+async function delLeads(ids){
+  if(!isTop())return alert("Only a Manager or Admin can delete merchants.");
+  if(!ids.length)return;
+  if(!confirm("Delete "+ids.length+" merchant"+(ids.length>1?"s":"")+" permanently?\nTheir activities will be deleted too. This cannot be undone."))return;
+  if(ids.length>=10&&(prompt("Type DELETE to confirm")||"").trim()!=="DELETE")return;
+  const idset=new Set(ids);
+  try{
+    let b=fs.batch(),c=0;const flush=async()=>{if(c){await b.commit();b=fs.batch();c=0}};
+    const keep=new Set(leads.filter(l=>!idset.has(l.id)&&l.dupKey).map(l=>l.dupKey+"_"+l.ownerId)),gone=new Set();
+    for(const id of ids){
+      const l=leads.find(x=>x.id===id);b.delete(fs.collection("leads").doc(id));c++;
+      if(l&&l.dupKey){const k=l.dupKey+"_"+l.ownerId;if(!keep.has(k)&&!gone.has(k)){gone.add(k);b.delete(fs.collection("dups").doc(k));c++}}
+      if(c>=390)await flush();
+    }
+    for(const a of acts)if(idset.has(a.leadId)){b.delete(fs.collection("activities").doc(a.id));c++;if(c>=390)await flush()}
+    await flush();sel.clear();selAll=false;alert("Deleted "+ids.length+" merchant(s).");
+  }catch(e){alert("Delete failed: "+(e.message||e))}
+}
+function exportXlsx(){
+  if(typeof XLSX==="undefined")return alert("The Excel library did not load. Check your connection and refresh the page.");
+  const ids=chosenIds(),list=ids.length?ids.map(id=>leads.find(l=>l.id===id)).filter(Boolean):pipeList();
+  if(!list.length)return alert("There are no merchants to export.");
+  const rows=list.map(l=>{const cs=contactsOf(l),c0=cs[0]||{};return{
+    "COMPANY NAME":l.name||"","KEY PERSON":c0.name||"","Phone Num":c0.phone||"","MCC":l.industry||l.mcc||"","BRANCHES":l.branches||"","LOCATION":l.city||"","STAGE":STAGES[l.stage]||"","PROBABILITY":"","EXP VOL":l.volume||"",
+    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":(l.branchCities||[]).filter(Boolean).join("; "),"SOURCE":l.source||"","CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","LOST REASON":l.lostReason||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":l.created?new Date(l.created).toISOString().slice(0,10):""}});
+  const fields=STUDY.flatMap(sec=>sec.f);
+  const srows=list.map(l=>{const st=l.study||{},o={"COMPANY NAME":l.name||""};fields.forEach(f=>{const v=st[f.k];o[f.l]=Array.isArray(v)?v.join(", "):(v==null?"":v)});return o});
+  const wb=XLSX.utils.book_new(),w1=XLSX.utils.json_to_sheet(rows),w2=XLSX.utils.json_to_sheet(srows);
+  w1["!cols"]=Object.keys(rows[0]).map(k=>({wch:Math.max(12,Math.min(40,k.length+4))}));
+  XLSX.utils.book_append_sheet(wb,w1,"Pipeline");XLSX.utils.book_append_sheet(wb,w2,"Study");
+  XLSX.writeFile(wb,"pipeline-"+today()+".xlsx");
+}
+
 /* import from Excel */
 const mapStage=t=>{const x=String(t).toLowerCase().trim();if(!x)return 0;const i=STAGES.findIndex(s=>s.toLowerCase()===x);if(i>=0)return i;
   const A=[["react",7],["lost",6],["dead",6],["reject",6],["live",5],["won",5],["activ",5],["kyc",4],["doc",4],["propos",3],["quot",3],["offer",3],["meet",2],["demo",2],["contact",1],["call",1],["follow",1],["new",0],["lead",0]];
@@ -516,48 +577,72 @@ async function doImport(){
 }
 
 /* configurations (admin) */
-const CL=()=>({stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice(),cities:CITIES.slice(),industries:INDUSTRIES.slice(),providers:PROVIDERS.slice(),contactRoles:CROLES.slice()});
+const CL=()=>{const o={stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice(),cities:CITIES.slice(),industries:INDUSTRIES.slice(),providers:PROVIDERS.slice(),contactRoles:CROLES.slice(),study:{}};STUDY.forEach(sec=>sec.f.forEach(f=>{if(f.o)o.study[f.k]=f.o.slice()}));return o};
+const DEFAULTS=CL();
+const CG=k=>k.startsWith("study.")?(cdraft.study||(cdraft.study={}))[k.slice(6)]:cdraft[k];
+const CS=(k,v)=>{if(k.startsWith("study."))(cdraft.study||(cdraft.study={}))[k.slice(6)]=v;else cdraft[k]=v};
+const DEF=k=>(k.startsWith("study.")?(DEFAULTS.study||{})[k.slice(6)]:DEFAULTS[k])||[];
 function applyCfg(c){
   const set=(a,v)=>{if(Array.isArray(v)&&v.length)a.splice(0,a.length,...v)};
   if(Array.isArray(c.stages)&&(c.stages.length===7||c.stages.length===8))STAGES.splice(0,c.stages.length,...c.stages);
   set(CITIES,c.cities);set(INDUSTRIES,c.industries);if(Array.isArray(c.providers))PROVIDERS.splice(0,PROVIDERS.length,...c.providers);
   set(CROLES,c.contactRoles);set(SOURCES,c.sources);set(LOSTR,c.lostReasons);set(ATYPES,c.activityTypes);set(KYC,c.kyc);
   if(Array.isArray(c.meetTypes))MEET.splice(0,MEET.length,...c.meetTypes);
+  if(c.study)STUDY.forEach(sec=>sec.f.forEach(f=>{const v=c.study[f.k];if(f.o&&Array.isArray(v)&&v.length)f.o.splice(0,f.o.length,...v)}));
 }
+/* values the smart rules look for (renaming them turns that rule off) */
+const SYS={"study.salesChannels":["In-store","Online website","Social media (Instagram / Facebook)","WhatsApp orders","Delivery apps (Talabat / Elmenus)","Field / door-to-door","B2B / wholesale"],"study.hasPos":["Yes"],"study.needs":["POS terminal","QR code","Payment links","Online checkout / website plugin","Installments / BNPL","Invoicing","Recurring / subscriptions","Cash collection"],"study.painPoints":["High fees","Slow settlement"],"study.interestLevel":["Hot","Warm","Cold"],"study.switchWillingness":["High","Medium","Low"],"study.timeline":["Immediately (< 2 weeks)","Within a month","1–3 months"],"study.platform":["None","Other"],contactRoles:["Decision Maker","Gatekeeper","Influencer"],activityTypes:["Note"]};
+const cfgGroups=()=>[
+  {g:"Pipeline",icon:"kanban",items:[
+    {key:"stages",title:"Pipeline stages",desc:"Rename only. The 6th stage counts as Live (won), the 7th as Lost and the 8th is Reactive (shown right after Live).",fixed:true},
+    {key:"lostReasons",title:"Lost reasons",desc:"Shown when a merchant is marked as Lost."}]},
+  {g:"Merchant data",icon:"store",items:[
+    {key:"cities",title:"Cities / areas",desc:"City and branch dropdowns. “Other…” with a text box is always added."},
+    {key:"industries",title:"Industries",desc:"Industry dropdown. “Other…” with a text box is always added."},
+    {key:"sources",title:"Lead sources",desc:"Where the merchant came from."},
+    {key:"providers",title:"Payment providers",desc:"Current payment provider dropdown. Empty by default."},
+    {key:"contactRoles",title:"Contact roles",desc:"Role of each contact person."},
+    {key:"kyc",title:"KYC documents",desc:"Checklist on each merchant. Prefer renaming over removing: removing shifts saved checkmarks."}]},
+  {g:"Activities",icon:"activity",items:[{key:"activityTypes",title:"Activity types",desc:"Tick “Meeting” for the types that count toward the meetings & visits target."}]},
+  {g:"Study lists",icon:"clip",items:STUDY.flatMap(sec=>sec.f.filter(f=>f.o).map(f=>({key:"study."+f.k,title:f.l,sub:sec.title,desc:""})))}
+];
 function configV(){
-  const d=cdraft||(cdraft=CL());
-  const card=(key,title,desc,fixed)=>`<div class="box"><b>${title}</b><div class="mu">${desc}</div>
-  <div style="margin-top:12px;display:grid;gap:8px">${d[key].map((v,i)=>`<div class="row" style="gap:8px;justify-content:flex-start"><input style="flex:1;min-width:150px" data-ci="${key}" data-i="${i}" value="${esc(v)}">${key==="activityTypes"?`<label class="mu" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-cm="${i}" ${d.meetTypes.includes(v)?"checked":""}>Counts as meeting</label>`:""}${fixed?"":`<button class="g0 d" data-cdel="${key}" data-i="${i}" title="Remove">${ico("trash")}</button>`}</div>`).join("")}</div>
-  ${fixed?"":`<div class="row" style="margin-top:12px;gap:8px"><input style="flex:1;min-width:150px" data-cnew="${key}" placeholder="Add new item…"><button data-cadd="${key}">${ico("plus")}Add</button></div>`}</div>`;
-  return`<div class="mu" style="margin-bottom:12px">Changes apply to everyone after you press <b>Save changes</b>. Existing merchants keep the value they already have, even if you remove it from a list.</div>`+
-  card("stages","Pipeline stages","Rename only. The 6th stage counts as Live (won), the 7th as Lost, and the 8th is Reactive (a merchant who was Live and stopped transacting). In the pipeline, Reactive appears right after Live.",true)+
-  card("sources","Lead sources","Where the merchant came from.")+
-  card("lostReasons","Lost reasons","Shown when a merchant is marked as Lost.")+
-  card("activityTypes","Activity types","Tick “Counts as meeting” for the types that count toward the meetings & visits target. Renaming a type does not change old activities.")+
-  card("cities","Cities / areas","Shown in the City dropdown. “Other…” (with a text box) is always added automatically.")+
-  card("industries","Industries","Shown in the Industry dropdown. “Other…” (with a text box) is always added automatically.")+
-  card("providers","Payment providers","Shown in “Current payment provider”. Empty by default, so add the providers you want here.")+
-  card("contactRoles","Contact roles","Role of each contact person (Decision Maker, Influencer, Gatekeeper…).")+
-  card("kyc","KYC documents","Checklist shown on each merchant. Prefer renaming over removing: removing shifts saved checkmarks.");
+  const d=cdraft||(cdraft=CL()),G=cfgGroups(),ql=cq.trim().toLowerCase();
+  const vis=ql?G.flatMap(g=>g.items.filter(it=>(it.title+" "+(it.sub||"")+" "+g.g).toLowerCase().includes(ql))):(G.find(g=>g.g===cg)||G[0]).items;
+  const card=it=>{const arr=CG(it.key)||[],sys=SYS[it.key]||[];
+    return`<div class="box ccard"><div class="row" style="align-items:flex-start;gap:10px"><div style="min-width:0"><b>${esc(it.title)}</b>${it.sub?`<div class="mu">${esc(it.sub)}</div>`:""}${it.desc?`<div class="mu" style="margin-top:2px">${esc(it.desc)}</div>`:""}</div>
+    <div class="row" style="gap:4px;flex:none"><span class="pill">${arr.length}</span>${it.fixed?"":`<button class="g0" data-crst="${it.key}" title="Reset to defaults">${ico("undo")}</button>`}</div></div>
+    <div class="clist">${arr.map((v,i)=>`<div class="crw">${it.fixed?"":`<div class="mvb"><button class="g0" data-cmv="${it.key}|${i}|-1" ${i===0?"disabled":""} title="Move up">${ico("up2")}</button><button class="g0" data-cmv="${it.key}|${i}|1" ${i===arr.length-1?"disabled":""} title="Move down">${ico("down")}</button></div>`}<input data-ci="${it.key}" data-i="${i}" value="${esc(v)}">${sys.includes(v)?'<span class="tag" style="margin:0" title="Used by the smart rules. Renaming it turns that rule off.">rule</span>':""}${it.key==="activityTypes"?`<label class="mu" style="display:flex;gap:5px;align-items:center;margin:0"><input type="checkbox" data-cm="${i}" ${d.meetTypes.includes(v)?"checked":""}>Meeting</label>`:""}${it.fixed?"":`<button class="g0 d" data-cdel="${it.key}" data-i="${i}" title="Remove">${ico("trash")}</button>`}</div>`).join("")||'<div class="mu">The list is empty.</div>'}</div>
+    ${it.fixed?"":`<div class="row" style="gap:8px;margin-top:10px"><input style="flex:1;min-width:0" data-cnew="${it.key}" placeholder="Add new item…"><button class="p" data-cadd="${it.key}">${ico("plus")}Add</button></div>`}</div>`};
+  return`<div class="cfg"><aside class="cnav"><div class="sr" style="margin-bottom:8px">${ico("search")}<input id="cq" placeholder="Search lists…" value="${esc(cq)}"></div>
+  ${G.map(g=>`<button class="cn ${g.g===cg&&!ql?"on":""}" data-cg="${g.g}">${ico(g.icon)}<span>${g.g}</span><b>${g.items.length}</b></button>`).join("")}
+  <div class="mu" style="margin-top:10px;padding:0 4px">Items tagged <span class="tag" style="margin:0">rule</span> feed the smart rules (suggestions, fit score, brief). User roles are fixed because permissions depend on them.</div></aside>
+  <div><div class="box" style="margin-bottom:14px;${cdirty?"border-color:var(--pr);background:var(--prs)":""}">${cdirty?"● You have unsaved changes. Press <b>Save changes</b> to apply them to everyone.":"Changes apply to everyone after you press <b>Save changes</b>. Existing merchants keep their saved values even if you remove an item."}</div>
+  <div class="cmain">${vis.map(card).join("")||'<div class="box mu">No lists match your search.</div>'}</div></div></div>`;
 }
 function cfgAdd(k){
   const i=document.querySelector(`[data-cnew="${k}"]`),v=(i.value||"").trim();if(!v)return;
-  if(cdraft[k].some(x=>x.toLowerCase()===v.toLowerCase()))return alert("Already in the list.");
-  cdraft[k].push(v);cdirty=true;paint(true);
+  if(CG(k).some(x=>x.toLowerCase()===v.toLowerCase()))return alert("Already in the list.");
+  CG(k).push(v);cdirty=true;paint(true);
 }
 function cfgDel(k,i){
   if(k==="kyc"&&!confirm("Removing a KYC item shifts the saved checkmarks of existing merchants. Continue?"))return;
-  const v=cdraft[k].splice(i,1)[0];
+  const v=CG(k).splice(i,1)[0];
   if(k==="activityTypes")cdraft.meetTypes=cdraft.meetTypes.filter(x=>x!==v);
   cdirty=true;paint(true);
 }
+function cfgMove(k,i,dir){const a=CG(k),j=i+dir;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];cdirty=true;paint(true)}
+function cfgReset(k){
+  if(!confirm("Reset this list to its default values?"))return;
+  CS(k,DEF(k).slice());if(k==="activityTypes")cdraft.meetTypes=DEFAULTS.meetTypes.slice();cdirty=true;paint(true);
+}
 async function cfgSave(){
   const d=cdraft;if(!d)return;
-  for(const k of ["stages","sources","lostReasons","activityTypes","kyc","cities","industries","providers","contactRoles"]){
-    d[k]=(d[k]||[]).map(x=>String(x).trim());
-    if(!d[k].length&&k!=="providers")return alert("Each list needs at least one item.");
-    if(d[k].some(x=>!x))return alert("Remove or fill empty items before saving.");
-    if(new Set(d[k].map(x=>x.toLowerCase())).size!==d[k].length)return alert("There are duplicate names in one of the lists.");
+  for(const it of cfgGroups().flatMap(g=>g.items)){
+    const a=(CG(it.key)||[]).map(x=>String(x).trim());CS(it.key,a);
+    if(!a.length&&it.key!=="providers")return alert("“"+it.title+"” needs at least one item.");
+    if(a.some(x=>!x))return alert("Remove or fill the empty items in “"+it.title+"”.");
+    if(new Set(a.map(x=>x.toLowerCase())).size!==a.length)return alert("There are duplicate names in “"+it.title+"”.");
   }
   d.meetTypes=d.meetTypes.filter(x=>d.activityTypes.includes(x));
   try{await fs.collection("config").doc("lists").set(d);cdirty=false;cdraft=null;alert("Saved.")}
@@ -635,13 +720,19 @@ function dash(){
 /* pipeline & leads */
 const contactsOf=l=>l.contacts&&l.contacts.length?l.contacts:((l.contact||l.phone)?[{name:l.contact||"",phone:l.phone||"",role:l.contactRole||""}]:[]);
 const cw=(p,lid)=>p?`<a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="tel:${esc(p)}" title="Call">${ico("phone")}</a><a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="${wa(p)}" target="_blank" rel="noopener" title="WhatsApp">${ico("chat")}</a>`:"";
+const pipeList=()=>flt().filter(l=>pf===""||String(l.stage)===pf).sort((a,b)=>(a.next||"9").localeCompare(b.next||"9"));
+const chosenIds=()=>selAll?curF.slice():curF.filter(id=>sel.has(id));
 function pipeline(){
-  const f=flt().filter(l=>pf===""||String(l.stage)===pf).sort((a,b)=>(a.next||"9").localeCompare(b.next||"9"));
+  const f=pipeList();curF=f.map(l=>l.id);
   const chips=`<div class="chips"><button class="${pf===""?"on":""}" data-pf="">All <b>${leads.length}</b></button>${ORDER.map(i=>`<button class="${pf===String(i)?"on":""}" data-pf="${i}"><i style="background:${SC[i]}"></i>${STAGES[i]} <b>${leads.filter(l=>l.stage===i).length}</b></button>`).join("")}</div>`;
-  const pgd=paged("pipe",f);
+  const pgd=paged("pipe",f);curP=pgd.items.map(l=>l.id);
+  const chosen=chosenIds(),pageAll=curP.length>0&&curP.every(id=>selAll||sel.has(id));
+  const selbar=chosen.length?`<div class="selbar"><b>${chosen.length} selected</b>${pageAll&&!selAll&&f.length>curP.length?`<button class="lnk" data-selall="1">Select all ${f.length} merchants</button>`:""}${selAll?`<span class="mu">All ${f.length} merchants in this view</span>`:""}<span class="sp"></span><button data-exp="1">${ico("download")}Export</button>${isTop()?`<button class="d" data-del="1">${ico("trash")}${selAll?"Delete all "+f.length:"Delete selected ("+chosen.length+")"}</button>`:""}<button class="g0" data-selclear="1">Clear</button></div>`:"";
+  const mobsel=`<label class="xr mu mobonly" style="margin-bottom:8px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}> Select page</label>`;
   const rows=pgd.items.map(l=>{
     const cs=contactsOf(l),bn=l.branches||0,kb=l.id+":b",kc=l.id+":c",open=l.stage<LIVE||l.stage===REACT,late=open&&l.next&&l.next<today();
     let r=`<tr class="r" data-open="${l.id}">
+    <td class="sc" data-label=""><input type="checkbox" data-sel="${l.id}" ${selAll||sel.has(l.id)?"checked":""}></td>
     <td data-label="Merchant"><b>${esc(l.name)}</b>${fitChip(l)}${(()=>{const al=alertsOf(l);return al.length?` <span title="${esc(al.map(a=>a[1]).join(" | "))}" style="color:${al.some(a=>a[0]==="bad")?"var(--bad)":"var(--wr)"}">${ico("alert")}</span>`:""})()}<div class="mu">${esc(l.industry||l.mcc||"")}</div></td>
     <td data-label="Contact"><span class="xr" style="gap:6px">${cs[0]?`${ico("user")}${esc(cs[0].name||"—")}`:'<span class="mu">—</span>'}${cs.length>1?`<button class="cnt" data-xp="${kc}" title="Show all contacts">+${cs.length-1}</button>`:""}${cs[0]?cw(cs[0].phone,l.id):""}</span></td>
     <td data-label="Branches">${bn?`<button class="cnt" data-xp="${kb}" title="Show branches">${ico("store")}${bn}</button>`:'<span class="mu">—</span>'}</td>
@@ -650,10 +741,10 @@ function pipeline(){
     <td data-label="Stage"><select class="ss" data-sst="${l.id}" style="border-inline-start:4px solid ${SC[l.stage]}">${ORDER.map(i=>`<option value="${i}" ${l.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></td>
     <td data-label="Follow-up">${l.next?`<span class="xr" style="gap:5px;${late?"color:var(--bad);font-weight:600":"color:var(--mu)"}">${ico("cal")}${esc(l.next)}</span>`:""}</td>
     <td data-label="Owner"><span class="av sm" title="${esc(uname(l.ownerId))}">${esc((uname(l.ownerId)||"?")[0].toUpperCase())}</span></td></tr>`;
-    if(exp.has(kb))r+=`<tr class="x"><td colspan="8"><div class="xr"><b class="mu">Branches</b>${Array.from({length:bn},(_,i)=>{const c=(l.branchCities||[])[i];return c?`<span class="chp">${ico("pin")}${esc(c)}</span>`:`<span class="chp warn">${ico("pin")}Not set</span>`}).join("")}</div></td></tr>`;
-    if(exp.has(kc))r+=`<tr class="x"><td colspan="8">${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")}</td></tr>`;
+    if(exp.has(kb))r+=`<tr class="x"><td colspan="9"><div class="xr"><b class="mu">Branches</b>${Array.from({length:bn},(_,i)=>{const c=(l.branchCities||[])[i];return c?`<span class="chp">${ico("pin")}${esc(c)}</span>`:`<span class="chp warn">${ico("pin")}Not set</span>`}).join("")}</div></td></tr>`;
+    if(exp.has(kc))r+=`<tr class="x"><td colspan="9">${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")}</td></tr>`;
     return r}).join("");
-  return search()+chips+`<div class="tbl"><table class="rt pt"><tr><th>Merchant</th><th>Contact</th><th>Branches</th><th>Location</th><th>Exp. volume</th><th>Stage</th><th>Follow-up</th><th>Owner</th></tr>${rows||""}</table></div>${f.length?pgd.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No merchants here.</div>'}`;
+  return search()+chips+selbar+mobsel+`<div class="tbl"><table class="rt pt"><tr><th style="width:36px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}></th><th>Merchant</th><th>Contact</th><th>Branches</th><th>Location</th><th>Exp. volume</th><th>Stage</th><th>Follow-up</th><th>Owner</th></tr>${rows||""}</table></div>${f.length?pgd.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No merchants here.</div>'}`;
 }
 async function setStage(id,ns){
   const l=leads.find(x=>x.id===id);if(!l||l.stage===ns)return;
@@ -770,8 +861,8 @@ document.addEventListener("click",e=>{
   const xp=e.target.closest("[data-xp]");if(xp){const k=xp.dataset.xp;exp.has(k)?exp.delete(k):exp.add(k);return paint(true)}
   const dc=e.target.closest("[data-cdel2]");if(dc){const cs=readContacts();cs.splice(Number(dc.dataset.cdel2),1);if(!cs.length)cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
   if(e.target.closest("#addc")){const cs=readContacts();cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
-  if(e.target.closest("[data-sst],a"))return;
-  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pg],[data-pf],[data-mt],button[id]")||e.target;
+  if(e.target.closest("[data-sst],a,[data-sel],[data-selpage]"))return;
+  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pg],[data-pf],[data-mt],[data-cg],[data-cmv],[data-crst],[data-selall],[data-selclear],[data-exp],[data-del],button[id]")||e.target;
   if(t.dataset.tab){tab=t.dataset.tab;return paint(true)}
   if(t.dataset.th){setTheme(getTheme()==="dark"?"light":"dark");return auth.currentUser&&P?shell():loginView()}
   if(t.dataset.mv)return move(t.dataset.id,Number(t.dataset.mv));
@@ -780,8 +871,15 @@ document.addEventListener("click",e=>{
   if(t.dataset.imp)return openImport();
   if(t.dataset.mt)return showMT(t.dataset.mt);
   if(t.dataset.pg){const[k,n]=t.dataset.pg.split(":");PG[k].p=Number(n);return paint(true)}
-  if(t.dataset.pf!==undefined){pf=t.dataset.pf;PG.pipe.p=1;return paint(true)}
+  if(t.dataset.pf!==undefined){pf=t.dataset.pf;PG.pipe.p=1;sel.clear();selAll=false;return paint(true)}
   if(t.dataset.lo)return auth.signOut();
+  if(t.dataset.cg){cg=t.dataset.cg;cq="";return paint(true)}
+  if(t.dataset.cmv){const[k,i,dir]=t.dataset.cmv.split("|");return cfgMove(k,Number(i),Number(dir))}
+  if(t.dataset.crst)return cfgReset(t.dataset.crst);
+  if(t.dataset.selall){selAll=true;return paint(true)}
+  if(t.dataset.selclear){sel.clear();selAll=false;return paint(true)}
+  if(t.dataset.exp)return exportXlsx();
+  if(t.dataset.del)return delLeads(chosenIds());
   if(t.dataset.cadd)return cfgAdd(t.dataset.cadd);
   if(t.dataset.cdel)return cfgDel(t.dataset.cdel,Number(t.dataset.i));
   if(t.id==="cs")return cfgSave();
@@ -795,16 +893,19 @@ document.addEventListener("click",e=>{
   if(t.id==="aa"){const n=$("#an").value.trim(),o=$("#ao").value.trim();if(!n&&!o)return;logAct(ed,$("#at").value,o,n).then(()=>{const id=ed.id;closeM();openLead(id,"a")});return}
   if(t.dataset.open&&!e.target.closest("#md"))openLead(t.dataset.open);
 });
-document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;PG.pipe.p=1;e.target.blur();paint(true);const i=$("#q");if(i){i.focus();i.setSelectionRange(q.length,q.length)}}});
+document.addEventListener("input",e=>{if(e.target.id==="cq"){cq=e.target.value;e.target.blur();paint(true);const i=$("#cq");if(i){i.focus();i.setSelectionRange(cq.length,cq.length)}}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;PG.pipe.p=1;sel.clear();selAll=false;e.target.blur();paint(true);const i=$("#q");if(i){i.focus();i.setSelectionRange(q.length,q.length)}}});
 document.addEventListener("input",e=>{
   const t=e.target;if(!t.dataset||t.dataset.ci===undefined||!cdraft)return;
-  const k=t.dataset.ci,i=Number(t.dataset.i),old=cdraft[k][i];cdraft[k][i]=t.value;
+  const k=t.dataset.ci,i=Number(t.dataset.i),a=CG(k),old=a[i];a[i]=t.value;
   if(k==="activityTypes"){const m=cdraft.meetTypes.indexOf(old);if(m>=0)cdraft.meetTypes[m]=t.value}
   cdirty=true;
 });
 ["input","change"].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.dataset;if(d&&(d.sk!==undefined||d.sm!==undefined))refreshStudy()}));
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset)return;
+  if(t.dataset.sel){if(selAll){sel=new Set(curF);selAll=false}t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);paint(true);return}
+  if(t.dataset.selpage!==undefined){if(selAll){sel=new Set(curF);selAll=false}curP.forEach(id=>t.checked?sel.add(id):sel.delete(id));paint(true);return}
   if(t.dataset.sst){setStage(t.dataset.sst,Number(t.value));t.blur();return}
   if(t.dataset.psz){PG[t.dataset.psz].s=Number(t.value);PG[t.dataset.psz].p=1;t.blur();paint(true);return}
   let o=null;
