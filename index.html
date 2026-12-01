@@ -113,6 +113,7 @@ details.brief summary::-webkit-details-marker{display:none}
 .crw{display:flex;align-items:center;gap:6px}
 .crw input[data-ci]{flex:1;min-width:0;padding:7px 10px}
 .mvb{display:flex;flex-direction:column}.mvb button{min-height:0;padding:0 6px;line-height:1}.mvb svg{width:14px;height:14px}
+.brc{border:1px solid var(--bd);border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start}
 .mtop{display:none}
 .sticky{position:sticky;bottom:0;background:var(--sf);padding:12px 0 2px;margin-top:14px}
 @media(max-width:820px){
@@ -187,6 +188,7 @@ const KYC=["Commercial register","Tax card","National ID","Bank account"];
 const CITIES=["Nasr City","Heliopolis","Maadi","New Cairo","El Rehab","Madinaty","El Shorouk","Badr City","Obour City","New Administrative Capital","Downtown Cairo","Zamalek","Garden City","Manial","Mokattam","Abbasia","Shubra","Shubra El Kheima","Ain Shams","El Matareya","El Marg","El Zeitoun","Hadayek El Kobba","El Nozha","Sheraton","El Sayeda Zeinab","Old Cairo","Helwan","15th of May City","Tura","El Basatin","Dar El Salam","Katameya","Ramses","Rod El Farag","Boulaq Abo El Ela","Abdeen","El Salam City","Giza","Dokki","Mohandessin","Agouza","Haram","Faisal","Imbaba","Boulaq El Dakrour","Omraneya","Warraq","6th of October City","Sheikh Zayed","Hadayek October","Smart Village","Abu Rawash","Kerdasa","Badrashein","El Ayat","El Saf","Hawamdeya"];
 const INDUSTRIES=["Retail - General","Supermarkets & Grocery","Fashion & Apparel","Shoes & Accessories","Electronics & Mobiles","Home Appliances","Furniture & Home Decor","Restaurants","Cafés & Coffee Shops","Fast Food","Bakeries & Sweets","Catering","Pharmacies","Clinics & Medical Centers","Hospitals & Labs","Dental","Beauty Salons & Spa","Cosmetics & Perfumes","Gyms & Fitness","Education & Training","Schools & Nurseries","Books & Stationery","Toys & Kids","Pet Shops","Jewelry & Gold","Auto Parts & Services","Car Dealers","Gas Stations","Real Estate & Developers","Construction & Building Materials","Hotels & Hospitality","Travel & Tourism","Entertainment & Events","Logistics & Delivery","Telecom & Internet","Software & Tech","E-commerce","Printing & Advertising","Utilities & Bills","NGOs & Donations","Professional Services","Agriculture & Food Supply","Wholesale & Distribution","Freelancers & Individuals","Government & Public"];
 const PROVIDERS=[];
+const MALLS=["City Stars","Cairo Festival City Mall","Downtown Katameya","Point 90 Mall","Concord Plaza","Arabella Plaza","The Waterway","Almaza City Center","Sun City Mall","Genena Mall","Maadi City Center","Nile City Towers","Mall of Egypt","Mall of Arabia","Dandy Mega Mall","Arkan Plaza","Galleria 40","O1 Mall","Hyper One"];
 const CROLES=["Decision Maker","Influencer","Gatekeeper","Owner","Finance / Accountant","Technical / IT","Operations","Other"];
 const RN={acquisition:"Acquisition",teamleader:"Team Leader",manager:"Manager",admin:"Admin"};
 const IC={
@@ -233,6 +235,8 @@ const ico=n=>`<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),fs=firebase.firestore();
 let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,cg="Pipeline",cq="",sel=new Set(),selAll=false,curF=[],curP=[],pv="table",pf="",exp=new Set(),imp=null,tab="dash",unsubs=[],q="",ed=null;
+const SORTS=[["new","Newest added"],["next","Follow-up date"],["vol","Highest volume"],["name","Name (A–Z)"],["stage","Stage"]];
+let ps="new";try{const v=localStorage.getItem("psort");if(SORTS.some(x=>x[0]===v))ps=v}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso=()=>new Date().toISOString();
@@ -306,8 +310,8 @@ function paint(force){
   const act=tab==="pipeline"?`<div class="row" style="gap:8px">${be}${bi}${bn}</div>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
   pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
 }
-const search=()=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div></div>`;
-const flt=()=>leads.filter(l=>!q||[l.name,l.contact,l.phone,l.city,l.industry,l.mcc,(l.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q.toLowerCase()));
+const search=()=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div><label class="rp mu" style="margin:0">Sort by <select data-ps="1" style="width:auto">${SORTS.map(x=>`<option value="${x[0]}" ${ps===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></label></div>`;
+const flt=()=>leads.filter(l=>!q||[l.name,l.contact,l.phone,l.city,l.industry,l.mcc,l.mall,(l.branchMalls||[]).join(" "),(l.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q.toLowerCase()));
 const dueTag=l=>!l.next||(l.stage>=LIVE&&l.stage!==REACT)?"":l.next<today()?`<span class="tag late">Overdue · ${esc(l.next)}</span>`:`<span class="tag">Follow-up · ${esc(l.next)}</span>`;
 
 /* merchant study */
@@ -454,7 +458,7 @@ function briefOf(l,ph){
   const QM={"Average ticket":"Average ticket size","Sales channels":"How they sell (channels)","Payment mix":"Payment mix (cash / cards / wallets)","POS status":"Do they have a POS today?","Pain points":"Pain points with the current setup","Needs":"What they need","Decision process":"Who decides, and how","Timeline":"Decision timeline","Interest level":"Interest level","Online presence":"Website / social links"};
   cp.missing.filter(m=>QM[m]).forEach(m=>Q.push(QM[m]));
   const rk={bad:0,warn:1,info:2};F.sort((a,b)=>rk[a[0]]-rk[b[0]]);
-  const facts=[l.city?ico("pin")+esc(l.city):"",l.industry||l.mcc?esc(l.industry||l.mcc):"",bn?ico("store")+bn+" branches":"",l.volume?"EGP "+fmtK(l.volume)+" / month":"",l.provider?"Provider: "+esc(l.provider):""].filter(Boolean);
+  const facts=[l.city?ico("pin")+esc(l.city)+(l.mall?" · "+esc(l.mall):""):"",l.industry||l.mcc?esc(l.industry||l.mcc):"",bn?ico("store")+bn+" branches":"",l.volume?"EGP "+fmtK(l.volume)+" / month":"",l.provider?"Provider: "+esc(l.provider):""].filter(Boolean);
   return{F,Q:Q.slice(0,7),facts,note:lastNote};
 }
 const briefHtml=(l,ph)=>{const b=briefOf(l,ph);return`<div class="xr" style="gap:6px;margin-bottom:6px">${pill(l.stage)}${b.facts.map(x=>`<span class="chp">${x}</span>`).join("")}</div>
@@ -502,7 +506,7 @@ function exportXlsx(){
   if(!list.length)return alert("There are no merchants to export.");
   const rows=list.map(l=>{const cs=contactsOf(l),c0=cs[0]||{};return{
     "COMPANY NAME":l.name||"","KEY PERSON":c0.name||"","Phone Num":c0.phone||"","MCC":l.industry||l.mcc||"","BRANCHES":l.branches||"","LOCATION":l.city||"","STAGE":STAGES[l.stage]||"","PROBABILITY":"","EXP VOL":l.volume||"",
-    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":(l.branchCities||[]).filter(Boolean).join("; "),"SOURCE":l.source||"","CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","LOST REASON":l.lostReason||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":l.created?new Date(l.created).toISOString().slice(0,10):""}});
+    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":Array.from({length:l.branches||0},(_,i)=>[(l.branchCities||[])[i],(l.branchMalls||[])[i]].filter(Boolean).join(" @ ")).filter(Boolean).join("; "),"SOURCE":l.source||"","MALL":l.mall||"","CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","LOST REASON":l.lostReason||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":l.created?new Date(l.created).toISOString().slice(0,10):""}});
   const fields=STUDY.flatMap(sec=>sec.f);
   const srows=list.map(l=>{const st=l.study||{},o={"COMPANY NAME":l.name||""};fields.forEach(f=>{const v=st[f.k];o[f.l]=Array.isArray(v)?v.join(", "):(v==null?"":v)});return o});
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.json_to_sheet(rows),w2=XLSX.utils.json_to_sheet(srows);
@@ -564,7 +568,7 @@ async function doImport(){
     let b=fs.batch(),c=0,n=0;
     for(const r of ok){
       const ref=fs.collection("leads").doc(),first=r.contacts[0]||{};
-      const d={name:r.name,contacts:r.contacts,contact:first.name||"",phone:first.phone||"",contactRole:"",industry:r.industry,mcc:r.mcc,branches:r.branches,branchCities:Array(r.branches).fill(""),city:r.city,volume:r.vol,stage:r.stage,ownerId,tlId,next:tomorrow(),kyc:[],created:Date.now(),updated:Date.now(),imported:true};
+      const d={name:r.name,contacts:r.contacts,contact:first.name||"",phone:first.phone||"",contactRole:"",industry:r.industry,mcc:r.mcc,branches:r.branches,branchCities:Array(r.branches).fill(""),branchMalls:Array(r.branches).fill(""),city:r.city,volume:r.vol,stage:r.stage,ownerId,tlId,next:tomorrow(),kyc:[],created:Date.now(),updated:Date.now(),imported:true};
       d.dupKey=dk(d.name,d.contact);if(r.stage===LIVE)d.liveAt=today();if(r.stage===REACT)d.reactAt=today();
       b.set(ref,d);c++;
       if(d.dupKey){b.set(fs.collection("dups").doc(d.dupKey+"_"+ownerId),dupRec({...d,id:ref.id},ow));c++}
@@ -577,7 +581,7 @@ async function doImport(){
 }
 
 /* configurations (admin) */
-const CL=()=>{const o={stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice(),cities:CITIES.slice(),industries:INDUSTRIES.slice(),providers:PROVIDERS.slice(),contactRoles:CROLES.slice(),study:{}};STUDY.forEach(sec=>sec.f.forEach(f=>{if(f.o)o.study[f.k]=f.o.slice()}));return o};
+const CL=()=>{const o={stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice(),cities:CITIES.slice(),industries:INDUSTRIES.slice(),providers:PROVIDERS.slice(),contactRoles:CROLES.slice(),malls:MALLS.slice(),study:{}};STUDY.forEach(sec=>sec.f.forEach(f=>{if(f.o)o.study[f.k]=f.o.slice()}));return o};
 const DEFAULTS=CL();
 const CG=k=>k.startsWith("study.")?(cdraft.study||(cdraft.study={}))[k.slice(6)]:cdraft[k];
 const CS=(k,v)=>{if(k.startsWith("study."))(cdraft.study||(cdraft.study={}))[k.slice(6)]=v;else cdraft[k]=v};
@@ -586,7 +590,7 @@ function applyCfg(c){
   const set=(a,v)=>{if(Array.isArray(v)&&v.length)a.splice(0,a.length,...v)};
   if(Array.isArray(c.stages)&&(c.stages.length===7||c.stages.length===8))STAGES.splice(0,c.stages.length,...c.stages);
   set(CITIES,c.cities);set(INDUSTRIES,c.industries);if(Array.isArray(c.providers))PROVIDERS.splice(0,PROVIDERS.length,...c.providers);
-  set(CROLES,c.contactRoles);set(SOURCES,c.sources);set(LOSTR,c.lostReasons);set(ATYPES,c.activityTypes);set(KYC,c.kyc);
+  set(CROLES,c.contactRoles);set(MALLS,c.malls);set(SOURCES,c.sources);set(LOSTR,c.lostReasons);set(ATYPES,c.activityTypes);set(KYC,c.kyc);
   if(Array.isArray(c.meetTypes))MEET.splice(0,MEET.length,...c.meetTypes);
   if(c.study)STUDY.forEach(sec=>sec.f.forEach(f=>{const v=c.study[f.k];if(f.o&&Array.isArray(v)&&v.length)f.o.splice(0,f.o.length,...v)}));
 }
@@ -598,6 +602,7 @@ const cfgGroups=()=>[
     {key:"lostReasons",title:"Lost reasons",desc:"Shown when a merchant is marked as Lost."}]},
   {g:"Merchant data",icon:"store",items:[
     {key:"cities",title:"Cities / areas",desc:"City and branch dropdowns. “Other…” with a text box is always added."},
+    {key:"malls",title:"Malls",desc:"Mall dropdown (Cairo & Giza). “Other…” with a text box is always added."},
     {key:"industries",title:"Industries",desc:"Industry dropdown. “Other…” with a text box is always added."},
     {key:"sources",title:"Lead sources",desc:"Where the merchant came from."},
     {key:"providers",title:"Payment providers",desc:"Current payment provider dropdown. Empty by default."},
@@ -720,7 +725,9 @@ function dash(){
 /* pipeline & leads */
 const contactsOf=l=>l.contacts&&l.contacts.length?l.contacts:((l.contact||l.phone)?[{name:l.contact||"",phone:l.phone||"",role:l.contactRole||""}]:[]);
 const cw=(p,lid)=>p?`<a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="tel:${esc(p)}" title="Call">${ico("phone")}</a><a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="${wa(p)}" target="_blank" rel="noopener" title="WhatsApp">${ico("chat")}</a>`:"";
-const pipeList=()=>flt().filter(l=>pf===""||String(l.stage)===pf).sort((a,b)=>(a.next||"9").localeCompare(b.next||"9"));
+const byNext=(a,b)=>(a.next||"9").localeCompare(b.next||"9");
+const SORTFN={new:(a,b)=>(b.created||0)-(a.created||0),next:byNext,vol:(a,b)=>(b.volume||0)-(a.volume||0),name:(a,b)=>String(a.name||"").localeCompare(String(b.name||"")),stage:(a,b)=>ORDER.indexOf(a.stage)-ORDER.indexOf(b.stage)||byNext(a,b)};
+const pipeList=()=>flt().filter(l=>pf===""||String(l.stage)===pf).sort(SORTFN[ps]||byNext);
 const chosenIds=()=>selAll?curF.slice():curF.filter(id=>sel.has(id));
 function pipeline(){
   const f=pipeList();curF=f.map(l=>l.id);
@@ -736,12 +743,12 @@ function pipeline(){
     <td data-label="Merchant"><b>${esc(l.name)}</b>${fitChip(l)}${(()=>{const al=alertsOf(l);return al.length?` <span title="${esc(al.map(a=>a[1]).join(" | "))}" style="color:${al.some(a=>a[0]==="bad")?"var(--bad)":"var(--wr)"}">${ico("alert")}</span>`:""})()}<div class="mu">${esc(l.industry||l.mcc||"")}</div></td>
     <td data-label="Contact"><span class="xr" style="gap:6px">${cs[0]?`${ico("user")}${esc(cs[0].name||"—")}`:'<span class="mu">—</span>'}${cs.length>1?`<button class="cnt" data-xp="${kc}" title="Show all contacts">+${cs.length-1}</button>`:""}${cs[0]?cw(cs[0].phone,l.id):""}</span></td>
     <td data-label="Branches">${bn?`<button class="cnt" data-xp="${kb}" title="Show branches">${ico("store")}${bn}</button>`:'<span class="mu">—</span>'}</td>
-    <td data-label="Location">${l.city?`<span class="xr" style="gap:5px">${ico("pin")}${esc(l.city)}</span>`:""}</td>
+    <td data-label="Location">${l.city?`<span class="xr" style="gap:5px">${ico("pin")}${esc(l.city)}</span>`:""}${l.mall?`<div class="mu">${esc(l.mall)}</div>`:""}</td>
     <td data-label="Exp. volume">${l.volume?`<b>${fmtK(l.volume)}</b>`:""}</td>
     <td data-label="Stage"><select class="ss" data-sst="${l.id}" style="border-inline-start:4px solid ${SC[l.stage]}">${ORDER.map(i=>`<option value="${i}" ${l.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></td>
     <td data-label="Follow-up">${l.next?`<span class="xr" style="gap:5px;${late?"color:var(--bad);font-weight:600":"color:var(--mu)"}">${ico("cal")}${esc(l.next)}</span>`:""}</td>
     <td data-label="Owner"><span class="av sm" title="${esc(uname(l.ownerId))}">${esc((uname(l.ownerId)||"?")[0].toUpperCase())}</span></td></tr>`;
-    if(exp.has(kb))r+=`<tr class="x"><td colspan="9"><div class="xr"><b class="mu">Branches</b>${Array.from({length:bn},(_,i)=>{const c=(l.branchCities||[])[i];return c?`<span class="chp">${ico("pin")}${esc(c)}</span>`:`<span class="chp warn">${ico("pin")}Not set</span>`}).join("")}</div></td></tr>`;
+    if(exp.has(kb))r+=`<tr class="x"><td colspan="9"><div class="xr"><b class="mu">Branches</b>${Array.from({length:bn},(_,i)=>{const c=(l.branchCities||[])[i],m=(l.branchMalls||[])[i];return c||m?`<span class="chp">${ico("pin")}${esc(c||"")}${m?(c?" · ":"")+esc(m):""}</span>`:`<span class="chp warn">${ico("pin")}Not set</span>`}).join("")}</div></td></tr>`;
     if(exp.has(kc))r+=`<tr class="x"><td colspan="9">${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")}</td></tr>`;
     return r}).join("");
   return search()+chips+selbar+mobsel+`<div class="tbl"><table class="rt pt"><tr><th style="width:36px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}></th><th>Merchant</th><th>Contact</th><th>Branches</th><th>Location</th><th>Exp. volume</th><th>Stage</th><th>Follow-up</th><th>Owner</th></tr>${rows||""}</table></div>${f.length?pgd.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No merchants here.</div>'}`;
@@ -758,9 +765,13 @@ const logAct=(l,type,outcome,note)=>fs.collection("activities").add({leadId:l.id
 const crow=(c,i)=>`<div class="crow"><input data-cf="name" placeholder="Name" value="${esc(c.name)}"><input data-cf="phone" type="tel" placeholder="Phone" value="${esc(c.phone)}"><select data-cf="role"><option value="">Role…</option>${((c.role&&!CROLES.includes(c.role))?[...CROLES,c.role]:CROLES).map(r=>`<option ${c.role===r?"selected":""}>${esc(r)}</option>`).join("")}</select>${cw(c.phone,ed&&ed.id)}<button type="button" class="g0 d" data-cdel2="${i}" title="Remove">${ico("trash")}</button></div>`;
 const contactsBlock=e=>{const cs=contactsOf(e);return`<label>Contacts</label><div id="cts">${(cs.length?cs:[{}]).map(crow).join("")}</div><button id="addc" type="button">${ico("userplus")}Add another contact</button>`};
 const readContacts=()=>[...document.querySelectorAll("#md .crow")].map(r=>({name:r.querySelector('[data-cf="name"]').value.trim(),phone:r.querySelector('[data-cf="phone"]').value.trim(),role:r.querySelector('[data-cf="role"]').value}));
-const pick=(a,i,v)=>{const other=v&&!CITIES.includes(v);return`<select data-pk="${a}" data-pi="${i}"><option value="">Branch ${i+1} city…</option>${CITIES.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-pko="${a}" data-pi="${i}" placeholder="Type city" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}">`};
-const branchesHtml=vals=>vals.length?`<label>Branch locations</label><div class="g">${vals.map((v,i)=>`<div>${pick("br",i,v)}</div>`).join("")}</div>`:"";
-const readBranches=()=>[...document.querySelectorAll('#md select[data-pk="br"]')].map(s=>s.value==="__other"?((document.querySelector(`#md input[data-pko="br"][data-pi="${s.dataset.pi}"]`)||{}).value||"").trim():s.value);
+const pick=(a,i,v,arr,ph,ph2)=>{const other=v&&!arr.includes(v);return`<select data-pk="${a}" data-pi="${i}"><option value="">${ph}</option>${arr.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-pko="${a}" data-pi="${i}" placeholder="${ph2}" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}">`};
+const branchesHtml=vals=>vals.length?`<label>Branch locations</label><div class="g">${vals.map((v,i)=>`<div class="brc"><div>${pick("br",i,v.c,CITIES,"Branch "+(i+1)+" city…","Type city")}</div>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:13.5px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" data-bm="${i}" ${v.m?"checked":""}>In a mall?</label>
+  <div data-bmbox="${i}" style="${v.m?"":"display:none"}">${pick("brm",i,v.m,MALLS,"Select mall…","Type mall")}</div></div>`).join("")}</div>`:"";
+const readPick=a=>[...document.querySelectorAll(`#md select[data-pk="${a}"]`)].map(s=>s.value==="__other"?((document.querySelector(`#md input[data-pko="${a}"][data-pi="${s.dataset.pi}"]`)||{}).value||"").trim():s.value);
+const readBranches=()=>readPick("br");
+const readBranchMalls=()=>{const m=readPick("brm");return[...document.querySelectorAll("#md [data-bm]")].map((c,i)=>c.checked?(m[i]||""):"")};
 function openLead(id,tab0){
   const l=id?leads.find(x=>x.id===id):null;
   ed=l?{...l}:{stage:0,next:tomorrow(),ownerId:P.id,kyc:[]};const e=ed;
@@ -773,7 +784,7 @@ function openLead(id,tab0){
   $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New merchant"}</h2>${l?pill(l.stage):""}</div>
   <div class="row">${l&&l.phone?`<a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="tel:${esc(l.phone)}"><button>${ico("phone")}Call</button></a><a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="${wa(l.phone)}" target="_blank" rel="noopener"><button>${ico("chat")}WhatsApp</button></a>`:""}<button class="g0" id="cx">${ico("x")}</button></div></div>
   <div class="tabs"><button class="on" data-mt="d">Details</button><button data-mt="s">Study</button>${l?'<button data-mt="a">Activity</button>':""}</div>
-  <div data-pane="d">${l?(()=>{const al=alertsOf(l);return`<details class="box brief" ${al.length?"open":""} style="margin-bottom:12px"><summary>${ico("clip")}Brief before contact${al.length?` <span class="tag warn" style="margin:0 8px">${al.length} alert${al.length>1?"s":""}</span>`:""}</summary><div style="margin-top:10px">${briefHtml(l)}</div></details>`})():""}${dupBox(l)}<div class="g">${f("name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${dd("city","City",CITIES)}${dd("industry","Industry",INDUSTRIES)}<div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>(e.branchCities||[])[i]||""))}</div>${sel("provider","Current payment provider",PROVIDERS)}${f("next","Next follow-up","date")}
+  <div data-pane="d">${l?(()=>{const al=alertsOf(l);return`<details class="box brief" ${al.length?"open":""} style="margin-bottom:12px"><summary>${ico("clip")}Brief before contact${al.length?` <span class="tag warn" style="margin:0 8px">${al.length} alert${al.length>1?"s":""}</span>`:""}</summary><div style="margin-top:10px">${briefHtml(l)}</div></details>`})():""}${dupBox(l)}<div class="g">${f("name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${dd("city","City",CITIES)}${dd("industry","Industry",INDUSTRIES)}<div class="fu"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="mallchk" ${e.mall?"checked":""}>Located in a mall?</label></div><div id="mallbox" style="${e.mall?"":"display:none"}">${dd("mall","Mall",MALLS)}</div><div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>({c:(e.branchCities||[])[i]||"",m:(e.branchMalls||[])[i]||""})))}</div>${sel("provider","Current payment provider",PROVIDERS)}${f("next","Next follow-up","date")}
   <div><label>Stage</label><select data-k="stage">${ORDER.map(i=>`<option value="${i}" ${e.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></div>${sel("source","Source",SOURCES)}${sel("lostReason","Lost reason",LOSTR)}
   <div><label>Owner</label><select data-k="ownerId" ${P.role==="acquisition"?"disabled":""}>${owners.map(u=>`<option value="${u.id}" ${e.ownerId===u.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
   <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div>
@@ -789,8 +800,9 @@ async function saveLead(){
   const d={...ed};
   document.querySelectorAll("#md [data-k]").forEach(i=>{if(!i.disabled)d[i.dataset.k]=i.value});
   document.querySelectorAll("#md [data-dd]").forEach(x=>{const k=x.dataset.dd;d[k]=x.value==="__other"?((document.querySelector(`#md [data-ddo="${k}"]`)||{}).value||"").trim():x.value});
+  if(!(document.querySelector("#md #mallchk")||{}).checked)d.mall="";d.inMall=!!d.mall;
   const cs=readContacts().filter(c=>c.name||c.phone);d.contacts=cs;d.contact=(cs[0]||{}).name||"";d.phone=(cs[0]||{}).phone||"";d.contactRole=(cs[0]||{}).role||"";
-  d.branches=Math.max(0,Math.min(200,parseInt((document.querySelector("#md #brn")||{}).value)||0));const bc=readBranches();d.branchCities=Array.from({length:d.branches},(_,i)=>bc[i]||"");
+  d.branches=Math.max(0,Math.min(200,parseInt((document.querySelector("#md #brn")||{}).value)||0));const bc=readBranches(),bm=readBranchMalls();d.branchCities=Array.from({length:d.branches},(_,i)=>bc[i]||"");d.branchMalls=Array.from({length:d.branches},(_,i)=>bm[i]||"");
   d.study=readStudy();
   d.stage=Number(d.stage);d.volume=parseVol(d.volume);d.dupKey=dk(d.name,d.contact);
   d.kyc=KYC.map((_,i)=>{const c=document.querySelector(`#md [data-kyc="${i}"]`);return c?c.checked:false});
@@ -904,6 +916,9 @@ document.addEventListener("input",e=>{
 ["input","change"].forEach(ev=>document.addEventListener(ev,e=>{const d=e.target.dataset;if(d&&(d.sk!==undefined||d.sm!==undefined))refreshStudy()}));
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset)return;
+  if(t.dataset.bm!==undefined){const b=document.querySelector(`[data-bmbox="${t.dataset.bm}"]`);if(b)b.style.display=t.checked?"":"none";return}
+  if(t.id==="mallchk"){document.querySelector("#mallbox").style.display=t.checked?"":"none";return}
+  if(t.dataset.ps!==undefined){ps=t.value;try{localStorage.setItem("psort",ps)}catch(x){}PG.pipe.p=1;t.blur();paint(true);return}
   if(t.dataset.sel){if(selAll){sel=new Set(curF);selAll=false}t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);paint(true);return}
   if(t.dataset.selpage!==undefined){if(selAll){sel=new Set(curF);selAll=false}curP.forEach(id=>t.checked?sel.add(id):sel.delete(id));paint(true);return}
   if(t.dataset.sst){setStage(t.dataset.sst,Number(t.value));t.blur();return}
@@ -915,8 +930,8 @@ document.addEventListener("change",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id!=="brn")return;
-  const n=Math.max(0,Math.min(200,parseInt(e.target.value)||0)),cur=readBranches();
-  $("#brs").innerHTML=branchesHtml(Array.from({length:n},(_,i)=>cur[i]||""));
+  const n=Math.max(0,Math.min(200,parseInt(e.target.value)||0)),cur=readBranches(),curM=readBranchMalls();
+  $("#brs").innerHTML=branchesHtml(Array.from({length:n},(_,i)=>({c:cur[i]||"",m:curM[i]||""})));
 });
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset||t.dataset.cm===undefined||!cdraft)return;
