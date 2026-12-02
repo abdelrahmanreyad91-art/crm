@@ -122,6 +122,14 @@ details.brief summary::-webkit-details-marker{display:none}
 .stg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .stp{font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
 .stp.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
+.rolebox{flex:1 1 130px;min-width:0;display:grid;gap:6px}.rolebox select,.rolebox input{width:100%}
+.wide{min-width:2100px}.wide th,.wide td{white-space:nowrap;padding:8px 12px;vertical-align:middle}
+.wide td.wrap{white-space:normal;min-width:200px;max-width:320px}
+.wide th:nth-child(1),.wide td:nth-child(1){position:sticky;inset-inline-start:0;z-index:2;background:var(--sf);width:44px;min-width:44px;max-width:44px}
+.wide th:nth-child(2),.wide td:nth-child(2){position:sticky;inset-inline-start:44px;z-index:2;background:var(--sf);min-width:170px;box-shadow:1px 0 0 var(--bd)}
+.wide th:nth-child(-n+2){background:var(--sf2);z-index:3}
+.wide tr.r:hover td:nth-child(-n+2){background:var(--sf2)}
+.xr.nw{flex-wrap:nowrap}.dragx{cursor:grab}.dragx.dg{cursor:grabbing;user-select:none}
 .mtop{display:none}
 .sticky{position:sticky;bottom:0;background:var(--sf);padding:12px 0 2px;margin-top:14px}
 @media(max-width:820px){
@@ -244,10 +252,11 @@ const ico=n=>`<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),fs=firebase.firestore();
-let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,cg="Pipeline",cq="",sel=new Set(),selAll=false,curF=[],curP=[],pv="table",pf="",exp=new Set(),imp=null,tab="dash",unsubs=[],q="",ed=null;
+let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,cg="Pipeline",lf="",cq="",sel=new Set(),selAll=false,curF=[],curP=[],pv="table",pf="",exp=new Set(),imp=null,tab="dash",unsubs=[],q="",ed=null;
 const SORTS=[["new","Newest added"],["next","Follow-up date"],["vol","Highest volume"],["name","Name (A–Z)"],["stage","Stage"]];
+let dragMoved=false,dr=null;
 let ps="new";try{const v=localStorage.getItem("psort");if(SORTS.some(x=>x[0]===v))ps=v}catch(e){}
-const inPipe=l=>l.pipe!==false;
+const inPipe=l=>l.pipe!==false,isLeadDoc=l=>l.pipe===false,leadInPipe=l=>!!l.pipelineId&&leads.some(x=>x.id===l.pipelineId);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso=()=>new Date().toISOString();
@@ -324,8 +333,8 @@ function paint(force){
   pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,leads:leadsV,pipeline,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
 }
 const search=(withSort=true)=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div>${withSort?`<label class="rp mu" style="margin:0">Sort by <select data-ps="1" style="width:auto">${SORTS.map(x=>`<option value="${x[0]}" ${ps===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></label>`:""}</div>`;
-const pipeLeads=()=>leads.filter(inPipe),leadOnly=()=>leads.filter(l=>!inPipe(l));
-const qm=l=>!q||[l.name,l.source,l.sourceDetail,l.cashier,l.provider,l.contact,l.phone,l.city,l.industry,l.mcc,l.mall,(l.products||[]).join(" "),(l.branchMalls||[]).join(" "),(l.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q.toLowerCase());
+const pipeLeads=()=>leads.filter(inPipe),leadOnly=()=>leads.filter(l=>l.pipe===false&&!leadInPipe(l));
+const qm=l=>!q||[l.name,l.groupBrands,l.source,l.sourceDetail,l.cashier,l.provider,l.contact,l.phone,l.city,l.industry,l.mcc,l.mall,(l.products||[]).join(" "),(l.branchMalls||[]).join(" "),(l.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q.toLowerCase());
 const flt=()=>pipeLeads().filter(qm);
 const dueTag=l=>!l.next||(l.stage>=LIVE&&l.stage!==REACT)?"":l.next<today()?`<span class="tag late">Overdue · ${esc(l.next)}</span>`:`<span class="tag">Follow-up · ${esc(l.next)}</span>`;
 
@@ -526,7 +535,7 @@ function exportXlsx(){
   if(!list.length)return alert("There are no merchants to export.");
   const rows=list.map(l=>{const cs=contactsOf(l),c0=cs[0]||{};return{
     "COMPANY NAME":l.name||"","KEY PERSON":c0.name||"","Phone Num":c0.phone||"","MCC":l.industry||l.mcc||"","BRANCHES":l.branches||"","LOCATION":l.city||"","STAGE":STAGES[l.stage]||"","PROBABILITY":"","EXP VOL":l.volume||"",
-    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":Array.from({length:l.branches||0},(_,i)=>[(l.branchCities||[])[i],(l.branchMalls||[])[i]].filter(Boolean).join(" @ ")).filter(Boolean).join("; "),"SOURCE":l.source||"","SOURCE DETAIL":l.sourceDetail||"","MALL":l.mall||"","CASHIER SYSTEM":l.cashier||"","INTERESTED IN":(l.products||[]).join(", "),"CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":fmtDate(l.created),"IN PIPELINE SINCE":fmtDate(l.pipeAt)}});
+    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":Array.from({length:l.branches||0},(_,i)=>[(l.branchCities||[])[i],(l.branchMalls||[])[i]].filter(Boolean).join(" @ ")).filter(Boolean).join("; "),"STATUS":l.pipe===false?(leadInPipe(l)?"Lead - in pipeline":"Lead"):"Pipeline","GROUP / BRANDS":l.groupBrands||"","SOURCE":l.source||"","SOURCE DETAIL":l.sourceDetail||"","MALL":l.mall||"","CASHIER SYSTEM":l.cashier||"","INTERESTED IN":(l.products||[]).join(", "),"CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":fmtDate(l.created),"IN PIPELINE SINCE":fmtDate(l.pipeAt)}});
   const fields=STUDY.flatMap(sec=>sec.f);
   const srows=list.map(l=>{const st=l.study||{},o={"COMPANY NAME":l.name||""};fields.forEach(f=>{const v=st[f.k];o[f.l]=Array.isArray(v)?v.join(", "):(v==null?"":v)});return o});
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.json_to_sheet(rows),w2=XLSX.utils.json_to_sheet(srows);
@@ -750,23 +759,28 @@ const contactsOf=l=>l.contacts&&l.contacts.length?l.contacts:((l.contact||l.phon
 const cw=(p,lid)=>p?`<a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="tel:${esc(p)}" title="Call">${ico("phone")}</a><a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="${wa(p)}" target="_blank" rel="noopener" title="WhatsApp">${ico("chat")}</a>`:"";
 const byNext=(a,b)=>(a.next||"9").localeCompare(b.next||"9");
 const SORTFN={new:(a,b)=>(b.created||0)-(a.created||0),next:byNext,vol:(a,b)=>(b.volume||0)-(a.volume||0),name:(a,b)=>String(a.name||"").localeCompare(String(b.name||"")),stage:(a,b)=>ORDER.indexOf(a.stage)-ORDER.indexOf(b.stage)||byNext(a,b)};
-const selBarHtml=(kind,f,chosen,pageAll,pageLen)=>chosen.length?`<div class="selbar"><b>${chosen.length} selected</b>${pageAll&&!selAll&&f.length>pageLen?`<button class="lnk" data-selall="1">Select all ${f.length} ${kind==="leads"?"leads":"merchants"}</button>`:""}${selAll?`<span class="mu">All ${f.length} in this view</span>`:""}<span class="sp"></span>${kind==="leads"?`<button class="p" data-conv="1">${ico("r")}Add to pipeline (${chosen.length})</button>`:""}<button data-exp="1">${ico("download")}Export</button>${isTop()?`<button class="d" data-del="1">${ico("trash")}${selAll?"Delete all "+f.length:"Delete selected ("+chosen.length+")"}</button>`:""}<button class="g0" data-selclear="1">Clear</button></div>`:"";
-const leadFlt=()=>leadOnly().filter(qm).sort((a,b)=>(b.created||0)-(a.created||0));
+const selBarHtml=(kind,f,chosen,pageAll,pageLen)=>chosen.length?`<div class="selbar"><b>${chosen.length} selected</b>${pageAll&&!selAll&&f.length>pageLen?`<button class="lnk" data-selall="1">Select all ${f.length} ${kind==="leads"?"leads":"merchants"}</button>`:""}${selAll?`<span class="mu">All ${f.length} in this view</span>`:""}<span class="sp"></span>${(()=>{const n=kind==="leads"?chosen.filter(id=>{const l=leads.find(x=>x.id===id);return l&&!leadInPipe(l)}).length:0;return n?`<button class="p" data-conv="1">${ico("r")}Add to pipeline (${n})</button>`:""})()}<button data-exp="1">${ico("download")}Export</button>${isTop()?`<button class="d" data-del="1">${ico("trash")}${selAll?"Delete all "+f.length:"Delete selected ("+chosen.length+")"}</button>`:""}<button class="g0" data-selclear="1">Clear</button></div>`:"";
+const leadFlt=()=>leads.filter(isLeadDoc).filter(l=>lf===""||(lf==="no"?!leadInPipe(l):leadInPipe(l))).filter(qm).sort((a,b)=>(b.created||0)-(a.created||0));
 function leadsV(){
   const f=leadFlt();curF=f.map(l=>l.id);
   const g=paged("leads",f);curP=g.items.map(l=>l.id);
   const chosen=chosenIds(),pageAll=curP.length>0&&curP.every(id=>selAll||sel.has(id));
-  const rows=g.items.map(l=>{const cs=contactsOf(l),c0=cs[0]||{},im=inMallVal(l);
-    return`<tr class="r" data-open="${l.id}"><td class="sc" data-label=""><input type="checkbox" data-sel="${l.id}" ${selAll||sel.has(l.id)?"checked":""}></td>
-    <td data-label="Lead"><b>${esc(l.name)}</b>${nz(l.products)?`<div>${l.products.map(p=>`<span class="tag" style="margin:2px 4px 0 0">${esc(p)}</span>`).join("")}</div>`:""}</td>
-    <td data-label="Contact"><span class="xr" style="gap:6px">${c0.name?`${ico("user")}${esc(c0.name)}`:'<span class="mu">—</span>'}${c0.role?`<span class="pill">${esc(c0.role)}</span>`:""}${cs.length>1?`<span class="cnt">+${cs.length-1}</span>`:""}${cw(c0.phone,l.id)}</span></td>
-    <td data-label="Source">${esc(l.source||"")}${l.sourceDetail?`<div class="mu">${esc(l.sourceDetail)}</div>`:""}</td>
-    <td data-label="Competitor">${esc(l.provider||"")}</td><td data-label="Cashier">${esc(l.cashier||"")}</td><td data-label="In a mall">${im}</td>
-    <td data-label="Owner"><span class="av sm" title="${esc(uname(l.ownerId))}">${esc((uname(l.ownerId)||"?")[0].toUpperCase())}</span></td>
-    <td data-label="Added" title="${esc(fmtDT(l.created))}">${esc(fmtDate(l.created))||"—"}</td>
-    <td data-label="" style="text-align:end"><button class="p" data-conv1="${l.id}">${ico("r")}Pipeline</button></td></tr>`}).join("");
-  return search(false)+selBarHtml("leads",f,chosen,pageAll,curP.length)+`<label class="xr mu mobonly" style="margin-bottom:8px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}> Select page</label>
-  <div class="tbl"><table class="rt pt"><tr><th style="width:36px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}></th><th>Lead</th><th>Contact</th><th>Source</th><th>Competitor</th><th>Cashier</th><th>In a mall</th><th>Owner</th><th>Added</th><th></th></tr>${rows}</table></div>${f.length?g.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No leads yet. Press <b>New lead</b> to add one.</div>'}`;
+  const base=leads.filter(isLeadDoc),nIn=base.filter(leadInPipe).length;
+  const chips=`<div class="chips"><button class="${lf===""?"on":""}" data-lf="">All <b>${base.length}</b></button><button class="${lf==="no"?"on":""}" data-lf="no">Not in pipeline <b>${base.length-nIn}</b></button><button class="${lf==="yes"?"on":""}" data-lf="yes">In pipeline <b>${nIn}</b></button></div>`;
+  const rows=g.items.map(l=>{const cs=contactsOf(l),inP=leadInPipe(l),pl=inP&&leads.find(x=>x.id===l.pipelineId),nts=acts.filter(a=>a.leadId===l.id&&!SYSNOTE.test(a.note||""));
+    return`<tr class="r" data-open="${l.id}"><td class="sc"><input type="checkbox" data-sel="${l.id}" ${selAll||sel.has(l.id)?"checked":""}></td>
+    <td><b>${esc(l.name)}</b></td>
+    <td>${inP?pill(pl.stage):'<span class="tag" style="margin:0">Lead</span>'}</td>
+    <td>${cs.map(c=>`<div class="xr nw"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")||'<span class="mu">—</span>'}</td>
+    <td>${esc(l.source||"")}</td><td>${esc(l.sourceDetail||"")}</td><td>${inMallVal(l)}</td><td>${esc(l.provider||"")}</td><td>${esc(l.cashier||"")}</td><td>${esc(l.industry||"")}</td><td>${l.branches||""}</td>
+    <td class="wrap">${esc(l.groupBrands||"")}</td>
+    <td>${(l.products||[]).map(p=>`<span class="tag" style="margin:0 4px 0 0">${esc(p)}</span>`).join("")}</td>
+    <td class="wrap">${nts.length?esc(nts[0].note)+(nts.length>1?` <span class="cnt">+${nts.length-1}</span>`:""):""}</td>
+    <td><span class="av sm" title="${esc(uname(l.ownerId))}">${esc((uname(l.ownerId)||"?")[0].toUpperCase())}</span></td>
+    <td title="${esc(fmtDT(l.created))}">${esc(fmtDate(l.created))||"—"}</td><td>${esc(l.createdBy||"")}</td>
+    <td style="text-align:end">${inP?`<button data-opn="${l.pipelineId}">${ico("r")}Open in pipeline</button>`:`<button class="p" data-conv1="${l.id}">${ico("r")}Pipeline</button>`}</td></tr>`}).join("");
+  return search(false)+chips+selBarHtml("leads",f,chosen,pageAll,curP.length)+`<div class="mu" style="margin:0 0 8px">Drag the table left or right (or use the scrollbar) to see every column.</div>
+  <div class="tbl dragx"><table class="wide"><tr><th><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}></th><th>Lead</th><th>Status</th><th>Contacts</th><th>Source</th><th>Source detail</th><th>In a mall</th><th>Competitor</th><th>Cashier</th><th>Industry</th><th>Branches</th><th>Group / brands</th><th>Wants</th><th>Notes</th><th>Owner</th><th>Added</th><th>Added by</th><th></th></tr>${rows}</table></div>${f.length?g.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No leads yet. Press <b>New lead</b> to add one.</div>'}`;
 }
 const pipeList=()=>flt().filter(l=>pf===""||String(l.stage)===pf).sort(SORTFN[ps]||byNext);
 const chosenIds=()=>selAll?curF.slice():curF.filter(id=>sel.has(id));
@@ -803,9 +817,11 @@ const move=(id,dir)=>{const l=leads.find(x=>x.id===id);if(l)setStage(id,ORDER[Ma
 const logAct=(l,type,outcome,note)=>fs.collection("activities").add({leadId:l.id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type,outcome,note,date:nowLocal(),by:P.name});
 
 /* merchant profile */
-const crow=(c,i)=>`<div class="crow"><input data-cf="name" placeholder="Name" value="${esc(c.name)}"><input data-cf="phone" type="tel" placeholder="Phone" value="${esc(c.phone)}"><select data-cf="role"><option value="">Role…</option>${((c.role&&!CROLES.includes(c.role))?[...CROLES,c.role]:CROLES).map(r=>`<option ${c.role===r?"selected":""}>${esc(r)}</option>`).join("")}</select>${cw(c.phone,ed&&ed.id)}<button type="button" class="g0 d" data-cdel2="${i}" title="Remove">${ico("trash")}</button></div>`;
+const RL=()=>CROLES.filter(r=>!/^other$/i.test(r));
+const crow=(c,i)=>{const oth=!!c.role&&!RL().includes(c.role),otxt=oth&&!/^other$/i.test(c.role)?c.role:"";
+  return`<div class="crow"><input data-cf="name" placeholder="Name" value="${esc(c.name)}"><input data-cf="phone" type="tel" placeholder="Phone" value="${esc(c.phone)}"><div class="rolebox"><select data-cf="role"><option value="">Role…</option>${RL().map(r=>`<option ${c.role===r?"selected":""}>${esc(r)}</option>`).join("")}<option value="__other" ${oth?"selected":""}>Other…</option></select><input data-cfo="1" placeholder="Type the role" value="${esc(otxt)}" style="${oth?"":"display:none"}"></div>${cw(c.phone,ed&&ed.id)}<button type="button" class="g0 d" data-cdel2="${i}" title="Remove">${ico("trash")}</button></div>`};
 const contactsBlock=e=>{const cs=contactsOf(e);return`<label>Contacts</label><div id="cts">${(cs.length?cs:[{}]).map(crow).join("")}</div><button id="addc" type="button">${ico("userplus")}Add another contact</button>`};
-const readContacts=()=>[...document.querySelectorAll("#md .crow")].map(r=>({name:r.querySelector('[data-cf="name"]').value.trim(),phone:r.querySelector('[data-cf="phone"]').value.trim(),role:r.querySelector('[data-cf="role"]').value}));
+const readContacts=()=>[...document.querySelectorAll("#md .crow")].map(r=>({name:r.querySelector('[data-cf="name"]').value.trim(),phone:r.querySelector('[data-cf="phone"]').value.trim(),role:(()=>{const x=r.querySelector('[data-cf="role"]');return x.value==="__other"?(((r.querySelector('[data-cfo]')||{}).value)||"").trim():x.value})()}));
 const pick=(a,i,v,arr,ph,ph2)=>{const other=v&&!arr.includes(v);return`<select data-pk="${a}" data-pi="${i}"><option value="">${ph}</option>${arr.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-pko="${a}" data-pi="${i}" placeholder="${ph2}" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}">`};
 const branchesHtml=vals=>vals.length?`<label>Branch locations</label><div class="g">${vals.map((v,i)=>`<div class="brc"><div>${pick("br",i,v.c,CITIES,"Branch "+(i+1)+" city…","Type city")}</div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:13.5px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" data-bm="${i}" ${v.m?"checked":""}>In a mall?</label>
@@ -816,7 +832,7 @@ const readBranchMalls=()=>{const m=readPick("brm");return[...document.querySelec
 /* ---- shared form pieces ---- */
 const ddH=(e,k,lab,arr)=>{const v=e[k]||"",other=v&&!arr.includes(v);
   return`<div><label>${lab}</label><select data-dd="${k}"><option value="">—</option>${arr.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-ddo="${k}" placeholder="Type ${lab.toLowerCase()}" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}"></div>`};
-const fH=(e,k,lab,t="text")=>`<div><label>${lab}</label><input data-k="${k}" type="${t}" value="${esc(e[k])}"></div>`;
+const fH=(e,k,lab,t="text",ph="")=>`<div><label>${lab}</label><input data-k="${k}" type="${t}" placeholder="${esc(ph)}" value="${esc(e[k])}"></div>`;
 const inMallVal=e=>e.inMall===true||e.inMall==="Yes"?"Yes":e.inMall==="No"?"No":"";
 const mallSel=e=>`<div><label>In a mall?</label><select data-k="inMall">${["","Yes","No"].map(v=>`<option value="${v}" ${inMallVal(e)===v?"selected":""}>${v||"—"}</option>`).join("")}</select></div>`;
 const prodChips=e=>`<div class="fu"><label>Wants to work with</label><div class="kyc">${[...PRODUCTS,...(e.products||[]).filter(x=>!PRODUCTS.includes(x))].map(p=>`<label><input type="checkbox" data-pm="1" value="${esc(p)}" ${(e.products||[]).includes(p)?"checked":""}>${esc(p)}</label>`).join("")}</div></div>`;
@@ -832,11 +848,12 @@ const readDD=k=>{const x=document.querySelector(`#md [data-dd="${k}"]`);return x
 /* ---- lead form (Leads page) ---- */
 function openLeadForm(id){
   const l=id?leads.find(x=>x.id===id):null;
-  ed=l?{...l}:{pipe:false,stage:0,ownerId:P.id,kyc:[],products:[]};const e=ed;
-  $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New lead"}</h2><span class="mu">Lead · not in the pipeline yet${l&&l.created?" · added "+fmtDT(l.created)+(l.createdBy?" by "+esc(l.createdBy):""):""}</span></div><div class="row">${l?callBtns(l):""}<button class="g0" id="cx">${ico("x")}</button></div></div>
-  <div class="g"><div class="fu">${fH(e,"name","Merchant name *")}</div><div class="fu">${contactsBlock(e)}</div>${srcHtml(e)}${mallSel(e)}${ddH(e,"provider","Competitor",PROVIDERS)}${fH(e,"cashier","Cashier system")}${prodChips(e)}
-  ${!l?`<div class="fu"><label>Notes</label><textarea id="nn0" rows="3" placeholder="Anything useful about this lead (saved in the activity log)…"></textarea></div>`:""}</div>
-  <div class="row sticky"><div>${l&&isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><div class="row" style="gap:8px"><button id="lsv">${ico("save")}Save</button><button class="p" id="lpipe">${ico("r")}Save & add to pipeline</button></div></div>`;
+  ed=l?{...l}:{pipe:false,stage:0,ownerId:P.id,kyc:[],products:[]};const e=ed,inP=!!l&&leadInPipe(l);
+  const old=l?acts.filter(a=>a.leadId===l.id&&!SYSNOTE.test(a.note||"")):[];
+  $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New lead"}</h2><span class="mu">${inP?"Lead · already in the pipeline (changes here do not change the pipeline copy)":"Lead · not in the pipeline yet"}${l&&l.created?" · added "+fmtDT(l.created)+(l.createdBy?" by "+esc(l.createdBy):""):""}</span></div><div class="row">${l?callBtns(l):""}<button class="g0" id="cx">${ico("x")}</button></div></div>
+  <div class="g"><div class="fu">${fH(e,"name","Merchant name *")}</div><div class="fu">${contactsBlock(e)}</div>${srcHtml(e)}${mallSel(e)}${ddH(e,"provider","Competitor",PROVIDERS)}${fH(e,"cashier","Cashier system")}${ddH(e,"industry","Industry",INDUSTRIES)}<div><label>Number of branches</label><input data-k="branches" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 3"></div><div class="fu">${fH(e,"groupBrands","Group / brands","text","Part of a group? Write the group name and its brands")}</div>${prodChips(e)}
+  <div class="fu"><label>Notes</label>${old.length?`<div class="log">${old.map(actItem).join("")}</div>`:""}<textarea id="nn0" rows="3" placeholder="${l?"Add a note…":"Anything useful about this lead…"}"></textarea></div></div>
+  <div class="row sticky"><div>${l&&isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><div class="row" style="gap:8px"><button id="lsv">${ico("save")}Save</button>${inP?"":`<button class="p" id="lpipe">${ico("r")}Save & add to pipeline</button>`}</div></div>`;
   $("#ov").classList.add("on");
 }
 async function saveLeadForm(toPipe){
@@ -847,37 +864,44 @@ async function saveLeadForm(toPipe){
   d.products=[...document.querySelectorAll("#md [data-pm]:checked")].map(c=>c.value);
   const cs=readContacts().filter(c=>c.name||c.phone);d.contacts=cs;d.contact=(cs[0]||{}).name||"";d.phone=(cs[0]||{}).phone||"";d.contactRole=(cs[0]||{}).role||"";
   if(!String(d.name||"").trim())return alert("Please enter the merchant name.");
-  if(isProspect(d.source)&&d.sourceDetail){
-    const n=Math.max(1,d.branches||0);d.branches=n;
-    d.branchCities=Array.from({length:n},(_,i)=>(d.branchCities||[])[i]||"");d.branchMalls=Array.from({length:n},(_,i)=>(d.branchMalls||[])[i]||"");
-    d.branchCities[0]=d.sourceDetail;d.branchMalls[0]=d.inMall==="Yes"?d.sourceDetail:"";
-  }
+  let n=Math.max(0,Math.min(200,parseInt(d.branches)||0));
+  if(isProspect(d.source)&&d.sourceDetail)n=Math.max(1,n);
+  d.branches=n;d.branchCities=Array.from({length:n},(_,i)=>(d.branchCities||[])[i]||"");d.branchMalls=Array.from({length:n},(_,i)=>(d.branchMalls||[])[i]||"");
+  if(isProspect(d.source)&&d.sourceDetail){d.branchCities[0]=d.sourceDetail;d.branchMalls[0]=d.inMall==="Yes"?d.sourceDetail:""}
   d.mall=d.inMall==="Yes"?(isProspect(d.source)?d.sourceDetail:(d.mall||"")):"";
   d.dupKey=dk(d.name,d.contact);
   const ow=users.find(u=>u.id===d.ownerId)||P;d.tlId=ow.role==="teamleader"?ow.id:(ow.teamLeadId||"");
-  const id=d.id;delete d.id;d.updated=Date.now();
-  const old=id?leads.find(x=>x.id===id):null;
-  if(toPipe){d.pipe=true;if(!old||!inPipe(old))d.pipeAt=Date.now()}else if(!id)d.pipe=false;
+  const id=d.id;delete d.id;d.updated=Date.now();d.pipe=false;
+  const old=id?leads.find(x=>x.id===id):null,nt=((document.querySelector("#md #nn0")||{}).value||"").trim();
   try{
     let lid=id;
     if(id){await fs.collection("leads").doc(id).set(d,{merge:true});dupSync({...d,id},old)}
-    else{d.created=Date.now();d.createdBy=P.name;const r=await fs.collection("leads").add(d);lid=r.id;dupSync({...d,id:r.id},null);const nt=((document.querySelector("#md #nn0")||{}).value||"").trim();if(nt)await logAct({...d,id:r.id},"Note","",nt)}
-    if(toPipe&&(!old||!inPipe(old)))await logAct({...d,id:lid},"Note","","Added to the pipeline");
+    else{d.created=Date.now();d.createdBy=P.name;const r=await fs.collection("leads").add(d);lid=r.id;dupSync({...d,id:r.id},null)}
+    if(nt)await logAct({...d,id:lid},"Note","",nt);
+    if(toPipe&&!leadInPipe({...d,id:lid}))await toPipeline({...d,id:lid},nt?[nt]:[]);
     closeM();
   }catch(e){alert("Permission denied or save failed.")}
 }
+/* the pipeline gets its own copy: editing it never changes the lead */
+async function toPipeline(l,extra){
+  const nid=fs.collection("leads").doc().id,copy={...l};
+  delete copy.id;delete copy.pipelineId;delete copy.liveAt;delete copy.reactAt;
+  Object.assign(copy,{pipe:true,fromLead:l.id,stage:0,next:tomorrow(),pipeAt:Date.now(),updated:Date.now()});
+  let b=fs.batch(),c=0;const flush=async()=>{if(c){await b.commit();b=fs.batch();c=0}};
+  const mk=a=>({leadId:nid,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type:a.type||"Note",outcome:a.outcome||"",note:a.note||"",date:a.date||nowLocal(),by:a.by||P.name});
+  b.set(fs.collection("leads").doc(nid),copy);c++;
+  b.update(fs.collection("leads").doc(l.id),{pipelineId:nid,pipeAt:copy.pipeAt,updated:copy.updated});c++;
+  for(const a of acts.filter(x=>x.leadId===l.id&&!SYSNOTE.test(x.note||""))){b.set(fs.collection("activities").doc(),mk(a));c++;if(c>=390)await flush()}
+  for(const t of(extra||[])){b.set(fs.collection("activities").doc(),mk({note:t}));c++}
+  b.set(fs.collection("activities").doc(),mk({note:"Added to the pipeline"}));c++;
+  await flush();dupSync({...copy,id:nid},null);return nid;
+}
 async function convertLeads(ids){
-  ids=ids.filter(id=>{const l=leads.find(x=>x.id===id);return l&&!inPipe(l)});
-  if(!ids.length)return;
-  if(ids.length>1&&!confirm("Add "+ids.length+" leads to the pipeline?"))return;
-  try{
-    let b=fs.batch(),c=0;const flush=async()=>{if(c){await b.commit();b=fs.batch();c=0}};
-    for(const id of ids){const l=leads.find(x=>x.id===id);
-      b.update(fs.collection("leads").doc(id),{pipe:true,pipeAt:Date.now(),stage:l.stage||0,next:l.next||tomorrow(),updated:Date.now()});c++;
-      b.set(fs.collection("activities").doc(),{leadId:id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type:"Note",outcome:"",note:"Added to the pipeline",date:nowLocal(),by:P.name});c++;
-      if(c>=390)await flush()}
-    await flush();sel.clear();selAll=false;alert(ids.length+" lead(s) added to the pipeline.");
-  }catch(e){alert("Permission denied or save failed.")}
+  const L=ids.map(id=>leads.find(x=>x.id===id)).filter(l=>l&&l.pipe===false&&!leadInPipe(l));
+  if(!L.length)return;
+  if(L.length>1&&!confirm("Add "+L.length+" leads to the pipeline?"))return;
+  try{for(const l of L)await toPipeline(l);sel.clear();selAll=false;alert(L.length+" lead(s) added to the pipeline.")}
+  catch(e){alert("Permission denied or save failed.")}
 }
 
 /* ---- merchant window (pipeline): Merchant info / Merchant study / Summary / Activity ---- */
@@ -898,7 +922,7 @@ function summaryHtml(l){
   ${b.F.length?`<div class="box"><b class="bh">Alerts & context</b>${b.F.map(f=>`<div class="bf ${f[0]}">${ico(f[0]==="info"?"info":"alert")}<span>${esc(f[1])}</span></div>`).join("")}</div>`:""}
   ${b.Q.length?`<div class="box"><b class="bh">Ask on this contact</b>${b.Q.map(x=>`<div class="bq">${ico("check")}<span>${esc(x)}</span></div>`).join("")}</div>`:""}
   <div class="sumg"><div class="box"><b class="bh">People</b>${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")||'<div class="mu">No contacts yet</div>'}</div>
-  <div class="box"><b class="bh">Lead</b>${kv("target","Source",esc(l.source||"")+(l.sourceDetail?" · "+esc(l.sourceDetail):""))}${kv("store","Competitor",esc(l.provider||""))}${kv("card","Cashier system",esc(l.cashier||""))}${kv("pin","In a mall",im)}${kv("check","Wants",esc((l.products||[]).join(", ")))}</div>
+  <div class="box"><b class="bh">Lead</b>${kv("target","Source",esc(l.source||"")+(l.sourceDetail?" · "+esc(l.sourceDetail):""))}${kv("store","Competitor",esc(l.provider||""))}${kv("card","Cashier system",esc(l.cashier||""))}${kv("store","Group / brands",esc(l.groupBrands||""))}${kv("pin","In a mall",im)}${kv("check","Wants",esc((l.products||[]).join(", ")))}</div>
   <div class="box"><b class="bh">Business</b>${kv("store","Industry",esc(l.industry||l.mcc||""))}${kv("pin","City",esc(l.city||""))}${kv("up","Expected volume",l.volume?"EGP "+fmtK(l.volume)+" / month":"")}${kv("store","Branches",l.branches?String(l.branches):"")}${brs?`<div style="margin-top:6px">${brs}</div>`:""}</div>
   <div class="box"><b class="bh">Suggested solutions</b>${sg.map(x=>`<div class="bq">${ico("check")}<span><b>${esc(x[0])}</b> <span class="mu">${esc(x[1])}</span></span></div>`).join("")||'<div class="mu">Fill the study to get suggestions</div>'}</div></div>
   <div class="box"><b class="bh">Recent activity</b>${recent.map(actItem).join("")||'<div class="mu">No activity yet</div>'}</div>`;
@@ -910,7 +934,7 @@ function openLead(id,tab0){
   const owners=users.filter(u=>["acquisition","teamleader"].includes(u.role)&&u.active!==false&&(isTop()||u.id===P.id||u.teamLeadId===P.id));
   $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${esc(l.name)}</h2>${pill(l.stage)}</div><div class="row">${callBtns(l)}<button class="g0" id="cx">${ico("x")}</button></div></div>
   <div class="tabs"><button class="on" data-mt="i">Merchant info</button><button data-mt="s">Merchant study</button><button data-mt="m">Summary</button><button data-mt="a">Activity</button></div>
-  <div data-pane="i"><div class="g">${fH(e,"name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${srcHtml(e)}${mallSel(e)}${ddH(e,"provider","Competitor",PROVIDERS)}${fH(e,"cashier","Cashier system")}${prodChips(e)}${ddH(e,"city","City",CITIES)}${ddH(e,"industry","Industry",INDUSTRIES)}<div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>({c:(e.branchCities||[])[i]||"",m:(e.branchMalls||[])[i]||""})))}</div>${fH(e,"next","Next follow-up","date")}
+  <div data-pane="i"><div class="g">${fH(e,"name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${srcHtml(e)}${mallSel(e)}${ddH(e,"provider","Competitor",PROVIDERS)}${fH(e,"cashier","Cashier system")}<div class="fu">${fH(e,"groupBrands","Group / brands","text","Part of a group? Write the group name and its brands")}</div>${prodChips(e)}${ddH(e,"city","City",CITIES)}${ddH(e,"industry","Industry",INDUSTRIES)}<div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>({c:(e.branchCities||[])[i]||"",m:(e.branchMalls||[])[i]||""})))}</div>${fH(e,"next","Next follow-up","date")}
   <div><label>Stage</label><select data-k="stage">${ORDER.map(i=>`<option value="${i}" ${e.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></div>
   <div><label>Owner</label><select data-k="ownerId" ${P.role==="acquisition"?"disabled":""}>${owners.map(u=>`<option value="${u.id}" ${e.ownerId===u.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
   <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div></div>
@@ -997,12 +1021,13 @@ async function addUser(){
 
 /* events */
 document.addEventListener("click",e=>{
+  if(dragMoved)return;
   const cl=e.target.closest("a.cl");if(cl){e.preventDefault();return showBrief(cl.dataset.lid,cl.getAttribute("href"),cl.getAttribute("target"),cl.dataset.ph)}
   const xp=e.target.closest("[data-xp]");if(xp){const k=xp.dataset.xp;exp.has(k)?exp.delete(k):exp.add(k);return paint(true)}
   const dc=e.target.closest("[data-cdel2]");if(dc){const cs=readContacts();cs.splice(Number(dc.dataset.cdel2),1);if(!cs.length)cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
   if(e.target.closest("#addc")){const cs=readContacts();cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
   if(e.target.closest("[data-sst],a,[data-sel],[data-selpage]"))return;
-  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pg],[data-pf],[data-mt],[data-conv],[data-conv1],[data-cg],[data-cmv],[data-crst],[data-selall],[data-selclear],[data-exp],[data-del],button[id]")||e.target;
+  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pg],[data-pf],[data-mt],[data-conv],[data-conv1],[data-opn],[data-lf],[data-cg],[data-cmv],[data-crst],[data-selall],[data-selclear],[data-exp],[data-del],button[id]")||e.target;
   if(t.dataset.tab){tab=t.dataset.tab;sel.clear();selAll=false;q="";return paint(true)}
   if(t.dataset.th){setTheme(getTheme()==="dark"?"light":"dark");return auth.currentUser&&P?shell():loginView()}
   if(t.dataset.mv)return move(t.dataset.id,Number(t.dataset.mv));
@@ -1016,8 +1041,10 @@ document.addEventListener("click",e=>{
   if(t.dataset.cg){cg=t.dataset.cg;cq="";return paint(true)}
   if(t.dataset.cmv){const[k,i,dir]=t.dataset.cmv.split("|");return cfgMove(k,Number(i),Number(dir))}
   if(t.dataset.crst)return cfgReset(t.dataset.crst);
+  if(t.dataset.lf!==undefined){lf=t.dataset.lf;PG.leads.p=1;sel.clear();selAll=false;return paint(true)}
   if(t.dataset.conv)return convertLeads(chosenIds());
   if(t.dataset.conv1)return convertLeads([t.dataset.conv1]);
+  if(t.dataset.opn)return openLead(t.dataset.opn);
   if(t.dataset.selall){selAll=true;return paint(true)}
   if(t.dataset.selclear){sel.clear();selAll=false;return paint(true)}
   if(t.dataset.exp)return exportXlsx();
@@ -1049,6 +1076,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset)return;
   if(t.dataset.bm!==undefined){const b=document.querySelector(`[data-bmbox="${t.dataset.bm}"]`);if(b)b.style.display=t.checked?"":"none";return}
+  if(t.dataset.cf==="role"){const o=t.closest(".crow").querySelector("[data-cfo]");if(o){o.style.display=t.value==="__other"?"":"none";if(t.value==="__other")o.focus()}return}
   if(t.dataset.src!==undefined){const bx=document.querySelector("#srcx");if(bx)bx.innerHTML=srcExtra(t.value,"");return}
   if(t.dataset.ps!==undefined){ps=t.value;try{localStorage.setItem("psort",ps)}catch(x){}PG.pipe.p=1;t.blur();paint(true);return}
   if(t.dataset.sel){if(selAll){sel=new Set(curF);selAll=false}t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);paint(true);return}
@@ -1074,6 +1102,11 @@ document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset.u)return;
   fs.collection("users").doc(t.dataset.u).update({[t.dataset.f]:t.dataset.f==="active"?t.checked:t.value}).catch(()=>alert("Permission denied."));
 });
+
+/* drag the wide tables with the mouse */
+document.addEventListener("mousedown",e=>{const t=e.target.closest(".dragx");if(!t||e.target.closest("input,select,button,a,textarea,label"))return;dr={el:t,x:e.pageX,sl:t.scrollLeft,moved:false}});
+document.addEventListener("mousemove",e=>{if(!dr)return;const dx=e.pageX-dr.x;if(Math.abs(dx)>4&&!dr.moved){dr.moved=true;dr.el.classList.add("dg")}if(dr.moved)dr.el.scrollLeft=dr.sl-dx});
+document.addEventListener("mouseup",()=>{if(dr){if(dr.moved){dragMoved=true;dr.el.classList.remove("dg");setTimeout(()=>{dragMoved=false},60)}dr=null}});
 </script>
 </body>
 </html>
