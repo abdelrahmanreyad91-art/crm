@@ -114,6 +114,14 @@ details.brief summary::-webkit-details-marker{display:none}
 .crw input[data-ci]{flex:1;min-width:0;padding:7px 10px}
 .mvb{display:flex;flex-direction:column}.mvb button{min-height:0;padding:0 6px;line-height:1}.mvb svg{width:14px;height:14px}
 .brc{border:1px solid var(--bd);border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start}
+.bh{display:block;margin-bottom:6px}
+.sumtop{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sumg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.sumg .box{margin:0}
+.kv{display:flex;gap:8px;align-items:center;padding:4px 0}.kv span{flex:none}.kv b{margin-inline-start:auto;text-align:end}
+.ai{padding:8px 0;border-bottom:1px solid var(--bd)}.ai:last-child{border:0}.ai.sys{color:var(--mu)}
+.stg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.stp{font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
+.stp.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
 .mtop{display:none}
 .sticky{position:sticky;bottom:0;background:var(--sf);padding:12px 0 2px;margin-top:14px}
 @media(max-width:820px){
@@ -149,6 +157,7 @@ details.brief summary::-webkit-details-marker{display:none}
  table.rt td.sc{justify-content:flex-start}
  table.rt td.sc::before{content:none}
  .mobonly{display:flex}
+ .sumg{grid-template-columns:1fr}
  .cfg{grid-template-columns:1fr}
  .cnav{position:static;flex-direction:row;overflow-x:auto;flex-wrap:nowrap}
  .cnav .sr,.cnav>.mu{display:none}
@@ -181,8 +190,8 @@ const firebaseConfig={apiKey:"AIzaSyBXPqaJ9wgW9bd-PgNlE39pRhHRooUobkQ",authDomai
 const STAGES=["New","Contacted","Meeting / Demo","Proposal","KYC Docs","Live","Lost","Reactive"],LIVE=5,LOST=6,REACT=7;
 const ORDER=[0,1,2,3,4,5,7,6]; /* display order: ... Live, Reactive, Lost */
 const SC=["#8f98ad","#3b82f6","#8b5cf6","#f59e0b","#06b6d4","#10a36a","#e5484d","#f97316"];
-const SOURCES=["Cold call","Referral","Event","Social","Inbound","Field visit","Other"];
-const LOSTR=["Pricing","Existing provider","Not interested","Missing documents","Not eligible","Other"];
+const SOURCES=["Prospect","Trade show","Social media","Cold call","Referral","Inbound","Other"];
+const SOCIALS=["Facebook","Instagram","TikTok","WhatsApp","LinkedIn","Snapchat","YouTube","X (Twitter)","Telegram","Pinterest"];
 const ATYPES=["Call","WhatsApp","Meeting","Visit","Note"],MEET=["Meeting","Visit"];
 const KYC=["Commercial register","Tax card","National ID","Bank account"];
 const CITIES=["Nasr City","Heliopolis","Maadi","New Cairo","El Rehab","Madinaty","El Shorouk","Badr City","Obour City","New Administrative Capital","Downtown Cairo","Zamalek","Garden City","Manial","Mokattam","Abbasia","Shubra","Shubra El Kheima","Ain Shams","El Matareya","El Marg","El Zeitoun","Hadayek El Kobba","El Nozha","Sheraton","El Sayeda Zeinab","Old Cairo","Helwan","15th of May City","Tura","El Basatin","Dar El Salam","Katameya","Ramses","Rod El Farag","Boulaq Abo El Ela","Abdeen","El Salam City","Giza","Dokki","Mohandessin","Agouza","Haram","Faisal","Imbaba","Boulaq El Dakrour","Omraneya","Warraq","6th of October City","Sheikh Zayed","Hadayek October","Smart Village","Abu Rawash","Kerdasa","Badrashein","El Ayat","El Saf","Hawamdeya"];
@@ -238,6 +247,7 @@ const auth=firebase.auth(),fs=firebase.firestore();
 let P=null,users=[],leads=[],acts=[],targets=[],dups=[],cdraft=null,cdirty=false,cg="Pipeline",cq="",sel=new Set(),selAll=false,curF=[],curP=[],pv="table",pf="",exp=new Set(),imp=null,tab="dash",unsubs=[],q="",ed=null;
 const SORTS=[["new","Newest added"],["next","Follow-up date"],["vol","Highest volume"],["name","Name (A–Z)"],["stage","Stage"]];
 let ps="new";try{const v=localStorage.getItem("psort");if(SORTS.some(x=>x[0]===v))ps=v}catch(e){}
+const inPipe=l=>l.pipe!==false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nowIso=()=>new Date().toISOString();
@@ -285,13 +295,13 @@ function start(){
   let lq=fs.collection("leads"),aq=fs.collection("activities"),tq=fs.collection("targets").where("month","==",month());
   if(P.role==="acquisition"){lq=lq.where("ownerId","==",P.id);aq=aq.where("ownerId","==",P.id);tq=tq.where("userId","==",P.id)}
   else if(P.role==="teamleader"){lq=lq.where("tlId","==",P.id);aq=aq.where("tlId","==",P.id);tq=tq.where("tlId","==",P.id)}
-  const sub=(ref,set)=>unsubs.push(ref.onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));paint()},e=>console.error(e)));
+  const sub=(ref,set)=>unsubs.push(ref.onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));paint();refreshActPane()},e=>console.error(e)));
   sub(fs.collection("users"),v=>users=v);sub(lq,v=>leads=v);if(isLead())sub(fs.collection("dups"),v=>dups=v);
   unsubs.push(fs.collection("config").doc("lists").onSnapshot(d=>{if(d.exists)applyCfg(d.data());if(!cdirty)cdraft=null;paint()},()=>{}));
   sub(aq,v=>acts=v.sort((a,b)=>(b.date||"").localeCompare(a.date||"")));sub(tq,v=>targets=v);
   shell();
 }
-const TABS=[["dash","Dashboard","dash"],["pipeline","Pipeline","kanban"],["acts","Activities","activity"],["targets","Targets","target"]];
+const TABS=[["dash","Dashboard","dash"],["leads","Leads","userplus"],["pipeline","Pipeline","kanban"],["acts","Activities","activity"],["targets","Targets","target"]];
 function shell(){
   const tabs=TABS.concat(isLead()?[["dups","Duplicates","copy"]]:[],P.role==="admin"?[["users","Users","shield"],["config","Config","settings"]]:[]);
   $("#app").innerHTML=`<div class="app"><header class="mtop"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div><div class="row" style="gap:2px">${themeBtn()}<button class="g0" data-lo="1" title="Sign out">${ico("out")}</button></div></header><aside class="side"><div class="logo"><span class="m">${ico("up")}</span><b>Merchant CRM</b></div>
@@ -300,19 +310,21 @@ function shell(){
   <main class="main" id="pg"></main></div>`;
   paint(true);
 }
-const SUB={dash:"Overview of your performance this month",pipeline:"All merchants, their next steps and anything to know before you contact them",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles",dups:"Merchants being worked by more than one person",config:"Manage the dropdown lists used across the system"};
+const SUB={dash:"Overview of your performance this month",leads:"New leads. They join the pipeline only when you add them",pipeline:"Merchants in the pipeline, their next steps and anything to know before you contact them",acts:"Latest calls, meetings and notes",targets:"Monthly targets vs. actual",users:"Manage team members and roles",dups:"Merchants being worked by more than one person",config:"Manage the dropdown lists used across the system"};
 function paint(force){
   const pg=$("#pg");if(!pg)return;
   const a=document.activeElement;
   if(!force&&a&&a.closest&&a.closest("#pg")&&/INPUT|SELECT/.test(a.tagName))return;
   document.querySelectorAll(".nv").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
   const T=[...TABS,["dups","Duplicates"],["users","Users"],["config","Configurations"]].find(t=>t[0]===tab);
-  const bi=`<button data-imp="1">${ico("upload")}Import</button>`,be=`<button data-exp="1">${ico("download")}Export</button>`,bn=`<button class="p" data-new="1">${ico("plus")}New merchant</button>`;
-  const act=tab==="pipeline"?`<div class="row" style="gap:8px">${be}${bi}${bn}</div>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
-  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,pipeline,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
+  const bi=`<button data-imp="1">${ico("upload")}Import</button>`,be=`<button data-exp="1">${ico("download")}Export</button>`,bn=`<button class="p" data-new="1">${ico("plus")}New lead</button>`;
+  const act=tab==="leads"?`<div class="row" style="gap:8px">${be}${bi}${bn}</div>`:tab==="pipeline"?`<div class="row" style="gap:8px">${be}${bi}</div>`:tab==="config"?`<div class="row" style="gap:8px"><button id="cd">Discard</button><button class="p" id="cs">${ico("save")}Save changes</button></div>`:"";
+  pg.innerHTML=`<div class="ph"><div><h1>${T[1]}</h1><div class="mu">${SUB[tab]}</div></div>${act}</div>`+({dash,leads:leadsV,pipeline,acts:actsV,targets:targetsV,users:usersV,dups:dupsV,config:configV})[tab]();
 }
-const search=()=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div><label class="rp mu" style="margin:0">Sort by <select data-ps="1" style="width:auto">${SORTS.map(x=>`<option value="${x[0]}" ${ps===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></label></div>`;
-const flt=()=>leads.filter(l=>!q||[l.name,l.contact,l.phone,l.city,l.industry,l.mcc,l.mall,(l.products||[]).join(" "),(l.branchMalls||[]).join(" "),(l.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q.toLowerCase()));
+const search=(withSort=true)=>`<div class="tools"><div class="sr">${ico("search")}<input id="q" placeholder="Search name, phone, city…" value="${esc(q)}"></div>${withSort?`<label class="rp mu" style="margin:0">Sort by <select data-ps="1" style="width:auto">${SORTS.map(x=>`<option value="${x[0]}" ${ps===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select></label>`:""}</div>`;
+const pipeLeads=()=>leads.filter(inPipe),leadOnly=()=>leads.filter(l=>!inPipe(l));
+const qm=l=>!q||[l.name,l.source,l.sourceDetail,l.cashier,l.provider,l.contact,l.phone,l.city,l.industry,l.mcc,l.mall,(l.products||[]).join(" "),(l.branchMalls||[]).join(" "),(l.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q.toLowerCase());
+const flt=()=>pipeLeads().filter(qm);
 const dueTag=l=>!l.next||(l.stage>=LIVE&&l.stage!==REACT)?"":l.next<today()?`<span class="tag late">Overdue · ${esc(l.next)}</span>`:`<span class="tag">Follow-up · ${esc(l.next)}</span>`;
 
 /* merchant study */
@@ -415,24 +427,26 @@ const insightsHtml=l=>{
 function refreshStudy(){
   const box=$("#sins");if(!box||!ed)return;
   const vi=document.querySelector('#md [data-k="volume"]');
-  box.innerHTML=insightsHtml({...ed,products:[...document.querySelectorAll("#md [data-pm]:checked")].map(c=>c.value),study:readStudy(),contacts:readContacts(),volume:vi?parseVol(vi.value):ed.volume,provider:(document.querySelector('#md [data-k="provider"]')||{}).value||ed.provider});
+  box.innerHTML=insightsHtml({...ed,products:[...document.querySelectorAll("#md [data-pm]:checked")].map(c=>c.value),study:readStudy(),contacts:readContacts(),volume:vi?parseVol(vi.value):ed.volume,provider:readDD("provider")||ed.provider});
 }
 function showMT(m){
   document.querySelectorAll("#md [data-pane]").forEach(p=>p.style.display=p.dataset.pane===m?"":"none");
   document.querySelectorAll("#md .tabs button").forEach(b=>b.classList.toggle("on",b.dataset.mt===m));
   if(m==="s")refreshStudy();
+  if(m==="m"){const l=ed&&leads.find(x=>x.id===ed.id),p=document.querySelector("#sumpane");if(p&&l)p.innerHTML=summaryHtml(l)}
+  if(m==="a")refreshActPane();
 }
 
 /* merchant brief: what to know before contacting */
 const skipToday=()=>{try{return localStorage.getItem("skipbrief")===today()}catch(e){return false}};
 function briefOf(l,ph){
   const T=today(),open=l.stage<LIVE||l.stage===REACT,cs=contactsOf(l),la=acts.filter(a=>a.leadId===l.id),
-    touches=la.filter(a=>a.type!=="Note"),last=touches[0],lastNote=la.find(a=>a.note&&!/^Stage changed/.test(a.note)),
+    touches=la.filter(a=>a.type!=="Note"),last=touches[0],lastNote=la.find(a=>a.note&&!/^(Stage changed|Added to the pipeline)/.test(a.note)),
     days=d=>Math.max(0,Math.round((Date.now()-new Date(d))/864e5)),F=[],Q=[];
   const dm=cs.find(c=>/decision/i.test(c.role||"")),cur=ph?cs.find(c=>c.phone&&cleanPhone(c.phone)===cleanPhone(ph)):cs[0];
   if(open&&l.next&&l.next<T)F.push(["bad","Follow-up overdue since "+l.next]);else if(open&&l.next===T)F.push(["info","Follow-up is due today"]);
   const dp=dupOf(l);if(dp){const o=dp.filter(d=>d.leadId!==l.id);if(o.length)F.push(["bad","Also being worked by "+o.map(d=>d.ownerName+" ("+STAGES[d.stage]+")").join(", ")+". Coordinate before contacting."])}
-  if(l.stage===LOST)F.push(["warn","Marked Lost"+(l.lostReason?": "+l.lostReason:"")]);
+  if(l.stage===LOST)F.push(["warn","Marked Lost"]);
   if(l.stage===REACT)F.push(["info","Reactivation: this merchant was Live before. Find out why they stopped."]);
   if(cs.length&&!dm)F.push(["warn","No Decision Maker identified yet"]);
   else if(dm&&cur&&cur!==dm&&/gate|influenc/i.test(cur.role||""))F.push(["info","This contact is a "+cur.role+". Ask for "+(dm.name||"the Decision Maker")+(dm.phone?" ("+dm.phone+")":"")]);
@@ -444,7 +458,7 @@ function briefOf(l,ph){
   else F.push(["info","Last contact "+days(last.date)+" day(s) ago ("+last.type+(last.outcome?", "+last.outcome:"")+") by "+last.by]);
   if(!l.industry)Q.push("Confirm the business activity"+(l.mcc?" (MCC: "+l.mcc+")":""));
   if(!l.volume)Q.push("Expected monthly volume");
-  if(!l.provider)Q.push("Current payment provider and fees");
+  if(!l.provider)Q.push("Which competitor they use today, and the fees");
   if(!nz(l.products)&&!nz((l.study||{}).needs))Q.push("What they want to work with ("+PRODUCTS.join(" / ")+")");
   if(!bn)Q.push("Number of branches and their locations");
   if(cs.some(c=>!c.role))Q.push("Each contact's role");
@@ -506,17 +520,17 @@ async function delLeads(ids){
 }
 function exportXlsx(){
   if(typeof XLSX==="undefined")return alert("The Excel library did not load. Check your connection and refresh the page.");
-  const ids=chosenIds(),list=ids.length?ids.map(id=>leads.find(l=>l.id===id)).filter(Boolean):pipeList();
+  const ids=chosenIds(),list=ids.length?ids.map(id=>leads.find(l=>l.id===id)).filter(Boolean):(tab==="leads"?leadFlt():pipeList());
   if(!list.length)return alert("There are no merchants to export.");
   const rows=list.map(l=>{const cs=contactsOf(l),c0=cs[0]||{};return{
     "COMPANY NAME":l.name||"","KEY PERSON":c0.name||"","Phone Num":c0.phone||"","MCC":l.industry||l.mcc||"","BRANCHES":l.branches||"","LOCATION":l.city||"","STAGE":STAGES[l.stage]||"","PROBABILITY":"","EXP VOL":l.volume||"",
-    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":Array.from({length:l.branches||0},(_,i)=>[(l.branchCities||[])[i],(l.branchMalls||[])[i]].filter(Boolean).join(" @ ")).filter(Boolean).join("; "),"SOURCE":l.source||"","MALL":l.mall||"","INTERESTED IN":(l.products||[]).join(", "),"CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","LOST REASON":l.lostReason||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":l.created?new Date(l.created).toISOString().slice(0,10):""}});
+    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":Array.from({length:l.branches||0},(_,i)=>[(l.branchCities||[])[i],(l.branchMalls||[])[i]].filter(Boolean).join(" @ ")).filter(Boolean).join("; "),"SOURCE":l.source||"","SOURCE DETAIL":l.sourceDetail||"","MALL":l.mall||"","CASHIER SYSTEM":l.cashier||"","INTERESTED IN":(l.products||[]).join(", "),"CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":l.created?new Date(l.created).toISOString().slice(0,10):""}});
   const fields=STUDY.flatMap(sec=>sec.f);
   const srows=list.map(l=>{const st=l.study||{},o={"COMPANY NAME":l.name||""};fields.forEach(f=>{const v=st[f.k];o[f.l]=Array.isArray(v)?v.join(", "):(v==null?"":v)});return o});
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.json_to_sheet(rows),w2=XLSX.utils.json_to_sheet(srows);
   w1["!cols"]=Object.keys(rows[0]).map(k=>({wch:Math.max(12,Math.min(40,k.length+4))}));
   XLSX.utils.book_append_sheet(wb,w1,"Pipeline");XLSX.utils.book_append_sheet(wb,w2,"Study");
-  XLSX.writeFile(wb,"pipeline-"+today()+".xlsx");
+  XLSX.writeFile(wb,(tab==="leads"?"leads-":"pipeline-")+today()+".xlsx");
 }
 
 /* import from Excel */
@@ -532,8 +546,8 @@ function parseRow(r,c){
   const contacts=phones.length?phones.map((p,i)=>({name:i===0?person:"",phone:p,role:""})):(person?[{name:person,phone:"",role:""}]:[]);
   return{name:t(c.name),contacts,mcc:t(c.mcc),industry:mapIndustry(t(c.mcc)),branches:Math.max(0,Math.min(200,parseInt(t(c.br))||0)),city:mapCity(t(c.loc)),stage:mapStage(t(c.stage)),vol:parseVol(r[c.vol])};
 }
-function openImport(){
-  imp={rows:[]};
+function openImport(fromPipe){
+  imp={rows:[],pipe:!!fromPipe};
   $("#md").innerHTML=`<div class="row" style="margin-bottom:10px"><h2 style="margin:0">Import merchants</h2><button class="g0" id="cx">${ico("x")}</button></div>
   <div class="mu" style="margin-bottom:12px">Upload an Excel (.xlsx / .xls) or CSV file. Expected columns, in this order: <b>COMPANY NAME · KEY PERSON · Phone Num · MCC · BRANCHES · LOCATION · STAGE · PROBABILITY · EXP VOL</b>. PROBABILITY is ignored. EXP VOL understands values like 500k, 1m, 1.5M. An MCC that does not match a system industry leaves Industry empty. Branch locations can be added after the import.</div>
   <input type="file" id="ifile" accept=".xlsx,.xls,.csv"><div id="iprev" style="margin-top:14px"></div>`;
@@ -561,19 +575,20 @@ function renderPrev(){
   $("#iprev").innerHTML=`<div class="box" style="margin:0 0 12px"><b>${ok.length}</b> merchants ready to import${skip?` · <span style="color:var(--wr)">${skip} skipped (no company name)</span>`:""}${noInd?` · <span class="mu">${noInd} with an MCC that did not match an industry</span>`:""}</div>
   <div class="tbl" style="margin-bottom:12px"><table style="min-width:0"><tr><th>Company</th><th>Contact</th><th>Industry</th><th>Br.</th><th>Location</th><th>Stage</th><th>Vol.</th></tr>${ok.slice(0,8).map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${esc((r.contacts[0]||{}).name||"")} <span class="mu">${esc((r.contacts[0]||{}).phone||"")}${r.contacts.length>1?" +"+(r.contacts.length-1):""}</span></td><td>${esc(r.industry)||'<span class="mu">—</span>'}</td><td>${r.branches||""}</td><td>${esc(r.city)}</td><td>${pill(r.stage)}</td><td>${r.vol?fmtK(r.vol):""}</td></tr>`).join("")}</table></div>
   ${ok.length>8?`<div class="mu" style="margin:-6px 0 12px">Showing the first 8 rows.</div>`:""}
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-weight:600;color:var(--tx)"><input type="checkbox" id="ipipe" ${imp.pipe?"checked":""}>Add straight to the pipeline (uses the STAGE column)</label>
   ${P.role==="acquisition"?"":`<label class="lb">Assign to</label><select id="iown" style="margin-bottom:12px">${owners.map(u=>`<option value="${u.id}" ${u.id===P.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select>`}
   <div class="row"><span></span><button class="p" id="idoit" ${ok.length?"":"disabled"}>${ico("upload")}Import ${ok.length} merchants</button></div>`;
 }
 async function doImport(){
   const ok=imp.rows.filter(r=>r.name);if(!ok.length)return;
   const ownerId=($("#iown")||{}).value||P.id,ow=users.find(u=>u.id===ownerId)||P,tlId=ow.role==="teamleader"?ow.id:(ow.teamLeadId||"");
-  const btn=$("#idoit");btn.disabled=true;
+  const toPipe=!!($("#ipipe")||{}).checked,btn=$("#idoit");btn.disabled=true;
   try{
     let b=fs.batch(),c=0,n=0;
     for(const r of ok){
       const ref=fs.collection("leads").doc(),first=r.contacts[0]||{};
       const d={name:r.name,contacts:r.contacts,contact:first.name||"",phone:first.phone||"",contactRole:"",industry:r.industry,mcc:r.mcc,branches:r.branches,branchCities:Array(r.branches).fill(""),branchMalls:Array(r.branches).fill(""),city:r.city,volume:r.vol,stage:r.stage,ownerId,tlId,next:tomorrow(),kyc:[],created:Date.now(),updated:Date.now(),imported:true};
-      d.dupKey=dk(d.name,d.contact);if(r.stage===LIVE)d.liveAt=today();if(r.stage===REACT)d.reactAt=today();
+      d.dupKey=dk(d.name,d.contact);d.pipe=toPipe;if(toPipe&&r.stage===LIVE)d.liveAt=today();if(toPipe&&r.stage===REACT)d.reactAt=today();
       b.set(ref,d);c++;
       if(d.dupKey){b.set(fs.collection("dups").doc(d.dupKey+"_"+ownerId),dupRec({...d,id:ref.id},ow));c++}
       n++;
@@ -585,7 +600,7 @@ async function doImport(){
 }
 
 /* configurations (admin) */
-const CL=()=>{const o={stages:STAGES.slice(),sources:SOURCES.slice(),lostReasons:LOSTR.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice(),cities:CITIES.slice(),industries:INDUSTRIES.slice(),providers:PROVIDERS.slice(),contactRoles:CROLES.slice(),malls:MALLS.slice(),products:PRODUCTS.slice(),study:{}};STUDY.forEach(sec=>sec.f.forEach(f=>{if(f.o)o.study[f.k]=f.o.slice()}));return o};
+const CL=()=>{const o={stages:STAGES.slice(),sources:SOURCES.slice(),socials:SOCIALS.slice(),activityTypes:ATYPES.slice(),meetTypes:MEET.slice(),kyc:KYC.slice(),cities:CITIES.slice(),industries:INDUSTRIES.slice(),providers:PROVIDERS.slice(),contactRoles:CROLES.slice(),malls:MALLS.slice(),products:PRODUCTS.slice(),study:{}};STUDY.forEach(sec=>sec.f.forEach(f=>{if(f.o)o.study[f.k]=f.o.slice()}));return o};
 const DEFAULTS=CL();
 const CG=k=>k.startsWith("study.")?(cdraft.study||(cdraft.study={}))[k.slice(6)]:cdraft[k];
 const CS=(k,v)=>{if(k.startsWith("study."))(cdraft.study||(cdraft.study={}))[k.slice(6)]=v;else cdraft[k]=v};
@@ -594,23 +609,23 @@ function applyCfg(c){
   const set=(a,v)=>{if(Array.isArray(v)&&v.length)a.splice(0,a.length,...v)};
   if(Array.isArray(c.stages)&&(c.stages.length===7||c.stages.length===8))STAGES.splice(0,c.stages.length,...c.stages);
   set(CITIES,c.cities);set(INDUSTRIES,c.industries);if(Array.isArray(c.providers))PROVIDERS.splice(0,PROVIDERS.length,...c.providers);
-  set(CROLES,c.contactRoles);set(MALLS,c.malls);set(PRODUCTS,c.products);set(SOURCES,c.sources);set(LOSTR,c.lostReasons);set(ATYPES,c.activityTypes);set(KYC,c.kyc);
+  set(CROLES,c.contactRoles);set(MALLS,c.malls);set(PRODUCTS,c.products);set(SOURCES,c.sources);set(SOCIALS,c.socials);set(ATYPES,c.activityTypes);set(KYC,c.kyc);
   if(Array.isArray(c.meetTypes))MEET.splice(0,MEET.length,...c.meetTypes);
   if(c.study)STUDY.forEach(sec=>sec.f.forEach(f=>{const v=c.study[f.k];if(f.o&&Array.isArray(v)&&v.length)f.o.splice(0,f.o.length,...v)}));
 }
 /* values the smart rules look for (renaming them turns that rule off) */
-const SYS={"study.salesChannels":["In-store","Online website","Social media (Instagram / Facebook)","WhatsApp orders","Delivery apps (Talabat / Elmenus)","Field / door-to-door","B2B / wholesale"],"study.hasPos":["Yes"],"study.needs":["POS terminal","QR code","Payment links","Online checkout / website plugin","Installments / BNPL","Invoicing","Recurring / subscriptions","Cash collection"],"study.painPoints":["High fees","Slow settlement"],"study.interestLevel":["Hot","Warm","Cold"],"study.switchWillingness":["High","Medium","Low"],"study.timeline":["Immediately (< 2 weeks)","Within a month","1–3 months"],"study.platform":["None","Other"],contactRoles:["Decision Maker","Gatekeeper","Influencer"],products:["POS","Online","Payment Link"],activityTypes:["Note"]};
+const SYS={"study.salesChannels":["In-store","Online website","Social media (Instagram / Facebook)","WhatsApp orders","Delivery apps (Talabat / Elmenus)","Field / door-to-door","B2B / wholesale"],"study.hasPos":["Yes"],"study.needs":["POS terminal","QR code","Payment links","Online checkout / website plugin","Installments / BNPL","Invoicing","Recurring / subscriptions","Cash collection"],"study.painPoints":["High fees","Slow settlement"],"study.interestLevel":["Hot","Warm","Cold"],"study.switchWillingness":["High","Medium","Low"],"study.timeline":["Immediately (< 2 weeks)","Within a month","1–3 months"],"study.platform":["None","Other"],contactRoles:["Decision Maker","Gatekeeper","Influencer"],products:["POS","Online","Payment Link"],sources:["Prospect","Trade show","Social media"],activityTypes:["Note"]};
 const cfgGroups=()=>[
   {g:"Pipeline",icon:"kanban",items:[
-    {key:"stages",title:"Pipeline stages",desc:"Rename only. The 6th stage counts as Live (won), the 7th as Lost and the 8th is Reactive (shown right after Live).",fixed:true},
-    {key:"lostReasons",title:"Lost reasons",desc:"Shown when a merchant is marked as Lost."}]},
+    {key:"stages",title:"Pipeline stages",desc:"Rename only. The 6th stage counts as Live (won), the 7th as Lost and the 8th is Reactive (shown right after Live).",fixed:true}]},
   {g:"Merchant data",icon:"store",items:[
     {key:"cities",title:"Cities / areas",desc:"City and branch dropdowns. “Other…” with a text box is always added."},
     {key:"products",title:"Products of interest",desc:"What a merchant wants to work with (POS, Online, Payment Link…). Shown as selection chips in New merchant."},
     {key:"malls",title:"Malls",desc:"Mall dropdown (Cairo & Giza). “Other…” with a text box is always added."},
     {key:"industries",title:"Industries",desc:"Industry dropdown. “Other…” with a text box is always added."},
-    {key:"sources",title:"Lead sources",desc:"Where the merchant came from."},
-    {key:"providers",title:"Payment providers",desc:"Current payment provider dropdown. Empty by default."},
+    {key:"sources",title:"Lead sources",desc:"Prospect, Trade show and Social media open an extra field in the lead form."},
+    {key:"socials",title:"Social media platforms",desc:"Shown when the source is Social media. “Other…” with a text box is always added."},
+    {key:"providers",title:"Competitors",desc:"Competitor dropdown (the provider they use today). “Other…” with a text box is always added. Empty by default."},
     {key:"contactRoles",title:"Contact roles",desc:"Role of each contact person."},
     {key:"kyc",title:"KYC documents",desc:"Checklist on each merchant. Prefer renaming over removing: removing shifts saved checkmarks."}]},
   {g:"Activities",icon:"activity",items:[{key:"activityTypes",title:"Activity types",desc:"Tick “Meeting” for the types that count toward the meetings & visits target."}]},
@@ -660,7 +675,7 @@ async function cfgSave(){
 }
 
 /* pagination */
-const PG={pipe:{p:1,s:50},acts:{p:1,s:50},dups:{p:1,s:25},users:{p:1,s:50}};
+const PG={pipe:{p:1,s:50},leads:{p:1,s:50},acts:{p:1,s:50},dups:{p:1,s:25},users:{p:1,s:50}};
 function paged(key,arr){
   const g=PG[key],tot=arr.length,pages=Math.max(1,Math.ceil(tot/g.s));
   if(g.p>pages)g.p=pages;if(g.p<1)g.p=1;
@@ -711,20 +726,21 @@ async function rebuildDups(){
 
 /* dashboard */
 function dash(){
-  const m=month(),act=leads.filter(l=>l.stage<LIVE||l.stage===REACT),live=leads.filter(l=>l.stage===LIVE&&(l.liveAt||"").startsWith(m));
+  const LD=pipeLeads();
+  const m=month(),act=LD.filter(l=>l.stage<LIVE||l.stage===REACT),live=LD.filter(l=>l.stage===LIVE&&(l.liveAt||"").startsWith(m));
   const am=acts.filter(a=>(a.date||"").startsWith(m)),meet=am.filter(a=>MEET.includes(a.type)).length;
   const due=act.filter(l=>l.next&&l.next<=today()).length,tl=targets.reduce((a,t)=>a+Number(t.liveTarget||0),0);
-  const closed=leads.filter(l=>l.stage===LIVE||l.stage===LOST).length,won=leads.filter(l=>l.stage===LIVE).length;
-  const mx=Math.max(1,...STAGES.map((_,i)=>leads.filter(l=>l.stage===i).length));
-  const K=[["Total merchants",leads.length,"users"],["In progress",act.length,"activity"],["Live this month",live.length+(tl?" / "+tl:""),"check"],["Meetings & visits",meet,"cal"],["Win rate",closed?Math.round(won/closed*100)+"%":"–","up"],["Follow-ups due",due,"bell"],["In reactivation",leads.filter(l=>l.stage===REACT).length,"activity"]].concat(isLead()?[["Shared merchants",groups().length,"copy"]]:[]);
+  const closed=LD.filter(l=>l.stage===LIVE||l.stage===LOST).length,won=LD.filter(l=>l.stage===LIVE).length;
+  const mx=Math.max(1,...STAGES.map((_,i)=>LD.filter(l=>l.stage===i).length));
+  const K=[["Total merchants",LD.length,"users"],["In progress",act.length,"activity"],["Live this month",live.length+(tl?" / "+tl:""),"check"],["Meetings & visits",meet,"cal"],["Win rate",closed?Math.round(won/closed*100)+"%":"–","up"],["New leads",leadOnly().length,"userplus"],["Follow-ups due",due,"bell"],["In reactivation",LD.filter(l=>l.stage===REACT).length,"activity"]].concat(isLead()?[["Shared merchants",groups().length,"copy"]]:[]);
   let lb="";
   if(isLead()){
     const by={},g=id=>by[id]=by[id]||{live:0,n:0,a:0};
-    leads.forEach(l=>{g(l.ownerId).n++;if(l.stage===LIVE&&(l.liveAt||"").startsWith(m))g(l.ownerId).live++});am.forEach(a=>g(a.ownerId).a++);
+    LD.forEach(l=>{g(l.ownerId).n++;if(l.stage===LIVE&&(l.liveAt||"").startsWith(m))g(l.ownerId).live++});am.forEach(a=>g(a.ownerId).a++);
     lb=`<div class="box"><b>Team performance · ${m}</b><div class="tbl" style="border:0;box-shadow:none;margin-top:8px"><table><tr><th>Name</th><th>Leads</th><th>Live</th><th>Activities</th></tr>${Object.entries(by).sort((a,b)=>b[1].live-a[1].live).map(([id,v])=>`<tr><td>${esc(uname(id))}</td><td>${v.n}</td><td>${v.live}</td><td>${v.a}</td></tr>`).join("")}</table></div></div>`;
   }
   return`<div class="kpis">${K.map(k=>`<div class="box"><div class="ic">${ico(k[2])}</div><div><span class="mu">${k[0]}</span><b>${k[1]}</b></div></div>`).join("")}</div>
-  <div class="box"><b>Funnel</b>${ORDER.map(i=>{const s=STAGES[i],c=leads.filter(l=>l.stage===i).length;return`<div class="fr"><span>${s}</span><div class="bar"><i style="width:${c/mx*100}%;background:${SC[i]}"></i></div><b>${c}</b></div>`}).join("")}</div>${lb}`;
+  <div class="box"><b>Funnel</b>${ORDER.map(i=>{const s=STAGES[i],c=LD.filter(l=>l.stage===i).length;return`<div class="fr"><span>${s}</span><div class="bar"><i style="width:${c/mx*100}%;background:${SC[i]}"></i></div><b>${c}</b></div>`}).join("")}</div>${lb}`;
 }
 
 /* pipeline & leads */
@@ -732,14 +748,32 @@ const contactsOf=l=>l.contacts&&l.contacts.length?l.contacts:((l.contact||l.phon
 const cw=(p,lid)=>p?`<a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="tel:${esc(p)}" title="Call">${ico("phone")}</a><a class="cl" data-lid="${esc(lid||"")}" data-ph="${esc(p)}" href="${wa(p)}" target="_blank" rel="noopener" title="WhatsApp">${ico("chat")}</a>`:"";
 const byNext=(a,b)=>(a.next||"9").localeCompare(b.next||"9");
 const SORTFN={new:(a,b)=>(b.created||0)-(a.created||0),next:byNext,vol:(a,b)=>(b.volume||0)-(a.volume||0),name:(a,b)=>String(a.name||"").localeCompare(String(b.name||"")),stage:(a,b)=>ORDER.indexOf(a.stage)-ORDER.indexOf(b.stage)||byNext(a,b)};
+const selBarHtml=(kind,f,chosen,pageAll,pageLen)=>chosen.length?`<div class="selbar"><b>${chosen.length} selected</b>${pageAll&&!selAll&&f.length>pageLen?`<button class="lnk" data-selall="1">Select all ${f.length} ${kind==="leads"?"leads":"merchants"}</button>`:""}${selAll?`<span class="mu">All ${f.length} in this view</span>`:""}<span class="sp"></span>${kind==="leads"?`<button class="p" data-conv="1">${ico("r")}Add to pipeline (${chosen.length})</button>`:""}<button data-exp="1">${ico("download")}Export</button>${isTop()?`<button class="d" data-del="1">${ico("trash")}${selAll?"Delete all "+f.length:"Delete selected ("+chosen.length+")"}</button>`:""}<button class="g0" data-selclear="1">Clear</button></div>`:"";
+const leadFlt=()=>leadOnly().filter(qm).sort((a,b)=>(b.created||0)-(a.created||0));
+function leadsV(){
+  const f=leadFlt();curF=f.map(l=>l.id);
+  const g=paged("leads",f);curP=g.items.map(l=>l.id);
+  const chosen=chosenIds(),pageAll=curP.length>0&&curP.every(id=>selAll||sel.has(id));
+  const rows=g.items.map(l=>{const cs=contactsOf(l),c0=cs[0]||{},im=inMallVal(l);
+    return`<tr class="r" data-open="${l.id}"><td class="sc" data-label=""><input type="checkbox" data-sel="${l.id}" ${selAll||sel.has(l.id)?"checked":""}></td>
+    <td data-label="Lead"><b>${esc(l.name)}</b>${nz(l.products)?`<div>${l.products.map(p=>`<span class="tag" style="margin:2px 4px 0 0">${esc(p)}</span>`).join("")}</div>`:""}</td>
+    <td data-label="Contact"><span class="xr" style="gap:6px">${c0.name?`${ico("user")}${esc(c0.name)}`:'<span class="mu">—</span>'}${c0.role?`<span class="pill">${esc(c0.role)}</span>`:""}${cs.length>1?`<span class="cnt">+${cs.length-1}</span>`:""}${cw(c0.phone,l.id)}</span></td>
+    <td data-label="Source">${esc(l.source||"")}${l.sourceDetail?`<div class="mu">${esc(l.sourceDetail)}</div>`:""}</td>
+    <td data-label="Competitor">${esc(l.provider||"")}</td><td data-label="Cashier">${esc(l.cashier||"")}</td><td data-label="In a mall">${im}</td>
+    <td data-label="Owner"><span class="av sm" title="${esc(uname(l.ownerId))}">${esc((uname(l.ownerId)||"?")[0].toUpperCase())}</span></td>
+    <td data-label="Added">${l.created?new Date(l.created).toISOString().slice(0,10):""}</td>
+    <td data-label="" style="text-align:end"><button class="p" data-conv1="${l.id}">${ico("r")}Pipeline</button></td></tr>`}).join("");
+  return search(false)+selBarHtml("leads",f,chosen,pageAll,curP.length)+`<label class="xr mu mobonly" style="margin-bottom:8px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}> Select page</label>
+  <div class="tbl"><table class="rt pt"><tr><th style="width:36px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}></th><th>Lead</th><th>Contact</th><th>Source</th><th>Competitor</th><th>Cashier</th><th>In a mall</th><th>Owner</th><th>Added</th><th></th></tr>${rows}</table></div>${f.length?g.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No leads yet. Press <b>New lead</b> to add one.</div>'}`;
+}
 const pipeList=()=>flt().filter(l=>pf===""||String(l.stage)===pf).sort(SORTFN[ps]||byNext);
 const chosenIds=()=>selAll?curF.slice():curF.filter(id=>sel.has(id));
 function pipeline(){
   const f=pipeList();curF=f.map(l=>l.id);
-  const chips=`<div class="chips"><button class="${pf===""?"on":""}" data-pf="">All <b>${leads.length}</b></button>${ORDER.map(i=>`<button class="${pf===String(i)?"on":""}" data-pf="${i}"><i style="background:${SC[i]}"></i>${STAGES[i]} <b>${leads.filter(l=>l.stage===i).length}</b></button>`).join("")}</div>`;
+  const chips=`<div class="chips"><button class="${pf===""?"on":""}" data-pf="">All <b>${pipeLeads().length}</b></button>${ORDER.map(i=>`<button class="${pf===String(i)?"on":""}" data-pf="${i}"><i style="background:${SC[i]}"></i>${STAGES[i]} <b>${pipeLeads().filter(l=>l.stage===i).length}</b></button>`).join("")}</div>`;
   const pgd=paged("pipe",f);curP=pgd.items.map(l=>l.id);
   const chosen=chosenIds(),pageAll=curP.length>0&&curP.every(id=>selAll||sel.has(id));
-  const selbar=chosen.length?`<div class="selbar"><b>${chosen.length} selected</b>${pageAll&&!selAll&&f.length>curP.length?`<button class="lnk" data-selall="1">Select all ${f.length} merchants</button>`:""}${selAll?`<span class="mu">All ${f.length} merchants in this view</span>`:""}<span class="sp"></span><button data-exp="1">${ico("download")}Export</button>${isTop()?`<button class="d" data-del="1">${ico("trash")}${selAll?"Delete all "+f.length:"Delete selected ("+chosen.length+")"}</button>`:""}<button class="g0" data-selclear="1">Clear</button></div>`:"";
+  const selbar=selBarHtml("pipe",f,chosen,pageAll,curP.length);
   const mobsel=`<label class="xr mu mobonly" style="margin-bottom:8px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}> Select page</label>`;
   const rows=pgd.items.map(l=>{
     const cs=contactsOf(l),bn=l.branches||0,kb=l.id+":b",kc=l.id+":c",open=l.stage<LIVE||l.stage===REACT,late=open&&l.next&&l.next<today();
@@ -777,35 +811,121 @@ const branchesHtml=vals=>vals.length?`<label>Branch locations</label><div class=
 const readPick=a=>[...document.querySelectorAll(`#md select[data-pk="${a}"]`)].map(s=>s.value==="__other"?((document.querySelector(`#md input[data-pko="${a}"][data-pi="${s.dataset.pi}"]`)||{}).value||"").trim():s.value);
 const readBranches=()=>readPick("br");
 const readBranchMalls=()=>{const m=readPick("brm");return[...document.querySelectorAll("#md [data-bm]")].map((c,i)=>c.checked?(m[i]||""):"")};
-function openLead(id,tab0){
+/* ---- shared form pieces ---- */
+const ddH=(e,k,lab,arr)=>{const v=e[k]||"",other=v&&!arr.includes(v);
+  return`<div><label>${lab}</label><select data-dd="${k}"><option value="">—</option>${arr.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-ddo="${k}" placeholder="Type ${lab.toLowerCase()}" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}"></div>`};
+const fH=(e,k,lab,t="text")=>`<div><label>${lab}</label><input data-k="${k}" type="${t}" value="${esc(e[k])}"></div>`;
+const inMallVal=e=>e.inMall===true||e.inMall==="Yes"?"Yes":e.inMall==="No"?"No":"";
+const mallSel=e=>`<div><label>In a mall?</label><select data-k="inMall">${["","Yes","No"].map(v=>`<option value="${v}" ${inMallVal(e)===v?"selected":""}>${v||"—"}</option>`).join("")}</select></div>`;
+const prodChips=e=>`<div class="fu"><label>Wants to work with</label><div class="kyc">${[...PRODUCTS,...(e.products||[]).filter(x=>!PRODUCTS.includes(x))].map(p=>`<label><input type="checkbox" data-pm="1" value="${esc(p)}" ${(e.products||[]).includes(p)?"checked":""}>${esc(p)}</label>`).join("")}</div></div>`;
+const callBtns=l=>l.phone?`<a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="tel:${esc(l.phone)}"><button>${ico("phone")}Call</button></a><a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="${wa(l.phone)}" target="_blank" rel="noopener"><button>${ico("chat")}WhatsApp</button></a>`:"";
+const isProspect=x=>/prospect/i.test(x||""),isTrade=x=>/trade/i.test(x||""),isSocial=x=>/social/i.test(x||"");
+const srcExtra=(src,det)=>isProspect(src)?`<label>Location / place</label><input data-sd="1" placeholder="Area, street or mall name" value="${esc(det)}"><div class="mu" style="margin-top:4px">Saved as the first branch.</div>`:isTrade(src)?`<label>Trade show name</label><input data-sd="1" placeholder="Which trade show?" value="${esc(det)}">`:isSocial(src)?`<label>Platform</label>${pick("sd",0,det,SOCIALS,"Select platform…","Type platform")}`:"";
+const srcHtml=e=>`<div><label>Source</label><select data-src="1"><option value="">—</option>${(e.source&&!SOURCES.includes(e.source)?[...SOURCES,e.source]:SOURCES).map(x=>`<option ${e.source===x?"selected":""}>${esc(x)}</option>`).join("")}</select></div><div id="srcx">${srcExtra(e.source,e.sourceDetail)}</div>`;
+const readSource=()=>{const src=(document.querySelector("#md [data-src]")||{}).value||"";let det="";
+  if(isSocial(src))det=readPick("sd")[0]||"";else{const i=document.querySelector("#md [data-sd]");det=i?i.value.trim():""}
+  return{source:src,sourceDetail:(isProspect(src)||isTrade(src)||isSocial(src))?det:""}};
+const readDD=k=>{const x=document.querySelector(`#md [data-dd="${k}"]`);return x?(x.value==="__other"?((document.querySelector(`#md [data-ddo="${k}"]`)||{}).value||"").trim():x.value):undefined};
+
+/* ---- lead form (Leads page) ---- */
+function openLeadForm(id){
   const l=id?leads.find(x=>x.id===id):null;
-  ed=l?{...l}:{stage:0,next:tomorrow(),ownerId:P.id,kyc:[]};const e=ed;
-  const f=(k,lab,t="text")=>`<div><label>${lab}</label><input data-k="${k}" type="${t}" value="${esc(e[k])}"></div>`;
-  const sel=(k,lab,arr,idx)=>`<div><label>${lab}</label><select data-k="${k}">${idx?"":'<option value="">—</option>'}${((!idx&&e[k]&&!arr.includes(e[k]))?[...arr,e[k]]:arr).map((s,i)=>`<option value="${idx?i:s}" ${(idx?e[k]===i:e[k]===s)?"selected":""}>${s}</option>`).join("")}</select></div>`;
-  const dd=(k,lab,arr)=>{const v=e[k]||"",other=v&&!arr.includes(v);
-    return`<div><label>${lab}</label><select data-dd="${k}"><option value="">—</option>${arr.map(x=>`<option ${v===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__other" ${other?"selected":""}>Other…</option></select><input data-ddo="${k}" placeholder="Type ${lab.toLowerCase()}" value="${other?esc(v):""}" style="margin-top:6px;${other?"":"display:none"}"></div>`};
+  ed=l?{...l}:{pipe:false,stage:0,ownerId:P.id,kyc:[],products:[]};const e=ed;
+  $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New lead"}</h2><span class="mu">Lead · not in the pipeline yet</span></div><div class="row">${l?callBtns(l):""}<button class="g0" id="cx">${ico("x")}</button></div></div>
+  <div class="g"><div class="fu">${fH(e,"name","Merchant name *")}</div><div class="fu">${contactsBlock(e)}</div>${srcHtml(e)}${mallSel(e)}${ddH(e,"provider","Competitor",PROVIDERS)}${fH(e,"cashier","Cashier system")}${prodChips(e)}
+  ${!l?`<div class="fu"><label>Notes</label><textarea id="nn0" rows="3" placeholder="Anything useful about this lead (saved in the activity log)…"></textarea></div>`:""}</div>
+  <div class="row sticky"><div>${l&&isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><div class="row" style="gap:8px"><button id="lsv">${ico("save")}Save</button><button class="p" id="lpipe">${ico("r")}Save & add to pipeline</button></div></div>`;
+  $("#ov").classList.add("on");
+}
+async function saveLeadForm(toPipe){
+  const d={...ed};
+  document.querySelectorAll("#md [data-k]").forEach(i=>{if(!i.disabled)d[i.dataset.k]=i.value});
+  document.querySelectorAll("#md [data-dd]").forEach(x=>{const k=x.dataset.dd;d[k]=readDD(k)});
+  Object.assign(d,readSource());
+  d.products=[...document.querySelectorAll("#md [data-pm]:checked")].map(c=>c.value);
+  const cs=readContacts().filter(c=>c.name||c.phone);d.contacts=cs;d.contact=(cs[0]||{}).name||"";d.phone=(cs[0]||{}).phone||"";d.contactRole=(cs[0]||{}).role||"";
+  if(!String(d.name||"").trim())return alert("Please enter the merchant name.");
+  if(isProspect(d.source)&&d.sourceDetail){
+    const n=Math.max(1,d.branches||0);d.branches=n;
+    d.branchCities=Array.from({length:n},(_,i)=>(d.branchCities||[])[i]||"");d.branchMalls=Array.from({length:n},(_,i)=>(d.branchMalls||[])[i]||"");
+    d.branchCities[0]=d.sourceDetail;d.branchMalls[0]=d.inMall==="Yes"?d.sourceDetail:"";
+  }
+  d.mall=d.inMall==="Yes"?(isProspect(d.source)?d.sourceDetail:(d.mall||"")):"";
+  d.dupKey=dk(d.name,d.contact);
+  const ow=users.find(u=>u.id===d.ownerId)||P;d.tlId=ow.role==="teamleader"?ow.id:(ow.teamLeadId||"");
+  const id=d.id;delete d.id;d.updated=Date.now();
+  const old=id?leads.find(x=>x.id===id):null;
+  if(toPipe)d.pipe=true;else if(!id)d.pipe=false;
+  try{
+    let lid=id;
+    if(id){await fs.collection("leads").doc(id).set(d,{merge:true});dupSync({...d,id},old)}
+    else{d.created=Date.now();const r=await fs.collection("leads").add(d);lid=r.id;dupSync({...d,id:r.id},null);const nt=((document.querySelector("#md #nn0")||{}).value||"").trim();if(nt)await logAct({...d,id:r.id},"Note","",nt)}
+    if(toPipe&&(!old||!inPipe(old)))await logAct({...d,id:lid},"Note","","Added to the pipeline");
+    closeM();
+  }catch(e){alert("Permission denied or save failed.")}
+}
+async function convertLeads(ids){
+  ids=ids.filter(id=>{const l=leads.find(x=>x.id===id);return l&&!inPipe(l)});
+  if(!ids.length)return;
+  if(ids.length>1&&!confirm("Add "+ids.length+" leads to the pipeline?"))return;
+  try{
+    let b=fs.batch(),c=0;const flush=async()=>{if(c){await b.commit();b=fs.batch();c=0}};
+    for(const id of ids){const l=leads.find(x=>x.id===id);
+      b.update(fs.collection("leads").doc(id),{pipe:true,stage:l.stage||0,next:l.next||tomorrow(),updated:Date.now()});c++;
+      b.set(fs.collection("activities").doc(),{leadId:id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type:"Note",outcome:"",note:"Added to the pipeline",date:nowLocal(),by:P.name});c++;
+      if(c>=390)await flush()}
+    await flush();sel.clear();selAll=false;alert(ids.length+" lead(s) added to the pipeline.");
+  }catch(e){alert("Permission denied or save failed.")}
+}
+
+/* ---- merchant window (pipeline): Merchant info / Merchant study / Summary / Activity ---- */
+const SYSNOTE=/^(Stage changed|Added to the pipeline)/;
+const actItem=a=>{const sys=SYSNOTE.test(a.note||"");return`<div class="ai ${sys?"sys":""}"><div class="mu">${esc((a.date||"").slice(0,16).replace("T"," "))} · ${esc(a.by)}${sys?"":" · <b>"+esc(a.type)+"</b>"}${a.outcome?" · "+esc(a.outcome):""}</div><div>${sys?ico("kanban")+" ":""}${esc(a.note)}</div></div>`};
+const actListHtml=id=>acts.filter(a=>a.leadId===id).map(actItem).join("")||'<div class="mu">No activity yet</div>';
+const stageTrack=l=>`<div class="stg">${ORDER.map(i=>`<span class="stp ${l.stage===i?"on":""}" style="--c:${SC[i]}">${STAGES[i]}</span>`).join("")}</div>`;
+function refreshActPane(){
+  const box=document.querySelector("#actlist");if(!box||!ed||!ed.id)return;
+  box.innerHTML=actListHtml(ed.id);const t=document.querySelector("#stgtrack"),l=leads.find(x=>x.id===ed.id);if(t&&l)t.innerHTML=stageTrack(l);
+}
+function summaryHtml(l){
+  const b=briefOf(l),cs=contactsOf(l),st=l.study||{},cp=completeness(st,l),ft=fitOf(l),sg=suggest(st,l);
+  const kv=(ic,lab,v)=>v?`<div class="kv">${ico(ic)}<span class="mu">${lab}</span><b>${v}</b></div>`:"";
+  const brs=Array.from({length:l.branches||0},(_,i)=>{const c=(l.branchCities||[])[i],m=(l.branchMalls||[])[i];return c||m?`<span class="chp">${ico("pin")}${esc(c||"")}${m?(c?" · ":"")+esc(m):""}</span>`:`<span class="chp warn">${ico("pin")}Not set</span>`}).join("");
+  const recent=acts.filter(a=>a.leadId===l.id&&!SYSNOTE.test(a.note||"")).slice(0,3),im=inMallVal(l);
+  return`<div class="sumtop">${pill(l.stage)}${ft?`<span class="pill" style="color:${FITC[ft]}">Fit: ${ft}</span>`:""}<span class="pill">Study ${cp.pct}%</span>${l.next?`<span class="pill">${ico("cal")}${esc(l.next)}</span>`:""}<span class="pill">${ico("user")}${esc(uname(l.ownerId))}</span></div>
+  ${b.F.length?`<div class="box"><b class="bh">Alerts & context</b>${b.F.map(f=>`<div class="bf ${f[0]}">${ico(f[0]==="info"?"info":"alert")}<span>${esc(f[1])}</span></div>`).join("")}</div>`:""}
+  ${b.Q.length?`<div class="box"><b class="bh">Ask on this contact</b>${b.Q.map(x=>`<div class="bq">${ico("check")}<span>${esc(x)}</span></div>`).join("")}</div>`:""}
+  <div class="sumg"><div class="box"><b class="bh">People</b>${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")||'<div class="mu">No contacts yet</div>'}</div>
+  <div class="box"><b class="bh">Lead</b>${kv("target","Source",esc(l.source||"")+(l.sourceDetail?" · "+esc(l.sourceDetail):""))}${kv("store","Competitor",esc(l.provider||""))}${kv("card","Cashier system",esc(l.cashier||""))}${kv("pin","In a mall",im)}${kv("check","Wants",esc((l.products||[]).join(", ")))}</div>
+  <div class="box"><b class="bh">Business</b>${kv("store","Industry",esc(l.industry||l.mcc||""))}${kv("pin","City",esc(l.city||""))}${kv("up","Expected volume",l.volume?"EGP "+fmtK(l.volume)+" / month":"")}${kv("store","Branches",l.branches?String(l.branches):"")}${brs?`<div style="margin-top:6px">${brs}</div>`:""}</div>
+  <div class="box"><b class="bh">Suggested solutions</b>${sg.map(x=>`<div class="bq">${ico("check")}<span><b>${esc(x[0])}</b> <span class="mu">${esc(x[1])}</span></span></div>`).join("")||'<div class="mu">Fill the study to get suggestions</div>'}</div></div>
+  <div class="box"><b class="bh">Recent activity</b>${recent.map(actItem).join("")||'<div class="mu">No activity yet</div>'}</div>`;
+}
+function openLead(id,tab0){
+  const l=leads.find(x=>x.id===id);if(!l)return;
+  if(!inPipe(l))return openLeadForm(id);
+  ed={...l};const e=ed;
   const owners=users.filter(u=>["acquisition","teamleader"].includes(u.role)&&u.active!==false&&(isTop()||u.id===P.id||u.teamLeadId===P.id));
-  const la=l?acts.filter(a=>a.leadId===l.id):[];
-  $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New merchant"}</h2>${l?pill(l.stage):""}</div>
-  <div class="row">${l&&l.phone?`<a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="tel:${esc(l.phone)}"><button>${ico("phone")}Call</button></a><a class="cl" data-lid="${l.id}" data-ph="${esc(l.phone)}" href="${wa(l.phone)}" target="_blank" rel="noopener"><button>${ico("chat")}WhatsApp</button></a>`:""}<button class="g0" id="cx">${ico("x")}</button></div></div>
-  <div class="tabs"><button class="on" data-mt="d">Details</button><button data-mt="s">Study</button>${l?'<button data-mt="a">Activity</button>':""}</div>
-  <div data-pane="d">${l?(()=>{const al=alertsOf(l);return`<details class="box brief" ${al.length?"open":""} style="margin-bottom:12px"><summary>${ico("clip")}Brief before contact${al.length?` <span class="tag warn" style="margin:0 8px">${al.length} alert${al.length>1?"s":""}</span>`:""}</summary><div style="margin-top:10px">${briefHtml(l)}</div></details>`})():""}${dupBox(l)}<div class="g">${f("name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${dd("city","City",CITIES)}${dd("industry","Industry",INDUSTRIES)}<div class="fu"><label style="display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px;font-weight:600;cursor:pointer;margin:0"><input type="checkbox" id="mallchk" ${e.mall?"checked":""}>Located in a mall?</label></div><div id="mallbox" style="${e.mall?"":"display:none"}">${dd("mall","Mall",MALLS)}</div><div class="fu"><label>Wants to work with</label><div class="kyc">${[...PRODUCTS,...(e.products||[]).filter(x=>!PRODUCTS.includes(x))].map(p=>`<label><input type="checkbox" data-pm="1" value="${esc(p)}" ${(e.products||[]).includes(p)?"checked":""}>${esc(p)}</label>`).join("")}</div></div><div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>({c:(e.branchCities||[])[i]||"",m:(e.branchMalls||[])[i]||""})))}</div>${sel("provider","Current payment provider",PROVIDERS)}${f("next","Next follow-up","date")}
-  <div><label>Stage</label><select data-k="stage">${ORDER.map(i=>`<option value="${i}" ${e.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></div>${sel("source","Source",SOURCES)}${sel("lostReason","Lost reason",LOSTR)}
+  $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${esc(l.name)}</h2>${pill(l.stage)}</div><div class="row">${callBtns(l)}<button class="g0" id="cx">${ico("x")}</button></div></div>
+  <div class="tabs"><button class="on" data-mt="i">Merchant info</button><button data-mt="s">Merchant study</button><button data-mt="m">Summary</button><button data-mt="a">Activity</button></div>
+  <div data-pane="i"><div class="g">${fH(e,"name","Business name *")}<div class="fu">${contactsBlock(e)}</div>${srcHtml(e)}${mallSel(e)}${ddH(e,"provider","Competitor",PROVIDERS)}${fH(e,"cashier","Cashier system")}${prodChips(e)}${ddH(e,"city","City",CITIES)}${ddH(e,"industry","Industry",INDUSTRIES)}<div><label>Number of branches</label><input id="brn" type="number" min="0" max="200" value="${e.branches||""}" placeholder="e.g. 2"></div><div><label>Expected monthly volume (EGP)</label><input data-k="volume" inputmode="decimal" value="${e.volume||""}" placeholder="e.g. 500k or 1.5m"></div><div class="fu" id="brs">${branchesHtml(Array.from({length:e.branches||0},(_,i)=>({c:(e.branchCities||[])[i]||"",m:(e.branchMalls||[])[i]||""})))}</div>${fH(e,"next","Next follow-up","date")}
+  <div><label>Stage</label><select data-k="stage">${ORDER.map(i=>`<option value="${i}" ${e.stage===i?"selected":""}>${STAGES[i]}</option>`).join("")}</select></div>
   <div><label>Owner</label><select data-k="ownerId" ${P.role==="acquisition"?"disabled":""}>${owners.map(u=>`<option value="${u.id}" ${e.ownerId===u.id?"selected":""}>${esc(u.name)}</option>`).join("")}</select></div>
-  <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div>
-  ${!l?`<div style="margin-top:12px"><label class="lb">Notes</label><textarea id="nn0" rows="3" placeholder="Notes about this merchant (saved in the activity log)…"></textarea></div>`:""}</div>
+  <div class="fu"><label>KYC documents</label><div class="kyc">${KYC.map((k,i)=>`<label><input type="checkbox" data-kyc="${i}" ${e.kyc&&e.kyc[i]?"checked":""}>${k}</label>`).join("")}</div></div></div></div>
   <div data-pane="s" style="display:none">${studyPane(e)}</div>
-  <div data-pane="a" style="display:none">${l?`<div style="margin-top:6px"><div class="lb">Activity</div><div class="log">${la.map(a=>`<div><span class="mu">${esc((a.date||"").slice(0,16).replace("T"," "))} · ${esc(a.by)} · <b>${esc(a.type)}</b>${a.outcome?" · "+esc(a.outcome):""}</span><br>${esc(a.note)}</div>`).join("")||'<div class="mu">No activity yet</div>'}</div>
-  <div class="g"><select id="at">${ATYPES.map(t=>`<option>${t}</option>`).join("")}</select><input id="ao" placeholder="Outcome (interested / no answer…)"><textarea id="an" class="fu" rows="2" placeholder="Notes"></textarea></div><button id="aa" style="margin-top:8px">${ico("plus")}Log activity</button></div>`:""}</div>
-  <div class="row sticky"><div>${l&&isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><button class="p" id="sv">${ico("save")}Save</button></div>`;
+  <div data-pane="m" style="display:none"><div id="sumpane">${summaryHtml(l)}</div></div>
+  <div data-pane="a" style="display:none"><div id="stgtrack">${stageTrack(l)}</div><div class="lb">Activity</div><div class="log" id="actlist">${actListHtml(l.id)}</div>
+  <div class="g"><select id="at">${ATYPES.map(t=>`<option>${t}</option>`).join("")}</select><input id="ao" placeholder="Outcome (interested / no answer…)"><textarea id="an" class="fu" rows="2" placeholder="Notes"></textarea></div><button id="aa" style="margin-top:8px">${ico("plus")}Log activity</button></div>
+  <div class="row sticky"><div>${isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><button class="p" id="sv">${ico("save")}Save</button></div>`;
   $("#ov").classList.add("on");
   if(tab0)showMT(tab0);
 }
 async function saveLead(){
   const d={...ed};
   document.querySelectorAll("#md [data-k]").forEach(i=>{if(!i.disabled)d[i.dataset.k]=i.value});
-  document.querySelectorAll("#md [data-dd]").forEach(x=>{const k=x.dataset.dd;d[k]=x.value==="__other"?((document.querySelector(`#md [data-ddo="${k}"]`)||{}).value||"").trim():x.value});
-  if(!(document.querySelector("#md #mallchk")||{}).checked)d.mall="";d.inMall=!!d.mall;
+  document.querySelectorAll("#md [data-dd]").forEach(x=>{const k=x.dataset.dd;d[k]=readDD(k)});
+  Object.assign(d,readSource());
+  d.mall=d.inMall==="Yes"?(isProspect(d.source)?d.sourceDetail:(d.mall||"")):"";
   d.products=[...document.querySelectorAll("#md [data-pm]:checked")].map(c=>c.value);
   const cs=readContacts().filter(c=>c.name||c.phone);d.contacts=cs;d.contact=(cs[0]||{}).name||"";d.phone=(cs[0]||{}).phone||"";d.contactRole=(cs[0]||{}).role||"";
   d.branches=Math.max(0,Math.min(200,parseInt((document.querySelector("#md #brn")||{}).value)||0));const bc=readBranches(),bm=readBranchMalls();d.branchCities=Array.from({length:d.branches},(_,i)=>bc[i]||"");d.branchMalls=Array.from({length:d.branches},(_,i)=>bm[i]||"");
@@ -815,13 +935,13 @@ async function saveLead(){
   if(!String(d.name||"").trim())return alert("Please enter the business name.");
   const ow=users.find(u=>u.id===d.ownerId)||P;d.tlId=ow.role==="teamleader"?ow.id:(ow.teamLeadId||"");
   const id=d.id;delete d.id;d.updated=Date.now();
-  const old=id?leads.find(x=>x.id===id):null;
+  const old=leads.find(x=>x.id===id);
   if(d.stage===LIVE&&(!old||old.stage!==LIVE))d.liveAt=today();
   if(d.stage===REACT&&(!old||old.stage!==REACT))d.reactAt=today();
   try{
-    if(id){await fs.collection("leads").doc(id).set(d,{merge:true});if(old&&old.stage!==d.stage)logAct({...d,id},"Note","","Stage changed to: "+STAGES[d.stage]);dupSync({...d,id},old)}
-    else{d.created=Date.now();const r=await fs.collection("leads").add(d);dupSync({...d,id:r.id},null);const nt=((document.querySelector("#md #nn0")||{}).value||"").trim();if(nt)await logAct({...d,id:r.id},"Note","",nt)}
-    closeM();
+    await fs.collection("leads").doc(id).set(d,{merge:true});
+    if(old&&old.stage!==d.stage)logAct({...d,id},"Note","","Stage changed to: "+STAGES[d.stage]);
+    dupSync({...d,id},old);closeM();
   }catch(e){alert("Permission denied or save failed.")}
 }
 const closeM=()=>{$("#ov").classList.remove("on");ed=null};
@@ -880,13 +1000,13 @@ document.addEventListener("click",e=>{
   const dc=e.target.closest("[data-cdel2]");if(dc){const cs=readContacts();cs.splice(Number(dc.dataset.cdel2),1);if(!cs.length)cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
   if(e.target.closest("#addc")){const cs=readContacts();cs.push({});$("#cts").innerHTML=cs.map(crow).join("");return}
   if(e.target.closest("[data-sst],a,[data-sel],[data-selpage]"))return;
-  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pg],[data-pf],[data-mt],[data-cg],[data-cmv],[data-crst],[data-selall],[data-selclear],[data-exp],[data-del],button[id]")||e.target;
-  if(t.dataset.tab){tab=t.dataset.tab;return paint(true)}
+  const t=e.target.closest("[data-tab],[data-mv],[data-st],[data-new],[data-th],[data-lo],[data-open],[data-cadd],[data-cdel],[data-imp],[data-pg],[data-pf],[data-mt],[data-conv],[data-conv1],[data-cg],[data-cmv],[data-crst],[data-selall],[data-selclear],[data-exp],[data-del],button[id]")||e.target;
+  if(t.dataset.tab){tab=t.dataset.tab;sel.clear();selAll=false;q="";return paint(true)}
   if(t.dataset.th){setTheme(getTheme()==="dark"?"light":"dark");return auth.currentUser&&P?shell():loginView()}
   if(t.dataset.mv)return move(t.dataset.id,Number(t.dataset.mv));
   if(t.dataset.st)return saveTarget(t.dataset.st);
-  if(t.dataset.new)return openLead();
-  if(t.dataset.imp)return openImport();
+  if(t.dataset.new)return openLeadForm();
+  if(t.dataset.imp)return openImport(tab==="pipeline");
   if(t.dataset.mt)return showMT(t.dataset.mt);
   if(t.dataset.pg){const[k,n]=t.dataset.pg.split(":");PG[k].p=Number(n);return paint(true)}
   if(t.dataset.pf!==undefined){pf=t.dataset.pf;PG.pipe.p=1;sel.clear();selAll=false;return paint(true)}
@@ -894,6 +1014,8 @@ document.addEventListener("click",e=>{
   if(t.dataset.cg){cg=t.dataset.cg;cq="";return paint(true)}
   if(t.dataset.cmv){const[k,i,dir]=t.dataset.cmv.split("|");return cfgMove(k,Number(i),Number(dir))}
   if(t.dataset.crst)return cfgReset(t.dataset.crst);
+  if(t.dataset.conv)return convertLeads(chosenIds());
+  if(t.dataset.conv1)return convertLeads([t.dataset.conv1]);
   if(t.dataset.selall){selAll=true;return paint(true)}
   if(t.dataset.selclear){sel.clear();selAll=false;return paint(true)}
   if(t.dataset.exp)return exportXlsx();
@@ -907,6 +1029,8 @@ document.addEventListener("click",e=>{
   if(t.id==="idoit")return doImport();
   if(t.id==="cx"||t.id==="ov")return closeM();
   if(t.id==="sv")return saveLead();
+  if(t.id==="lsv")return saveLeadForm(false);
+  if(t.id==="lpipe")return saveLeadForm(true);
   if(t.id==="dl"&&confirm("Delete this merchant permanently?")){const dl=leads.find(x=>x.id===ed.id),k=dl&&dk(dl.name,dl.contact);fs.collection("leads").doc(ed.id).delete();if(k)fs.collection("dups").doc(k+"_"+dl.ownerId).delete().catch(()=>{});return closeM()}
   if(t.id==="aa"){const n=$("#an").value.trim(),o=$("#ao").value.trim();if(!n&&!o)return;logAct(ed,$("#at").value,o,n).then(()=>{const id=ed.id;closeM();openLead(id,"a")});return}
   if(t.dataset.open&&!e.target.closest("#md"))openLead(t.dataset.open);
@@ -923,7 +1047,7 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{
   const t=e.target;if(!t.dataset)return;
   if(t.dataset.bm!==undefined){const b=document.querySelector(`[data-bmbox="${t.dataset.bm}"]`);if(b)b.style.display=t.checked?"":"none";return}
-  if(t.id==="mallchk"){document.querySelector("#mallbox").style.display=t.checked?"":"none";return}
+  if(t.dataset.src!==undefined){const bx=document.querySelector("#srcx");if(bx)bx.innerHTML=srcExtra(t.value,"");return}
   if(t.dataset.ps!==undefined){ps=t.value;try{localStorage.setItem("psort",ps)}catch(x){}PG.pipe.p=1;t.blur();paint(true);return}
   if(t.dataset.sel){if(selAll){sel=new Set(curF);selAll=false}t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);paint(true);return}
   if(t.dataset.selpage!==undefined){if(selAll){sel=new Set(curF);selAll=false}curP.forEach(id=>t.checked?sel.add(id):sel.delete(id));paint(true);return}
