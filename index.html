@@ -253,6 +253,8 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const nowIso=()=>new Date().toISOString();
 const ld=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const today=()=>ld(),tomorrow=()=>ld(1),month=()=>ld().slice(0,7),nowLocal=()=>ld()+"T"+new Date().toTimeString().slice(0,8);
+const fmtDate=t=>{if(!t)return"";const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDT=t=>t?fmtDate(t)+" "+new Date(t).toTimeString().slice(0,5):"";
 const fmt=n=>Number(n||0).toLocaleString("en-US");
 const fmtK=n=>{n=Number(n||0);const f=(x,u)=>(Math.round(x*10)/10)+u;return n>=1e9?f(n/1e9,"B"):n>=1e6?f(n/1e6,"M"):n>=1e3?f(n/1e3,"K"):String(n)};
 const parseVol=v=>{
@@ -524,7 +526,7 @@ function exportXlsx(){
   if(!list.length)return alert("There are no merchants to export.");
   const rows=list.map(l=>{const cs=contactsOf(l),c0=cs[0]||{};return{
     "COMPANY NAME":l.name||"","KEY PERSON":c0.name||"","Phone Num":c0.phone||"","MCC":l.industry||l.mcc||"","BRANCHES":l.branches||"","LOCATION":l.city||"","STAGE":STAGES[l.stage]||"","PROBABILITY":"","EXP VOL":l.volume||"",
-    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":Array.from({length:l.branches||0},(_,i)=>[(l.branchCities||[])[i],(l.branchMalls||[])[i]].filter(Boolean).join(" @ ")).filter(Boolean).join("; "),"SOURCE":l.source||"","SOURCE DETAIL":l.sourceDetail||"","MALL":l.mall||"","CASHIER SYSTEM":l.cashier||"","INTERESTED IN":(l.products||[]).join(", "),"CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":l.created?new Date(l.created).toISOString().slice(0,10):""}});
+    "ALL CONTACTS":cs.map(c=>((c.name||"")+(c.role?" ("+c.role+")":"")+" "+(c.phone||"")).trim()).join("; "),"BRANCH LOCATIONS":Array.from({length:l.branches||0},(_,i)=>[(l.branchCities||[])[i],(l.branchMalls||[])[i]].filter(Boolean).join(" @ ")).filter(Boolean).join("; "),"SOURCE":l.source||"","SOURCE DETAIL":l.sourceDetail||"","MALL":l.mall||"","CASHIER SYSTEM":l.cashier||"","INTERESTED IN":(l.products||[]).join(", "),"CURRENT PROVIDER":l.provider||"","OWNER":uname(l.ownerId),"NEXT FOLLOW-UP":l.next||"","FIT":fitOf(l)||"","STUDY %":completeness(l.study||{},l).pct,"CREATED":fmtDate(l.created),"IN PIPELINE SINCE":fmtDate(l.pipeAt)}});
   const fields=STUDY.flatMap(sec=>sec.f);
   const srows=list.map(l=>{const st=l.study||{},o={"COMPANY NAME":l.name||""};fields.forEach(f=>{const v=st[f.k];o[f.l]=Array.isArray(v)?v.join(", "):(v==null?"":v)});return o});
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.json_to_sheet(rows),w2=XLSX.utils.json_to_sheet(srows);
@@ -587,8 +589,8 @@ async function doImport(){
     let b=fs.batch(),c=0,n=0;
     for(const r of ok){
       const ref=fs.collection("leads").doc(),first=r.contacts[0]||{};
-      const d={name:r.name,contacts:r.contacts,contact:first.name||"",phone:first.phone||"",contactRole:"",industry:r.industry,mcc:r.mcc,branches:r.branches,branchCities:Array(r.branches).fill(""),branchMalls:Array(r.branches).fill(""),city:r.city,volume:r.vol,stage:r.stage,ownerId,tlId,next:tomorrow(),kyc:[],created:Date.now(),updated:Date.now(),imported:true};
-      d.dupKey=dk(d.name,d.contact);d.pipe=toPipe;if(toPipe&&r.stage===LIVE)d.liveAt=today();if(toPipe&&r.stage===REACT)d.reactAt=today();
+      const d={name:r.name,contacts:r.contacts,contact:first.name||"",phone:first.phone||"",contactRole:"",industry:r.industry,mcc:r.mcc,branches:r.branches,branchCities:Array(r.branches).fill(""),branchMalls:Array(r.branches).fill(""),city:r.city,volume:r.vol,stage:r.stage,ownerId,tlId,next:tomorrow(),kyc:[],created:Date.now(),createdBy:P.name,updated:Date.now(),imported:true};
+      d.dupKey=dk(d.name,d.contact);d.pipe=toPipe;if(toPipe)d.pipeAt=Date.now();if(toPipe&&r.stage===LIVE)d.liveAt=today();if(toPipe&&r.stage===REACT)d.reactAt=today();
       b.set(ref,d);c++;
       if(d.dupKey){b.set(fs.collection("dups").doc(d.dupKey+"_"+ownerId),dupRec({...d,id:ref.id},ow));c++}
       n++;
@@ -761,7 +763,7 @@ function leadsV(){
     <td data-label="Source">${esc(l.source||"")}${l.sourceDetail?`<div class="mu">${esc(l.sourceDetail)}</div>`:""}</td>
     <td data-label="Competitor">${esc(l.provider||"")}</td><td data-label="Cashier">${esc(l.cashier||"")}</td><td data-label="In a mall">${im}</td>
     <td data-label="Owner"><span class="av sm" title="${esc(uname(l.ownerId))}">${esc((uname(l.ownerId)||"?")[0].toUpperCase())}</span></td>
-    <td data-label="Added">${l.created?new Date(l.created).toISOString().slice(0,10):""}</td>
+    <td data-label="Added" title="${esc(fmtDT(l.created))}">${esc(fmtDate(l.created))||"—"}</td>
     <td data-label="" style="text-align:end"><button class="p" data-conv1="${l.id}">${ico("r")}Pipeline</button></td></tr>`}).join("");
   return search(false)+selBarHtml("leads",f,chosen,pageAll,curP.length)+`<label class="xr mu mobonly" style="margin-bottom:8px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}> Select page</label>
   <div class="tbl"><table class="rt pt"><tr><th style="width:36px"><input type="checkbox" data-selpage="1" ${pageAll?"checked":""}></th><th>Lead</th><th>Contact</th><th>Source</th><th>Competitor</th><th>Cashier</th><th>In a mall</th><th>Owner</th><th>Added</th><th></th></tr>${rows}</table></div>${f.length?g.bar:'<div class="box mu" style="text-align:center;margin-top:12px">No leads yet. Press <b>New lead</b> to add one.</div>'}`;
@@ -831,7 +833,7 @@ const readDD=k=>{const x=document.querySelector(`#md [data-dd="${k}"]`);return x
 function openLeadForm(id){
   const l=id?leads.find(x=>x.id===id):null;
   ed=l?{...l}:{pipe:false,stage:0,ownerId:P.id,kyc:[],products:[]};const e=ed;
-  $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New lead"}</h2><span class="mu">Lead · not in the pipeline yet</span></div><div class="row">${l?callBtns(l):""}<button class="g0" id="cx">${ico("x")}</button></div></div>
+  $("#md").innerHTML=`<div class="row" style="margin-bottom:14px"><div><h2 style="margin:0">${l?esc(l.name):"New lead"}</h2><span class="mu">Lead · not in the pipeline yet${l&&l.created?" · added "+fmtDT(l.created)+(l.createdBy?" by "+esc(l.createdBy):""):""}</span></div><div class="row">${l?callBtns(l):""}<button class="g0" id="cx">${ico("x")}</button></div></div>
   <div class="g"><div class="fu">${fH(e,"name","Merchant name *")}</div><div class="fu">${contactsBlock(e)}</div>${srcHtml(e)}${mallSel(e)}${ddH(e,"provider","Competitor",PROVIDERS)}${fH(e,"cashier","Cashier system")}${prodChips(e)}
   ${!l?`<div class="fu"><label>Notes</label><textarea id="nn0" rows="3" placeholder="Anything useful about this lead (saved in the activity log)…"></textarea></div>`:""}</div>
   <div class="row sticky"><div>${l&&isTop()?`<button class="d" id="dl">${ico("trash")}Delete</button>`:""}</div><div class="row" style="gap:8px"><button id="lsv">${ico("save")}Save</button><button class="p" id="lpipe">${ico("r")}Save & add to pipeline</button></div></div>`;
@@ -855,11 +857,11 @@ async function saveLeadForm(toPipe){
   const ow=users.find(u=>u.id===d.ownerId)||P;d.tlId=ow.role==="teamleader"?ow.id:(ow.teamLeadId||"");
   const id=d.id;delete d.id;d.updated=Date.now();
   const old=id?leads.find(x=>x.id===id):null;
-  if(toPipe)d.pipe=true;else if(!id)d.pipe=false;
+  if(toPipe){d.pipe=true;if(!old||!inPipe(old))d.pipeAt=Date.now()}else if(!id)d.pipe=false;
   try{
     let lid=id;
     if(id){await fs.collection("leads").doc(id).set(d,{merge:true});dupSync({...d,id},old)}
-    else{d.created=Date.now();const r=await fs.collection("leads").add(d);lid=r.id;dupSync({...d,id:r.id},null);const nt=((document.querySelector("#md #nn0")||{}).value||"").trim();if(nt)await logAct({...d,id:r.id},"Note","",nt)}
+    else{d.created=Date.now();d.createdBy=P.name;const r=await fs.collection("leads").add(d);lid=r.id;dupSync({...d,id:r.id},null);const nt=((document.querySelector("#md #nn0")||{}).value||"").trim();if(nt)await logAct({...d,id:r.id},"Note","",nt)}
     if(toPipe&&(!old||!inPipe(old)))await logAct({...d,id:lid},"Note","","Added to the pipeline");
     closeM();
   }catch(e){alert("Permission denied or save failed.")}
@@ -871,7 +873,7 @@ async function convertLeads(ids){
   try{
     let b=fs.batch(),c=0;const flush=async()=>{if(c){await b.commit();b=fs.batch();c=0}};
     for(const id of ids){const l=leads.find(x=>x.id===id);
-      b.update(fs.collection("leads").doc(id),{pipe:true,stage:l.stage||0,next:l.next||tomorrow(),updated:Date.now()});c++;
+      b.update(fs.collection("leads").doc(id),{pipe:true,pipeAt:Date.now(),stage:l.stage||0,next:l.next||tomorrow(),updated:Date.now()});c++;
       b.set(fs.collection("activities").doc(),{leadId:id,leadName:l.name,ownerId:l.ownerId,tlId:l.tlId||"",type:"Note",outcome:"",note:"Added to the pipeline",date:nowLocal(),by:P.name});c++;
       if(c>=390)await flush()}
     await flush();sel.clear();selAll=false;alert(ids.length+" lead(s) added to the pipeline.");
@@ -892,7 +894,7 @@ function summaryHtml(l){
   const kv=(ic,lab,v)=>v?`<div class="kv">${ico(ic)}<span class="mu">${lab}</span><b>${v}</b></div>`:"";
   const brs=Array.from({length:l.branches||0},(_,i)=>{const c=(l.branchCities||[])[i],m=(l.branchMalls||[])[i];return c||m?`<span class="chp">${ico("pin")}${esc(c||"")}${m?(c?" · ":"")+esc(m):""}</span>`:`<span class="chp warn">${ico("pin")}Not set</span>`}).join("");
   const recent=acts.filter(a=>a.leadId===l.id&&!SYSNOTE.test(a.note||"")).slice(0,3),im=inMallVal(l);
-  return`<div class="sumtop">${pill(l.stage)}${ft?`<span class="pill" style="color:${FITC[ft]}">Fit: ${ft}</span>`:""}<span class="pill">Study ${cp.pct}%</span>${l.next?`<span class="pill">${ico("cal")}${esc(l.next)}</span>`:""}<span class="pill">${ico("user")}${esc(uname(l.ownerId))}</span></div>
+  return`<div class="sumtop">${pill(l.stage)}${ft?`<span class="pill" style="color:${FITC[ft]}">Fit: ${ft}</span>`:""}<span class="pill">Study ${cp.pct}%</span>${l.next?`<span class="pill">${ico("cal")}${esc(l.next)}</span>`:""}<span class="pill">${ico("user")}${esc(uname(l.ownerId))}</span>${l.created?`<span class="pill" title="${esc(fmtDT(l.created))}">Lead added ${esc(fmtDate(l.created))}</span>`:""}${l.pipeAt?`<span class="pill">In pipeline since ${esc(fmtDate(l.pipeAt))}</span>`:""}</div>
   ${b.F.length?`<div class="box"><b class="bh">Alerts & context</b>${b.F.map(f=>`<div class="bf ${f[0]}">${ico(f[0]==="info"?"info":"alert")}<span>${esc(f[1])}</span></div>`).join("")}</div>`:""}
   ${b.Q.length?`<div class="box"><b class="bh">Ask on this contact</b>${b.Q.map(x=>`<div class="bq">${ico("check")}<span>${esc(x)}</span></div>`).join("")}</div>`:""}
   <div class="sumg"><div class="box"><b class="bh">People</b>${cs.map(c=>`<div class="xr"><b>${esc(c.name||"—")}</b>${c.role?`<span class="pill">${esc(c.role)}</span>`:""}<span class="mu">${esc(c.phone)}</span>${cw(c.phone,l.id)}</div>`).join("")||'<div class="mu">No contacts yet</div>'}</div>
