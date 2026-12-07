@@ -72,7 +72,7 @@ label.lb,.g2 label,.g3 label{font-size:12px;color:var(--mu);display:block;margin
 #toasts{position:fixed;inset-inline-end:16px;bottom:16px;display:grid;gap:8px;z-index:99}
 .toast{background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;box-shadow:var(--sh);max-width:360px}
 .toast.bad{background:var(--bad);color:#fff}.toast.ok{background:var(--ok);color:#fff}
-.menu{position:absolute;background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);padding:6px;z-index:20;min-width:200px;max-height:340px;overflow:auto}
+.menu{position:absolute;background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--sh);padding:6px;z-index:20;min-width:270px;max-height:340px;overflow:auto}
 .menu button{width:100%;justify-content:flex-start;border:0;background:transparent}
 .rel{position:relative}
 .orgn{margin-inline-start:22px;border-inline-start:2px solid var(--bd);padding-inline-start:12px}
@@ -80,7 +80,7 @@ label.lb,.g2 label,.g3 label{font-size:12px;color:var(--mu);display:block;margin
 .cfg{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
 .cnav{display:flex;flex-direction:column;gap:4px;position:sticky;top:80px}
 .cn{justify-content:flex-start;border:0;background:transparent;color:var(--mu);width:100%;font-weight:600}.cn.on{background:var(--prs);color:var(--pr)}
-.li{display:flex;gap:6px;align-items:center;margin-bottom:6px}.li input{flex:1;min-width:0}
+.li{display:flex;gap:6px;align-items:center;margin-bottom:6px}.li input{flex:1;min-width:0}.li input[type=checkbox]{flex:none;width:16px;min-width:16px;height:16px}
 @media(max-width:860px){
  .shell{display:block}.side{position:fixed;inset:0 auto 0 0;width:250px;z-index:40;transform:translateX(-100%);transition:transform .15s}
  .shell.open .side{transform:none}.mini .brand b,.mini .grp,.mini .nv span{display:revert}
@@ -527,7 +527,7 @@ C.Table=class{
     ${o.exportName?`<button data-t="ex">${C.ico("download")}Export</button>`:""}${act||this.q?`<button class="g" data-t="fc">Clear</button>`:""}</div>`;
     const p=this.root.querySelector(".tf");
     p.innerHTML=this.fopen?`<div class="box"><div class="g3">${fl.map(d=>{const v=this.f[d.k];
-      if(d.type==="select")return`<div><label class="lb">${esc(d.label)}</label><select data-ft="${d.k}"><option value="">All</option>${d.opts().map(x=>`<option value="${esc(x.v)}" ${String(v)===String(x.v)?"selected":""}>${esc(x.l)}</option>`).join("")}</select></div>`;
+      if(d.type==="select")return`<div><label class="lb">${esc(d.label)}</label><select data-ft="${d.k}"><option value="">${esc(d.allLabel||"All")}</option>${d.opts().map(x=>`<option value="${esc(x.v)}" ${String(v)===String(x.v)?"selected":""}>${esc(x.l)}</option>`).join("")}</select></div>`;
       if(d.type==="date")return`<div><label class="lb">${esc(d.label)}</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="date" data-ft="${d.k}" data-fp="from" value="${esc((v||{}).from||"")}"><input type="date" data-ft="${d.k}" data-fp="to" value="${esc((v||{}).to||"")}"></div></div>`;
       return`<div><label class="lb">${esc(d.label)}</label><input data-ft="${d.k}" value="${esc(v||"")}"></div>`}).join("")}</div></div>`:"";
   }
@@ -663,7 +663,7 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
         {k:"last",label:"Last activity",type:"date",test:(r,v)=>C.dateIn(r.lastActivityAt,v)},
         {k:"brand",label:"Brand name",type:"text",test:(r,v)=>String(r.name||"").toLowerCase().includes(String(v).toLowerCase())},
         {k:"cashier",label:"Cashier system",type:"text",test:(r,v)=>String(r.cashier||"").toLowerCase().includes(String(v).toLowerCase())},
-        {k:"archived",label:"Archive status",type:"select",opts:()=>[{v:"active",l:"Active records"},{v:"archived",l:"Archived"},{v:"all",l:"All"}],test:()=>true}],
+        {k:"archived",label:"Archive status",type:"select",allLabel:"Active records",opts:()=>[{v:"archived",l:"Archived only"},{v:"all",l:"Active + archived"}],test:()=>true}],
       bulk:[
         {label:"Change stage",icon:"kanban",fn:(ids,done)=>C.bulkStage(ids,done)},
         {label:"Edit fields",icon:"edit",fn:(ids,done)=>C.bulkEdit(ids,done)},
