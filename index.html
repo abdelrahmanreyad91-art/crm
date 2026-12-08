@@ -141,6 +141,7 @@ th,td{padding:11px 14px}tr.r:hover td{background:color-mix(in srgb,var(--pr) 6%,
  #toasts{inset-inline:12px;bottom:12px}.toast{max-width:none}
  th,td{padding:10px 11px}.menu{max-width:92vw}#bm{width:92vw!important}
 }
+a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:var(--pr);text-decoration:none}a.g:hover{background:var(--prs)}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
@@ -277,7 +278,7 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
  {id:"notifications",label:"Notifications",icon:"bell"},
- {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"import",label:"Import leads",icon:"upload"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
+ {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"calendar",label:"Follow-up Calendar",icon:"calendar"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
  {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"store"}]},
  {id:"reports",label:"Reports",icon:"chart"},
  {id:"backup",label:"Backup & Restore",icon:"archive"},
@@ -685,7 +686,8 @@ C.validateLead=d=>{
 
 /* ---------- page ---------- */
 C.pages.leads={can:()=>C.can("leads","view"),render(el){
-  el.innerHTML=`<div class="ph"><div><h1>Leads</h1><div class="mu">Leads you own and leads inside your management scope</div></div><div>${C.can("leads","create")?`<button class="p" id="nl">${C.ico("plus")}New lead</button>`:""}</div></div><div id="lk"></div><div id="lt"><div class="box mu">Loading leads…</div></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Leads</h1><div class="mu">Leads you own and leads inside your management scope</div></div><div class="row" style="gap:8px">${C.can("leads","create")?`<button id="imp">${C.ico("upload")}Import</button><button class="p" id="nl">${C.ico("plus")}New lead</button>`:""}</div></div><div id="lk"></div><div id="lt"><div class="box mu">Loading leads…</div></div>`;
+  const ib=$("#imp",el);if(ib)ib.onclick=()=>C.importLeads();
   let T=null;const live=()=>(C.cache.leads||[]);
   const rows=()=>{const a=(T&&T.f.archived)||"active";return live().filter(r=>a==="all"?true:a==="archived"?isArch(r):!isArch(r))};
   const own=C.usersInScope(C.P,C.users).map(u=>({v:u.id,l:u.name||u.email}));
@@ -866,12 +868,13 @@ const TABS=[
  {id:"roles",label:"Roles & permissions",ok:()=>C.can("users","view")||C.can("config","view")},
  {id:"org",label:"Organization",ok:()=>C.can("users","view")},
  {id:"lead",label:"Lead acquisition settings",ok:()=>C.can("config","view")},
+ {id:"score",label:"Lead score",ok:()=>C.can("config","view")},
  {id:"audit",label:"Audit log",ok:()=>C.can("audit","view")}
 ];
 C.pages.config={can:()=>TABS.some(t=>t.ok()),render(el){
   const tabs=TABS.filter(t=>t.ok());let cur=C._cfgTab&&tabs.some(t=>t.id===C._cfgTab)?C._cfgTab:tabs[0].id;
   el.innerHTML=`<div class="ph"><div><h1>Configuration</h1><div class="mu">Users, permissions, organization and system lists</div></div></div><div class="tabs">${tabs.map(t=>`<button data-tb="${t.id}" class="${t.id===cur?"on":""}">${t.label}</button>`).join("")}</div><div id="cb"></div>`;
-  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,audit:auditTab})[id](b)};
+  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,score:b2=>C.scoreWeightsTab(b2),audit:auditTab})[id](b)};
   C.on(el,"click","[data-tb]",(e,t)=>show(t.dataset.tb));C._cfgShow=show;show(cur);
 }};
 
@@ -1118,7 +1121,7 @@ C.leadDetail=id=>{
     try{await C.db.collection(C.COL.leads).doc(id).update({...patch,updatedAt:C.TS()});await C.audit({action,recType:"leads",recId:id,section,before:before||{},after:patch,rec:r});C.toast("Saved","ok");draw()}
     catch(e){C.toast("Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e)),"bad")}};
   const body=(r,ro)=>{
-    if(tab==="overview"){const cs=(r.contacts||[]).map(c=>esc([c.name,c.role,c.phone].filter(Boolean).join(" · "))).join("<br>");
+    if(tab==="overview"){const cs=(r.contacts||[]).map(c=>esc([c.name,c.role,c.phone].filter(Boolean).join(" · "))+" "+C.phoneLinks(c.phone)).join("<br>");
       return`<div class="g2">${val("Brand",esc(r.name))}${val("Stage",C.stagePill(r.stage))}${val("Business category",esc(C.lbl("businessCategories",r.category)))}${val("Business size",esc(C.lbl("businessSizes",r.size)))}
       ${val("Branches",esc(r.branches))}${val("Priority",C.prioTag(r.priority))}${val("Source",esc([C.lbl("sources",r.source),r.sourceDetail].filter(Boolean).join(" · ")))}${val("In a mall?",esc(r.inMall))}
       ${val("Cashier system",esc(r.cashier))}${val("Paymob integration",esc(r.paymobStatus))}${val("Group / brands",esc(r.groupBrands))}${val("Owner",esc(r.ownerName||C.uname(r.ownerId)))}
@@ -1132,7 +1135,7 @@ C.leadDetail=id=>{
       <div class="row" style="margin-top:12px"><div><b id="qs">${C.qualScore(q)}</b> / 100 · <span id="qt">${C.qualState(C.qualScore(q))}</span></div>${ro?"":`<button class="p" id="sv">${C.ico("save")}Save qualification</button>`}</div>`}
     if(tab==="score"){const ls=C.leadScore(r),qs=C.qualScore(r.qual),bar=n=>`<div style="height:8px;background:var(--sf2);border-radius:9px;overflow:hidden;margin:6px 0"><div style="height:100%;width:${n}%;background:var(--pr)"></div></div>`;
       return`<div class="g2"><div class="box"><div class="mu">Lead score (automatic)</div><h2>${ls} / 100 · ${C.leadTier(ls)}</h2>${bar(ls)}</div><div class="box"><div class="mu">Qualification score</div><h2>${qs} / 100 · ${C.qualState(qs)}</h2>${bar(qs)}${r.qual?"":'<div class="mu">Not filled yet. Open the Qualification tab.</div>'}</div></div>
-      <div class="tbl"><table><tr><th>Criterion</th><th style="width:90px">Points</th></tr>${C.leadScoreParts(r).map(p=>`<tr><td>${esc(p[0])}</td><td>${p[1]} / ${p[2]}</td></tr>`).join("")}</table></div><div class="mu" style="margin-top:8px">Hot is 70 or more, Warm is 40 or more. The lead score updates itself as you complete the lead data.</div>`}
+      <div class="tbl"><table><tr><th>Criterion</th><th style="width:90px">Points</th></tr>${C.leadScoreParts(r).map(p=>`<tr><td>${esc(p[0])}</td><td>${p[1]} / ${p[2]}</td></tr>`).join("")}</table></div><div class="mu" style="margin-top:8px">Hot is ${C.SW.hot} or more, Warm is ${C.SW.warm} or more. The lead score updates itself as you complete the lead data.</div>`}
     if(tab==="activity"){const a=[...(r.activities||[])].sort((x,y)=>y.at-x.at);
       return`${ro?"":`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="p" id="aa">${C.ico("plus")}Log activity</button></div>`}${a.map(x=>`<div class="box" style="padding:10px"><div class="mu">${esc(x.date)} · ${esc(x.type)}${x.outcome?" · "+esc(x.outcome):""} · ${esc(x.byName||"")}</div><div style="white-space:pre-wrap">${esc(x.notes)}</div></div>`).join("")||'<div class="mu">No activities yet.</div>'}`}
     if(tab==="tasks"){const td=C.today(),a=[...(r.tasks||[])].sort((x,y)=>(x.done-y.done)||String(x.due).localeCompare(y.due));
@@ -1382,7 +1385,7 @@ C.pages.contacts={can:()=>C.can("contacts","view"),render(el){
   const kp=()=>{const a=C.flatContacts(live());$("#ck",el).innerHTML=C.kpiHtml([{id:"",label:"Contacts",value:a.length},{id:"dm",label:"Decision makers / owners",value:a.filter(r=>/decision|owner/i.test(r.role)).length},{id:"nophone",label:"Without phone",value:a.filter(r=>!r.phone).length},{id:"shared",label:"Phone on 2+ brands",value:a.filter(r=>r.shared).length}])};
   const mk=()=>{T=new C.Table({key:"contacts",exportName:"contacts",searchHint:"Search name, phone, brand…",rowId:r=>r.id,rows:()=>C.flatContacts(live()),sort:{k:"brand",dir:"asc"},empty:"No contacts yet.",
     search:r=>[r.name,r.phone,r.brand,r.role,r.ownerName].join(" "),
-    cols:[{k:"name",label:"Name",w:180,get:r=>r.name,html:r=>`<b>${esc(r.name||"—")}</b>`},{k:"phone",label:"Phone",w:150,get:r=>r.phone},{k:"role",label:"Role",w:150,get:r=>r.role},{k:"brand",label:"Brand",w:190,get:r=>r.brand||""},
+    cols:[{k:"name",label:"Name",w:180,get:r=>r.name,html:r=>`<b>${esc(r.name||"—")}</b>`},{k:"phone",label:"Phone",w:190,get:r=>r.phone,html:r=>esc(r.phone)+(r.phone?" "+C.phoneLinks(r.phone):""),csv:r=>r.phone},{k:"role",label:"Role",w:150,get:r=>r.role},{k:"brand",label:"Brand",w:190,get:r=>r.brand||""},
       {k:"stage",label:"Pipeline stage",w:140,get:r=>(C.stage(r.stage)||{}).label||"",html:r=>C.stagePill(r.stage)},{k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||C.uname(r.ownerId)},
       {k:"shared",label:"Shared phone",w:120,get:r=>r.shared||null,html:r=>r.shared?`<span class="tag wr">${r.shared} brands</span>`:"",csv:r=>r.shared||""}],
     filters:[{k:"role",label:"Role",type:"text",test:(r,v)=>String(r.role).toLowerCase().includes(String(v).toLowerCase())},{k:"owner",label:"Lead owner",type:"select",opts:own,test:(r,v)=>r.ownerId===v},
@@ -1687,7 +1690,7 @@ const loadXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=d
 const readFile=async f=>{if(/\.csv$|\.txt$/i.test(f.name))return C.parseCsv(await f.text());
   await loadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""}).filter(r=>r.some(v=>String(v).trim()!==""))};
 
-C.pages.import={can:()=>C.can("leads","create"),render(el){
+C._importPage={render(el){
   const sel=(id,list)=>`<div><label class="lb">${id==="dc"?"Default category":id==="ds"?"Default size":"Default source"} (for blank cells)</label><select id="${id}"><option value="">None</option>${C.opts(list).map(o=>`<option value="${esc(o.id)}">${esc(o.label)}</option>`).join("")}</select></div>`;
   el.innerHTML=`<div class="ph"><div><h1>Import leads</h1><div class="mu">Upload an Excel or CSV file. Leads are added to your own list, at the first pipeline stage.</div></div><button id="tp">${C.ico("download")}Download template</button></div>
   <div class="box"><input type="file" id="if" accept=".xlsx,.xls,.csv"><div class="g3" style="margin-top:12px">${sel("dc","businessCategories")}${sel("ds","businessSizes")}${sel("dr","sources")}</div>
@@ -1703,7 +1706,7 @@ C.pages.import={can:()=>C.can("leads","create"),render(el){
     $("#go",el).onclick=run};
   const run=async()=>{const good=plan.filter(p=>p.status==="ok"||p.status==="ok-dup"),st=C.firstStage(),b0=$("#go",el);if(!st)return C.toast("No pipeline stage is configured.","bad");b0.disabled=true;
     try{const col=C.db.collection(C.COL.leads);for(let i=0;i<good.length;i+=400){const b=C.db.batch();good.slice(i,i+400).forEach(p=>b.set(col.doc(),C.stamp({...p.lead,stage:st.id,status:st.status,lastActivityAt:null})));await b.commit()}
-      await C.audit({action:"lead.import",recType:"leads",recId:"import",section:"import",after:{imported:good.length,rows:plan.length}});C.toast("Imported "+good.length+" leads","ok");$("#ip",el).innerHTML=`<div class="box">Imported ${good.length} leads. Open <b>Leads</b> to see them.</div>`}
+      await C.audit({action:"lead.import",recType:"leads",recId:"import",section:"import",after:{imported:good.length,rows:plan.length}});C.toast("Imported "+good.length+" leads","ok");$("#ip",el).innerHTML=`<div class="box">Imported ${good.length} leads. Close this window to see them in the list.</div>`}
     catch(e){b0.disabled=false;C.toast("Import stopped: "+(e.code==="permission-denied"?"permission denied (check your profile hierarchy).":(e.message||e)),"bad")}};
   $("#if",el).onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#ip",el).innerHTML='<div class="box mu">Reading file…</div>';
     try{const all=await readFile(f);if(all.length<2)throw new Error("The file has no data rows.");if(all.length>2001)throw new Error("Maximum 2000 rows per file.");hdr=all[0];rows=all.slice(1);if(C.importMap(hdr).name==null)throw new Error('No "Brand name" column found in the first row.');draw()}
@@ -1711,10 +1714,98 @@ C.pages.import={can:()=>C.can("leads","create"),render(el){
   ["dc","ds","dr","sk"].forEach(i=>$("#"+i,el).onchange=()=>{if(rows)draw()});
   C.ensureLeads(()=>{});
 }};
+C.importLeads=()=>{
+  if(!C.can("leads","create"))return C.toast("You do not have permission to create leads.","bad");
+  C.modal(`<div class="row" style="margin-bottom:6px"><span></span><button class="g" id="cx" title="Close">${C.ico("x")}</button></div><div id="imp"></div>`,"lg");
+  $("#cx").onclick=C.closeModal;C._importPage.render($("#imp"));
+};
 })();
 
 /* PWA: register the service worker when sw.js is uploaded next to index.html */
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+/* ===== extras.js ===== */
+/* Call/WhatsApp links, Follow-up Calendar, richer Dashboard, configurable Lead Score weights */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+/* ---------- icons ---------- */
+const oi=C.ico,XI={calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'};
+C.ico=n=>XI[n]?`<svg class="i" viewBox="0 0 24 24">${XI[n]}</svg>`:oi(n);
+/* ---------- call / WhatsApp ---------- */
+C.waNumber=p=>{let d=String(p||"").replace(/[^\d+]/g,"");if(!d)return"";const plus=d.startsWith("+");d=d.replace(/\D/g,"");
+  if(!plus){if(d.startsWith("00"))d=d.slice(2);else if(/^0\d{9,10}$/.test(d))d="20"+d.slice(1)}return d.length>=8?d:""};
+C.phoneLinks=p=>{const n=C.waNumber(p);return n?`<a class="g" href="tel:+${n}" onclick="event.stopPropagation()" title="Call">${C.ico("phone")}</a><a class="g" href="https://wa.me/${n}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="WhatsApp">${C.ico("chat")}</a>`:""};
+/* ---------- lead score weights ---------- */
+C.SWDEF={weights:{category:10,size:20,branches:15,phone:10,dm:10,products:15,cashier:5,competitor:5,priority:10},hot:70,warm:40};
+C.SW=JSON.parse(JSON.stringify(C.SWDEF));
+const SWL={category:"Business category set",size:"Business size (enterprise = most)",branches:"Number of branches",phone:"Reachable contact (phone)",dm:"Decision maker / owner known",products:"Products they want",cashier:"Cashier system known",competitor:"Competitor known",priority:"Priority (urgent = most)"};
+C.swNorm=d=>{d=d||{};const o=JSON.parse(JSON.stringify(C.SWDEF));Object.keys(o.weights).forEach(k=>{const v=d.weights&&d.weights[k];if(v!==""&&v!=null&&Number.isFinite(+v)&&+v>=0&&+v<=100)o.weights[k]=+v});
+  const h=+d.hot,w=+d.warm;if(h>0&&w>0&&h>w&&h<=100){o.hot=h;o.warm=w}return o};
+C.leadScoreParts=l=>{l=l||{};const W=C.SW.weights,sz=String(C.lbl("businessSizes",l.size)||"").toLowerCase(),b=+l.branches||0,cs=l.contacts||[],pr=String(C.lbl("priorities",l.priority)||"").toLowerCase();
+  const f={category:l.category?1:0,size:/enterprise/.test(sz)?1:/large/.test(sz)?.75:/medium/.test(sz)?.5:l.size?.25:0,branches:b>=20?1:b>=5?.67:b>=1?.33:0,phone:cs.some(c=>c.phone)?1:0,dm:cs.some(c=>/decision|owner/i.test(c.role||""))?1:0,
+    products:Math.min(1,(l.products||[]).length/3),cashier:l.cashier?1:0,competitor:(l.competitors||[]).length?1:0,priority:/urgent/.test(pr)?1:/high/.test(pr)?.5:0};
+  return Object.keys(SWL).map(k=>[SWL[k],Math.round(f[k]*W[k]),W[k]])};
+C.leadScore=l=>Math.min(100,C.leadScoreParts(l).reduce((a,p)=>a+p[1],0));
+C.leadTier=n=>n>=C.SW.hot?"Hot":n>=C.SW.warm?"Warm":"Cold";
+C.scoreWeightsTab=box=>{
+  const can=C.can("config","edit");let S=JSON.parse(JSON.stringify(C.SW));
+  const tot=()=>Object.values(S.weights).reduce((a,b)=>a+(+b||0),0);
+  box.innerHTML=`<div class="box" style="max-width:760px"><div class="row"><div><h3>Lead score weights</h3><div class="mu">How many of the 100 points each criterion is worth. The total must be exactly 100.</div></div>${can?`<button class="p" id="ws">${C.ico("save")}Save</button>`:""}</div>
+  <div class="g2" style="margin-top:12px">${Object.keys(SWL).map(k=>`<div><label class="lb">${SWL[k]}</label><input type="number" min="0" max="100" data-w="${k}" value="${S.weights[k]}" ${can?"":"disabled"}></div>`).join("")}
+  <div><label class="lb">Hot from (score)</label><input type="number" min="1" max="100" data-t="hot" value="${S.hot}" ${can?"":"disabled"}></div><div><label class="lb">Warm from (score)</label><input type="number" min="1" max="100" data-t="warm" value="${S.warm}" ${can?"":"disabled"}></div></div>
+  <div class="row" style="margin-top:12px"><b id="wt"></b>${can?'<button id="wr">Reset to defaults</button>':""}</div></div>`;
+  const upd=()=>{const t=tot(),e=$("#wt",box);e.textContent="Total: "+t+" / 100";e.style.color=t===100?"var(--ok)":"var(--bad)"};
+  const read=()=>{box.querySelectorAll("[data-w]").forEach(i=>S.weights[i.dataset.w]=i.value===""?"":+i.value);box.querySelectorAll("[data-t]").forEach(i=>S[i.dataset.t]=+i.value);upd()};
+  upd();box.addEventListener("input",read);
+  const wr=$("#wr",box);if(wr)wr.onclick=()=>{S=JSON.parse(JSON.stringify(C.SWDEF));C.scoreWeightsTab(box)};
+  const ws=$("#ws",box);if(ws)ws.onclick=async()=>{read();
+    if(tot()!==100)return C.toast("The weights must add up to exactly 100.","bad");if(!(S.hot>S.warm&&S.warm>0&&S.hot<=100))return C.toast("Hot must be higher than Warm, and both between 1 and 100.","bad");
+    try{await C.db.collection(C.COL.cfg).doc("scoring").set({weights:S.weights,hot:S.hot,warm:S.warm,updatedAt:C.TS(),updatedBy:C.P.id});
+      await C.audit({action:"config.scoring",recType:"config",recId:"scoring",section:"scoring",after:S});C.SW=C.swNorm(S);C.toast("Saved","ok")}
+    catch(e){C.toast("Could not save: "+(e.code==="permission-denied"?"permission denied":e.message||e),"bad")}};
+};
+const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);
+  if(!C.cache._swOn&&C.P){C.cache._swOn=true;C._unsubs.push(C.db.collection(C.COL.cfg).doc("scoring").onSnapshot(d=>{C.SW=C.swNorm(d.exists?d.data():null)},()=>{}))}};
+
+/* ---------- Follow-up Calendar ---------- */
+C.weekStart=(iso,dow)=>C.addDays(iso,-((new Date(iso+"T12:00:00").getDay()-dow+7)%7));
+C.gcalUrl=t=>{const a=String(t.due).replace(/-/g,""),b=C.addDays(t.due,1).replace(/-/g,"");return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(t.title+" – "+t.brand)+"&dates="+a+"/"+b+"&details="+encodeURIComponent((t.type||"")+" · "+t.brand)};
+C.pages.calendar={can:()=>C.can("tasks","view"),render(el){
+  let ws=C.weekStart(C.today(),6);const dn=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
+  el.innerHTML=`<div class="ph"><div><h1>Follow-up Calendar</h1><div class="mu">Tasks by due date. Weeks start on Saturday.</div></div><div class="row" style="gap:8px"><button id="cp" title="Previous week">${C.ico("l")}</button><button id="ct">This week</button><button id="cn" title="Next week">${C.ico("r")}</button></div></div><div id="co"></div><div id="cw"></div>`;
+  const item=t=>{const can=C.canEdit("leads",(C.cache.leads||[]).find(l=>l.id===t.leadId)||{});
+    return`<div class="box" data-lead="${esc(t.leadId)}" style="padding:8px 10px;margin-bottom:6px;cursor:pointer"><div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-td="${esc(t.leadId)}|${esc(t.tid)}" ${t.done?"checked":""} ${can?"":"disabled"} style="width:auto;min-height:0;margin-top:3px"><span style="flex:1;min-width:0;${t.done?"text-decoration:line-through;opacity:.6":""}"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)} · ${esc(t.type||"")}</div></span><a class="g" href="${C.gcalUrl(t)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Add to Google Calendar">${C.ico("calendar")}</a></div></div>`};
+  const draw=()=>{const today=C.today(),T=C.flatTasks(C.cache.leads,today),od=T.filter(t=>t.state==="overdue");
+    $("#co",el).innerHTML=od.length?`<div class="box" style="border-color:var(--bad)"><h3 style="margin-bottom:8px;color:var(--bad)">Overdue (${od.length})</h3>${od.sort((a,b)=>a.due.localeCompare(b.due)).map(item).join("")}</div>`:"";
+    $("#cw",el).innerHTML=`<div class="mu" style="margin:6px 0">${esc(dn(ws))} – ${esc(dn(C.addDays(ws,6)))}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${Array.from({length:7},(_,i)=>{const d=C.addDays(ws,i),ts=T.filter(t=>t.due===d);
+      return`<div class="kc" style="flex:none;${d===today?"outline:2px solid var(--pr)":""}"><div class="row" style="margin-bottom:6px"><b>${esc(dn(d))}</b><span class="mu">${ts.length}</span></div>${ts.map(item).join("")||'<div class="mu">—</div>'}</div>`}).join("")}</div>`};
+  $("#cp",el).onclick=()=>{ws=C.addDays(ws,-7);draw()};$("#cn",el).onclick=()=>{ws=C.addDays(ws,7);draw()};$("#ct",el).onclick=()=>{ws=C.weekStart(C.today(),6);draw()};
+  C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("input,a"))return;C.leadDetail(t.dataset.lead)});
+  el.addEventListener("change",async e=>{const x=e.target.closest("[data-td]");if(!x)return;const[l,id]=x.dataset.td.split("|");try{await C.taskToggle(l,id,x.checked)}catch(er){x.checked=!x.checked;C.toast(er.message||String(er),"bad")}});
+  C.ensureLeads(draw);if(C.cache.leads)draw();else draw();
+}};
+
+/* ---------- richer Dashboard ---------- */
+const od=C.pages.dashboard.render;
+C.pages.dashboard.render=function(el){
+  od.call(this,el);C._mW=new Set();const ex=document.createElement("div");ex.id="dx";el.appendChild(ex);
+  const kp=a=>`<div class="kpis">${a.map(k=>`<button class="kpi" data-go="${k[2]}"><span class="mu">${esc(k[0])}</span><b>${esc(k[1])}</b></button>`).join("")}</div>`;
+  const draw=()=>{if(!document.body.contains(ex))return;
+    const L=(C.cache.leads||[]).filter(r=>r.ownerId===C.P.id&&!r.archived),M=(C.cache.merchants||[]).filter(m=>m.ownerId===C.P.id&&!m.archived),today=C.today(),w=C.addDays(today,7),T=C.flatTasks(L,today).filter(t=>!t.done);
+    const st=C.opts("stages",1),ix=id=>st.findIndex(s=>s.id===id),live=L.filter(r=>((C.stage(r.stage)||{}).terminal)!=="lost"),mst=s=>M.filter(m=>C.merchantState(m)===s).length;
+    const won=L.filter(r=>((C.stage(r.stage)||{}).terminal)==="won").length,lost=L.length-live.length,wr=won+lost?Math.round(won/(won+lost)*100)+"%":"—";
+    const fun=st.filter(s=>s.terminal!=="lost"&&s.active!==false).map(s=>({s,n:live.filter(r=>ix(r.stage)>=ix(s.id)).length})),fm=Math.max(1,live.length);
+    const up=[...T].sort((a,b)=>a.due.localeCompare(b.due)).slice(0,6),att=C.buildNotifications({leads:C.cache.leads||[],merchants:C.cache.merchants||[],uid:C.P.id}).slice(0,5);
+    ex.innerHTML=`<h3 style="margin:18px 0 8px">Follow-ups</h3>${kp([["Overdue",T.filter(t=>t.state==="overdue").length,"tasks"],["Due today",T.filter(t=>t.state==="today").length,"tasks"],["Next 7 days",T.filter(t=>t.due>=today&&t.due<=w).length,"calendar"],["Win rate (won ÷ closed)",wr,"reports"]])}
+    <h3 style="margin:18px 0 8px">My merchants</h3>${kp([["Total",M.length,"merchants"],["With ACQ",mst("under_acq"),"merchants"],["Handed over",mst("handed_over"),"merchants"],["Churned",mst("churned"),"merchants"]])}
+    <div class="g2" style="margin-top:14px"><div class="box"><h3 style="margin-bottom:10px">Funnel (leads that reached each stage)</h3>${fun.map(f=>`<div class="li"><span style="width:130px">${esc(f.s.label)}</span><div style="flex:1;height:8px;background:var(--sf2);border-radius:9px;overflow:hidden"><div style="height:100%;width:${f.n/fm*100}%;background:${C.stageColor(f.s.id)}"></div></div><b style="width:60px;text-align:end">${f.n} · ${Math.round(f.n/fm*100)}%</b></div>`).join("")||'<div class="mu">No stages.</div>'}<div class="mu" style="margin-top:6px">Lost leads are left out (${lost}).</div></div>
+    <div class="box"><h3 style="margin-bottom:10px">Next tasks</h3>${up.map(t=>`<div class="li" data-lead="${esc(t.leadId)}" style="cursor:pointer"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)} · ${esc(t.due)}</div></span><span class="tag ${t.state==="overdue"?"bad":t.state==="today"?"wr":""}">${t.state}</span></div>`).join("")||'<div class="mu">No open tasks.</div>'}
+    <h3 style="margin:14px 0 8px">Needs attention</h3>${att.map(n=>`<div class="li" data-lead="${esc(n.leadId||"")}" data-m="${esc(n.merchantId||"")}" style="cursor:pointer"><span style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="mu">${esc(n.sub)}</div></span></div>`).join("")||'<div class="mu">All caught up.</div>'}</div></div>`};
+  C.on(ex,"click","[data-go]",(e,t)=>{location.hash="#/"+t.dataset.go});
+  C.on(ex,"click","[data-lead]",(e,t)=>{if(t.dataset.m)C.merchantDetail(t.dataset.m);else if(t.dataset.lead)C.leadDetail(t.dataset.lead)});
+  C.ensureLeads(draw);C.ensureMerchants(draw);draw();
+};
+})();
+
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
 document.documentElement.dataset.theme=localStorage.getItem("crm_theme")||"light";
 CRM.init();
