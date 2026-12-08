@@ -87,6 +87,7 @@ label.lb,.g2 label,.g3 label{font-size:12px;color:var(--mu);display:block;margin
  .page{padding:14px}.g2,.g3{grid-template-columns:1fr}.cfg{grid-template-columns:1fr}.cnav{position:static;flex-direction:row;overflow-x:auto}
 }
 
+.kb{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:12px}.kc{flex:0 0 272px;background:var(--sf2);border-radius:14px;padding:10px;min-height:140px}.kc.dro{outline:2px dashed var(--pr)}.kk{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;box-shadow:var(--sh)}.kk.mine{cursor:grab}.kk:hover{border-color:var(--pr)}
 </style>
 </head>
 <body>
@@ -981,6 +982,128 @@ C.pages.dashboard={can:()=>true,render(el){
   C.on(el,"click","[data-kpi]",(e,t)=>{C.pendingFilter=t.dataset.kpi?{status:t.dataset.kpi,owner:C.P.id}:{owner:C.P.id};location.hash="#/leads"});
   C.ensureLeads(draw);if(C.cache.leads)draw();
 }};
+})();
+
+/* ===== pipeline.js ===== */
+/* Pipeline Board (kanban) + Lead Details (overview, research, qualification, scoring, notes, history) */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+const DM=/decision|owner/i;
+/* ---------- scoring (pure) ---------- */
+C.leadScoreParts=l=>{
+  l=l||{};const sz=String(C.lbl("businessSizes",l.size)||"").toLowerCase(),b=+l.branches||0,cs=l.contacts||[],pr=String(C.lbl("priorities",l.priority)||"").toLowerCase();
+  return[
+    ["Business category set",l.category?10:0,10],
+    ["Business size",/enterprise/.test(sz)?20:/large/.test(sz)?15:/medium/.test(sz)?10:l.size?5:0,20],
+    ["Number of branches",b>=20?15:b>=5?10:b>=1?5:0,15],
+    ["Reachable contact (phone)",cs.some(c=>c.phone)?10:0,10],
+    ["Decision maker / owner known",cs.some(c=>DM.test(c.role||""))?10:0,10],
+    ["Products they want (5 each)",Math.min(15,(l.products||[]).length*5),15],
+    ["Cashier system known",l.cashier?5:0,5],
+    ["Competitor known",(l.competitors||[]).length?5:0,5],
+    ["Priority",/urgent/.test(pr)?10:/high/.test(pr)?5:0,10]];
+};
+C.leadScore=l=>Math.min(100,C.leadScoreParts(l).reduce((a,p)=>a+p[1],0));
+C.leadTier=n=>n>=70?"Hot":n>=40?"Warm":"Cold";
+C.QUAL={authority:["Authority: who are we talking to?",[["Decision maker",25],["Influencer",12],["Unknown",0]]],
+  budget:["Budget / volume",[["Confirmed",25],["Estimated",12],["Unknown",0]]],
+  need:["Need for our products",[["Strong",25],["Some",12],["None",0]]],
+  timeline:["Timeline to start",[["Within 1 month",25],["1-3 months",18],["Over 3 months",8],["Unknown",0]]]};
+C.qualScore=q=>{q=q||{};let s=0;Object.keys(C.QUAL).forEach(k=>{const o=C.QUAL[k][1].find(x=>x[0]===q[k]);if(o)s+=o[1]});return s};
+C.qualState=n=>n>=70?"Qualified":n>=40?"Needs work":"Not qualified";
+const tierTag=n=>{const t=C.leadTier(n);return`<span class="tag ${t==="Hot"?"ok":t==="Warm"?"wr":""}">${t} · ${n}</span>`};
+const daysIn=r=>{const m=C.ms(r.stageChangedAt)||C.ms(r.createdAt);return m?Math.max(0,Math.floor((Date.now()-m)/864e5)):0};
+
+/* ---------- Pipeline Board ---------- */
+C.pages.pipeline={can:()=>C.can("leads","view"),render(el){
+  const own=C.usersInScope(C.P,C.users).map(u=>`<option value="${esc(u.id)}">${esc(u.name||u.email)}</option>`).join("");
+  el.innerHTML=`<div class="ph"><div><h1>Pipeline Board</h1><div class="mu">Drag a card to another stage. Click a card for research, qualification and scoring.</div></div></div>
+  <div class="tools"><input id="pq" placeholder="Search brand, owner, contact…"><select id="po"><option value="">All owners</option>${own}</select></div><div id="pb" class="kb"><div class="box mu">Loading…</div></div>`;
+  const draw=()=>{
+    const q=$("#pq",el).value.trim().toLowerCase(),o=$("#po",el).value;
+    const rows=(C.cache.leads||[]).filter(r=>!r.archived&&(!o||r.ownerId===o)&&(!q||[r.name,r.ownerName,(r.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q)));
+    const all=C.opts("stages",1),first=C.firstStage(),sts=all.filter(s=>s.active!==false||rows.some(r=>r.stage===s.id));
+    const sid=r=>sts.some(s=>s.id===r.stage)?r.stage:(first||{}).id;
+    $("#pb",el).innerHTML=sts.map(s=>{const rs=rows.filter(r=>sid(r)===s.id);
+      return`<div class="kc" data-st="${esc(s.id)}"><div class="row" style="margin-bottom:8px"><b><span class="pill" style="background:transparent;padding:0"><i style="background:${C.stageColor(s.id)}"></i>${esc(s.label)}</span></b><span class="mu">${rs.length}</span></div>`+
+      rs.sort((a,b)=>C.ms(b.updatedAt)-C.ms(a.updatedAt)).map(r=>{const can=C.canEdit("leads",r);
+        return`<div class="kk ${can?"mine":""}" draggable="${can}" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><div class="mu">${esc(C.lbl("businessCategories",r.category))}${r.size?" · "+esc(C.lbl("businessSizes",r.size)):""}${r.branches?" · "+esc(r.branches)+" br.":""}</div><div class="row" style="margin-top:6px;justify-content:flex-start">${tierTag(C.leadScore(r))}${C.prioTag(r.priority)}</div><div class="mu" style="margin-top:6px">${esc(r.ownerName||C.uname(r.ownerId))} · ${daysIn(r)}d in stage</div></div>`}).join("")+(rs.length?"":'<div class="mu" style="text-align:center;padding:14px 0">Empty</div>')+`</div>`}).join("")||'<div class="box mu">No stages configured.</div>';
+  };
+  const pb=$("#pb",el);let drag=null;
+  pb.addEventListener("click",e=>{const k=e.target.closest(".kk");if(k)C.leadDetail(k.dataset.id)});
+  pb.addEventListener("dragstart",e=>{const k=e.target.closest(".kk");if(!k)return;drag=k.dataset.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",drag)}catch(x){}});
+  pb.addEventListener("dragover",e=>{const c=e.target.closest(".kc");if(c&&drag){e.preventDefault();pb.querySelectorAll(".kc.dro").forEach(x=>x!==c&&x.classList.remove("dro"));c.classList.add("dro")}});
+  pb.addEventListener("dragend",()=>{drag=null;pb.querySelectorAll(".dro").forEach(x=>x.classList.remove("dro"))});
+  pb.addEventListener("drop",async e=>{
+    const c=e.target.closest(".kc");if(!c||!drag)return;e.preventDefault();
+    const lead=(C.cache.leads||[]).find(x=>x.id===drag),st=C.stage(c.dataset.st);drag=null;pb.querySelectorAll(".dro").forEach(x=>x.classList.remove("dro"));
+    if(!lead||!st||lead.stage===st.id)return;
+    try{
+      if(st.terminal==="lost"){C.stageDialog(lead);$("#ns").value=st.id;$("#ns").onchange();return}
+      if(st.terminal==="won"&&!(await C.confirm("Mark as Won?","“"+lead.name+"” becomes a merchant (same lead ID). This cannot be undone from the board.","Mark as Won")))return;
+      await C.changeStage(lead,st.id);C.toast("Moved to "+st.label,"ok");
+    }catch(er){C.toast(er.message||String(er),"bad")}
+  });
+  $("#pq",el).oninput=draw;$("#po",el).onchange=draw;
+  C.ensureLeads(draw);if(C.cache.leads)draw();
+}};
+
+/* ---------- Lead Details ---------- */
+C.leadDetail=id=>{
+  let tab="overview",hist=null;
+  const get=()=>(C.cache.leads||[]).find(x=>x.id===id);
+  const TABS=[["overview","Overview"],["research","Research"],["qual","Qualification"],["score","Scoring"],["notes","Notes"],["history","Stage history"]];
+  const val=(l,v)=>`<div><label class="lb">${l}</label><div>${v==null||v===""?'<span class="mu">—</span>':v}</div></div>`;
+  const save=async(patch,action,section,before)=>{const r=get();
+    try{await C.db.collection(C.COL.leads).doc(id).update({...patch,updatedAt:C.TS()});await C.audit({action,recType:"leads",recId:id,section,before:before||{},after:patch,rec:r});C.toast("Saved","ok");draw()}
+    catch(e){C.toast("Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e)),"bad")}};
+  const body=(r,ro)=>{
+    if(tab==="overview"){const cs=(r.contacts||[]).map(c=>esc([c.name,c.role,c.phone].filter(Boolean).join(" · "))).join("<br>");
+      return`<div class="g2">${val("Brand",esc(r.name))}${val("Stage",C.stagePill(r.stage))}${val("Business category",esc(C.lbl("businessCategories",r.category)))}${val("Business size",esc(C.lbl("businessSizes",r.size)))}
+      ${val("Branches",esc(r.branches))}${val("Priority",C.prioTag(r.priority))}${val("Source",esc([C.lbl("sources",r.source),r.sourceDetail].filter(Boolean).join(" · ")))}${val("In a mall?",esc(r.inMall))}
+      ${val("Cashier system",esc(r.cashier))}${val("Paymob integration",esc(r.paymobStatus))}${val("Group / brands",esc(r.groupBrands))}${val("Owner",esc(r.ownerName||C.uname(r.ownerId)))}
+      <div class="fu">${val("Contacts",cs)}</div>${val("Competitors",esc((r.competitors||[]).join(", ")))}${val("Wants to work with",esc((r.products||[]).map(p=>C.lbl("payProducts",p)).join(", ")))}</div>
+      <div class="row" style="justify-content:flex-start;margin-top:14px">${C.canEdit("leads",r)?`<button id="oe">${C.ico("edit")}Edit lead data</button><button id="os">${C.ico("kanban")}Change stage</button>`:""}</div>`}
+    if(tab==="research"){const q=r.research||{},f=(k,l,t)=>`<div class="${t?"fu":""}"><label class="lb">${l}</label>${t?`<textarea data-r="${k}" rows="2">${esc(q[k])}</textarea>`:`<input data-r="${k}" value="${esc(q[k])}">`}</div>`;
+      return`<div class="g2">${f("website","Website / online store")}${f("social","Social pages")}${f("monthlyRevenue","Estimated monthly revenue")}${f("currentProvider","Current payment provider")}${f("description","What the business does",1)}${f("painPoints","Pain points",1)}${f("notes","Research notes",1)}</div>${ro?"":`<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="p" id="sv">${C.ico("save")}Save research</button></div>`}`}
+    if(tab==="qual"){const q=r.qual||{};
+      return`<div class="g2">${Object.keys(C.QUAL).map(k=>`<div><label class="lb">${C.QUAL[k][0]}</label><select data-q="${k}"><option value="">Select…</option>${C.QUAL[k][1].map(o=>`<option ${q[k]===o[0]?"selected":""}>${o[0]}</option>`).join("")}</select></div>`).join("")}
+      <div class="fu"><label class="lb">Qualification notes</label><textarea data-q="notes" rows="2">${esc(q.notes)}</textarea></div></div>
+      <div class="row" style="margin-top:12px"><div><b id="qs">${C.qualScore(q)}</b> / 100 · <span id="qt">${C.qualState(C.qualScore(q))}</span></div>${ro?"":`<button class="p" id="sv">${C.ico("save")}Save qualification</button>`}</div>`}
+    if(tab==="score"){const ls=C.leadScore(r),qs=C.qualScore(r.qual),bar=n=>`<div style="height:8px;background:var(--sf2);border-radius:9px;overflow:hidden;margin:6px 0"><div style="height:100%;width:${n}%;background:var(--pr)"></div></div>`;
+      return`<div class="g2"><div class="box"><div class="mu">Lead score (automatic)</div><h2>${ls} / 100 · ${C.leadTier(ls)}</h2>${bar(ls)}</div><div class="box"><div class="mu">Qualification score</div><h2>${qs} / 100 · ${C.qualState(qs)}</h2>${bar(qs)}${r.qual?"":'<div class="mu">Not filled yet. Open the Qualification tab.</div>'}</div></div>
+      <div class="tbl"><table><tr><th>Criterion</th><th style="width:90px">Points</th></tr>${C.leadScoreParts(r).map(p=>`<tr><td>${esc(p[0])}</td><td>${p[1]} / ${p[2]}</td></tr>`).join("")}</table></div><div class="mu" style="margin-top:8px">Hot is 70 or more, Warm is 40 or more. The lead score updates itself as you complete the lead data.</div>`}
+    if(tab==="notes"){const ns=[...(r.notes?[{text:r.notes,byName:"Lead entry",at:C.ms(r.createdAt)}]:[]),...(r.pnotes||[])].sort((a,b)=>b.at-a.at);
+      return`${ro?"":`<textarea id="nt" rows="3" placeholder="Write a note…"></textarea><div class="row" style="justify-content:flex-end;margin:8px 0 12px"><button class="p" id="an">${C.ico("plus")}Add note</button></div>`}${ns.map(n=>`<div class="box" style="padding:10px"><div class="mu">${esc(n.byName||"")} · ${esc(C.fmtDT(n.at))}</div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")||'<div class="mu">No notes yet.</div>'}`}
+    if(tab==="history"){if(!hist)return'<div class="mu">Loading…</div>';
+      return`<div class="tbl"><table><tr><th>When</th><th>From</th><th>To</th><th>By</th></tr>${hist.map(h=>`<tr><td>${esc(C.fmtDT(h.at))}</td><td>${esc(h.fromLabel||"—")}</td><td>${esc(h.toLabel)}</td><td>${esc(h.byName)}</td></tr>`).join("")||'<tr><td colspan="4" class="mu">No stage changes yet</td></tr>'}</table></div>`}
+    return"";
+  };
+  const draw=()=>{
+    const r=get();if(!r)return C.closeModal();const ro=!C.canEdit("leads",r),ls=C.leadScore(r);
+    C.modal(`<div class="row" style="margin-bottom:10px"><div><h2>${esc(r.name)}</h2><div class="mu">${C.stagePill(r.stage)} ${tierTag(ls)}</div></div><button class="g" id="cx">${C.ico("x")}</button></div>
+    ${ro?`<div class="mu" style="margin-bottom:8px">Read-only: ${r.archived?"this lead is archived.":"you can edit only the leads you own."}</div>`:""}
+    <div class="tabs">${TABS.map(t=>`<button data-tb="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("")}</div><div id="tbody">${body(r,ro)}</div>`,"lg");
+    $("#cx").onclick=C.closeModal;
+    $("#md").querySelectorAll("[data-tb]").forEach(b=>b.onclick=()=>{tab=b.dataset.tb;if(tab==="history"&&!hist)loadHist();draw()});
+    const oe=$("#oe"),os=$("#os");if(oe)oe.onclick=()=>C.leadForm(id);if(os)os.onclick=()=>C.stageDialog(r);
+    const sv=$("#sv");
+    if(sv&&tab==="research")sv.onclick=()=>{const o={};$("#tbody").querySelectorAll("[data-r]").forEach(x=>o[x.dataset.r]=x.value.trim());save({research:o},"lead.research","research",{research:r.research||null})};
+    if(tab==="qual"){const read=()=>{const o={};$("#tbody").querySelectorAll("[data-q]").forEach(x=>o[x.dataset.q]=x.value.trim());return o};
+      $("#tbody").addEventListener("change",()=>{const s=C.qualScore(read());$("#qs").textContent=s;$("#qt").textContent=C.qualState(s)});
+      if(sv)sv.onclick=()=>{const o=read();o.score=C.qualScore(o);save({qual:o,qualScore:o.score},"lead.qualification","qualification",{qual:r.qual||null})}}
+    const an=$("#an");
+    if(an)an.onclick=()=>{const t=$("#nt").value.trim();if(!t)return C.toast("Write the note first","bad");
+      const n={id:C.id(),text:t.slice(0,2000),by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
+      save({pnotes:firebase.firestore.FieldValue.arrayUnion(n),lastActivityAt:C.TS()},"lead.note","notes",{})};
+  };
+  const loadHist=async()=>{
+    try{const s=await C.scopeQuery(C.db.collection(C.COL.history).where("leadId","==",id)).get();hist=s.docs.map(d=>d.data({serverTimestamps:"estimate"})).sort((a,b)=>C.ms(b.at)-C.ms(a.at))}
+    catch(e){hist=[];C.toast("Could not load the history: "+(e.code||e.message),"bad")}
+    if(tab==="history")draw();
+  };
+  draw();
+};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
