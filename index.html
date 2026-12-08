@@ -224,6 +224,7 @@ C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
  {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"leads"},{id:"tasks",label:"Tasks & Follow-ups",icon:"check"},{id:"contacts",label:"Contacts",icon:"user"},{id:"competitors",label:"Competitor Analysis",icon:"cols"}]},
  {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"archive"}]},
+ {id:"reports",label:"Reports",icon:"dash"},
  {id:"config",label:"Configuration",icon:"settings"}
 ];
 const pageOk=id=>{const p=C.pages[id];return !!p&&(!p.can||p.can())};
@@ -1355,6 +1356,95 @@ C.pages.competitors={can:()=>C.can("competitors","view"),render(el){
       {k:"top",label:"Top loss reason",w:200,get:r=>{const e=Object.entries(r.reasons).sort((a,b)=>b[1]-a[1])[0];return e?C.lbl("lostReasons",e[0]):""}}],
     filters:[],onOpen:detail});T.mount($("#pt",el))};
   C.ensureLeads(()=>{calc();kp();if(!T)mk();else T.body()});if(C.cache.leads){calc();kp();mk()}
+}};
+})();
+
+/* ===== reports.js ===== */
+/* Reports + Report Builder: one engine, standard reports are saved-style presets. Runs on the data already loaded for the user's scope. */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+const term=l=>(C.stage(l.stage)||{}).terminal||"";
+const month=ms=>ms?C.fmtDate(ms).slice(0,7):"";
+const lab=(k,id)=>C.lbl(k,id)||"";
+const sum=(rs,f)=>rs.reduce((a,r)=>a+(+f(r)||0),0);
+const pct=(a,b)=>b?Math.round(a/b*100):null;
+const dimOwner={label:"Owner",get:r=>r.ownerName||C.uname(r.ownerId)};
+const dimMonth=(l,f)=>({label:l,get:r=>month(f(r)),asc:1});
+C.RB={ds:{
+  leads:{label:"Leads",rows:()=>(C.cache.leads||[]).filter(l=>!l.archived),date:r=>C.ms(r.createdAt),
+    dims:{stage:{label:"Pipeline stage",get:r=>(C.stage(r.stage)||{}).label||"",order:()=>C.opts("stages",1).map(s=>s.label)},status:{label:"Status",get:r=>lab("statuses",r.status)},source:{label:"Lead source",get:r=>lab("sources",r.source)},
+      category:{label:"Business category",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},priority:{label:"Priority",get:r=>lab("priorities",r.priority)},
+      owner:dimOwner,month:dimMonth("Month added",r=>C.ms(r.createdAt)),paymob:{label:"Paymob integration",get:r=>r.paymobStatus||"Unknown"},lostReason:{label:"Lost reason",get:r=>lab("lostReasons",r.lostReason)},
+      tier:{label:"Lead score tier",get:r=>C.leadScore?C.leadTier(C.leadScore(r)):"",order:()=>["Hot","Warm","Cold"]}},
+    measures:{count:{label:"Number of leads",fn:rs=>rs.length},won:{label:"Won",fn:rs=>rs.filter(r=>term(r)==="won").length},lost:{label:"Lost",fn:rs=>rs.filter(r=>term(r)==="lost").length},
+      winrate:{label:"Win rate (won ÷ closed)",pct:1,fn:rs=>pct(rs.filter(r=>term(r)==="won").length,rs.filter(r=>term(r)==="won"||term(r)==="lost").length)},
+      avgscore:{label:"Average lead score",fn:rs=>C.leadScore&&rs.length?Math.round(sum(rs,C.leadScore)/rs.length):0},branches:{label:"Total branches",fn:rs=>sum(rs,r=>r.branches)}}},
+  merchants:{label:"Merchants",rows:()=>(C.cache.merchants||[]).filter(m=>!m.archived),date:r=>C.ms(r.wonAt),
+    dims:{state:{label:"Status",get:r=>C.MSTATE?C.MSTATE[C.merchantState(r)]:""},owner:dimOwner,category:{label:"Business category",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},
+      month:dimMonth("Month won",r=>C.ms(r.wonAt)),paymob:{label:"Paymob integration",get:r=>r.paymobStatus||"Unknown"},churn:{label:"Churn reason",get:r=>r.churnReason||""}},
+    measures:{count:{label:"Number of merchants",fn:rs=>rs.length},branches:{label:"Total branches",fn:rs=>sum(rs,r=>r.branches)}}},
+  activities:{label:"Activities",rows:()=>C.flatActs?C.flatActs(C.cache.leads):[],date:r=>Date.parse((r.date||"")+"T12:00:00")||r.at||0,
+    dims:{type:{label:"Type",get:r=>r.type},outcome:{label:"Outcome",get:r=>r.outcome},owner:dimOwner,by:{label:"Logged by",get:r=>r.byName||""},month:dimMonth("Month",r=>Date.parse((r.date||"")+"T12:00:00")||r.at)},
+    measures:{count:{label:"Number of activities",fn:rs=>rs.length}}},
+  tasks:{label:"Tasks",rows:()=>C.flatTasks?C.flatTasks(C.cache.leads,C.today()):[],date:r=>Date.parse((r.due||"")+"T12:00:00")||0,
+    dims:{state:{label:"Status",get:r=>r.state},type:{label:"Type",get:r=>r.type},owner:dimOwner,month:dimMonth("Month due",r=>Date.parse((r.due||"")+"T12:00:00"))},
+    measures:{count:{label:"Number of tasks",fn:rs=>rs.length},done:{label:"Completed",fn:rs=>rs.filter(r=>r.done).length}}}
+}};
+C.RB.presets=[["Pipeline funnel",{ds:"leads",dim:"stage",measure:"count"}],["Leads by source",{ds:"leads",dim:"source",measure:"count"}],["Win rate by source",{ds:"leads",dim:"source",measure:"winrate"}],
+  ["Won by owner",{ds:"leads",dim:"owner",measure:"won"}],["Lost reasons",{ds:"leads",dim:"lostReason",measure:"count",skipEmpty:1}],["Leads per month",{ds:"leads",dim:"month",measure:"count"}],
+  ["Activities by type",{ds:"activities",dim:"type",measure:"count"}],["Tasks by status",{ds:"tasks",dim:"state",measure:"count"}],["Merchants by status",{ds:"merchants",dim:"state",measure:"count"}]];
+/* pure engine: cfg={ds,dim,measure,from,to,owner,skipEmpty} */
+C.runReport=(cfg,rowsIn)=>{
+  const ds=C.RB.ds[cfg.ds],dim=ds&&ds.dims[cfg.dim],me=ds&&ds.measures[cfg.measure];if(!dim||!me)return{rows:[],total:null,n:0,pct:false};
+  const rows=(rowsIn||ds.rows()).filter(r=>{
+    if(cfg.owner&&r.ownerId!==cfg.owner)return false;
+    if(cfg.from||cfg.to){const m=ds.date(r);if(!m)return false;const d=C.fmtDate(m);if(cfg.from&&d<cfg.from)return false;if(cfg.to&&d>cfg.to)return false}
+    return true});
+  const g={};rows.forEach(r=>{const k=String(dim.get(r)||"");if(!k&&cfg.skipEmpty)return;(g[k]=g[k]||[]).push(r)});
+  let out=Object.keys(g).map(k=>({key:k||"(not set)",raw:k,value:me.fn(g[k]),count:g[k].length}));
+  const ord=dim.order?dim.order():null;
+  if(ord)out.sort((a,b)=>{const x=ord.indexOf(a.raw),y=ord.indexOf(b.raw);return(x<0?999:x)-(y<0?999:y)});
+  else if(dim.asc)out.sort((a,b)=>a.raw.localeCompare(b.raw));
+  else out.sort((a,b)=>(b.value==null?-1:b.value)-(a.value==null?-1:a.value)||a.key.localeCompare(b.key));
+  const inc=Object.values(g).flat();
+  return{rows:out,total:me.fn(inc),n:inc.length,pct:!!me.pct};
+};
+
+/* ---------- page ---------- */
+C.pages.reports={can:()=>C.can("reports","view"),render(el){
+  C._mW=new Set();
+  const own=C.usersInScope(C.P,C.users);let cfg={ds:"leads",dim:"stage",measure:"count",from:"",to:"",owner:""},saved=[];
+  el.innerHTML=`<div class="ph"><div><h1>Reports</h1><div class="mu">Pick a standard report or build your own. Numbers cover the data in your scope.</div></div></div>
+  <div class="box"><div class="chk" id="rp">${C.RB.presets.map((p,i)=>`<label style="cursor:pointer"><input type="radio" name="rpp" value="${i}" style="display:none">${esc(p[0])}</label>`).join("")}</div></div>
+  <div class="box"><div class="g3"><div><label class="lb">Data</label><select id="rds">${Object.keys(C.RB.ds).map(k=>`<option value="${k}">${C.RB.ds[k].label}</option>`).join("")}</select></div><div><label class="lb">Group by</label><select id="rdm"></select></div><div><label class="lb">Measure</label><select id="rme"></select></div>
+  <div><label class="lb">From</label><input type="date" id="rf"></div><div><label class="lb">To</label><input type="date" id="rt"></div><div><label class="lb">Owner</label><select id="ro"><option value="">All owners</option>${own.map(u=>`<option value="${esc(u.id)}">${esc(u.name||u.email)}</option>`).join("")}</select></div></div>
+  <div class="row" style="margin-top:12px"><div class="row" style="gap:8px"><select id="rsv" style="width:auto;min-width:180px"><option value="">My saved reports…</option></select><button id="rdel" class="g d" title="Delete saved report">${C.ico("trash")}</button></div><div class="row" style="gap:8px"><button id="rsa">${C.ico("save")}Save this report</button><button id="rex">${C.ico("download")}Export CSV</button></div></div></div>
+  <div id="rr"></div>`;
+  const fill=()=>{const ds=C.RB.ds[cfg.ds];
+    $("#rdm",el).innerHTML=Object.keys(ds.dims).map(k=>`<option value="${k}">${ds.dims[k].label}</option>`).join("");
+    $("#rme",el).innerHTML=Object.keys(ds.measures).map(k=>`<option value="${k}">${ds.measures[k].label}</option>`).join("");
+    if(!ds.dims[cfg.dim])cfg.dim=Object.keys(ds.dims)[0];if(!ds.measures[cfg.measure])cfg.measure="count";
+    $("#rds",el).value=cfg.ds;$("#rdm",el).value=cfg.dim;$("#rme",el).value=cfg.measure;$("#rf",el).value=cfg.from||"";$("#rt",el).value=cfg.to||"";$("#ro",el).value=cfg.owner||""};
+  const f=(v,r)=>v==null?"—":v+(r.pct?"%":"");
+  const draw=()=>{const ds=C.RB.ds[cfg.ds],res=C.runReport(cfg),mx=Math.max(1,...res.rows.map(r=>r.value||0));el._res=res;
+    $("#rr",el).innerHTML=res.rows.length?`<div class="tbl"><table><tr><th>${esc(ds.dims[cfg.dim].label)}</th><th style="width:140px">${esc(ds.measures[cfg.measure].label)}</th><th style="width:90px">Rows</th><th style="width:34%"></th></tr>
+    ${res.rows.map(r=>`<tr><td>${esc(r.key)}</td><td><b>${esc(f(r.value,res))}</b></td><td class="mu">${r.count}</td><td><div style="height:8px;background:var(--sf2);border-radius:9px;overflow:hidden"><div style="height:100%;width:${(r.value||0)/mx*100}%;background:var(--pr)"></div></div></td></tr>`).join("")}
+    <tr><td><b>Total</b></td><td><b>${esc(f(res.total,res))}</b></td><td class="mu">${res.n}</td><td></td></tr></table></div>`:`<div class="box mu" style="text-align:center">${C.cache.leads?"No data for these settings.":"Loading…"}</div>`};
+  const sync=()=>{cfg={ds:$("#rds",el).value,dim:$("#rdm",el).value,measure:$("#rme",el).value,from:$("#rf",el).value,to:$("#rt",el).value,owner:$("#ro",el).value,skipEmpty:cfg.skipEmpty}};
+  $("#rds",el).onchange=()=>{cfg.ds=$("#rds",el).value;cfg.dim="";cfg.measure="count";cfg.skipEmpty=0;fill();draw()};
+  ["rdm","rme","rf","rt","ro"].forEach(i=>$("#"+i,el).onchange=()=>{if(i==="rdm")cfg.skipEmpty=0;sync();draw()});
+  $("#rp",el).addEventListener("change",e=>{const p=C.RB.presets[+e.target.value][1];cfg={from:cfg.from,to:cfg.to,owner:cfg.owner,...p};fill();draw()});
+  $("#rex",el).onclick=()=>{const ds=C.RB.ds[cfg.ds],r=el._res;if(!r||!r.rows.length)return C.toast("Nothing to export","bad");
+    C.download("report-"+cfg.ds+"-"+C.today()+".csv",C.csv([[ds.dims[cfg.dim].label,ds.measures[cfg.measure].label,"Rows"],...r.rows.map(x=>[x.key,x.value==null?"":x.value+(r.pct?"%":""),x.count]),["Total",r.total==null?"":r.total+(r.pct?"%":""),r.n]]))};
+  const sv=()=>{$("#rsv",el).innerHTML='<option value="">My saved reports…</option>'+saved.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join("")};
+  $("#rsv",el).onchange=e=>{const v=saved.find(x=>x.id===e.target.value);if(v){cfg={...v.state};fill();draw()}};
+  $("#rsa",el).onclick=async()=>{const n=await C.ask("Save report","Report name","Save");if(!n)return;
+    try{const st=JSON.parse(JSON.stringify(cfg)),d=await C.db.collection(C.COL.views).add({uid:C.P.id,page:"reports",name:n,state:st,createdAt:C.TS()});saved.push({id:d.id,page:"reports",name:n,state:st});C._views.reports=saved;sv();C.toast("Report saved","ok")}catch(e){C.toast("Could not save the report","bad")}};
+  $("#rdel",el).onclick=async()=>{const id=$("#rsv",el).value;if(!id)return C.toast("Choose a saved report first","bad");
+    try{await C.db.collection(C.COL.views).doc(id).delete();saved=saved.filter(x=>x.id!==id);C._views.reports=saved;sv();C.toast("Deleted","ok")}catch(e){C.toast("Could not delete","bad")}};
+  C.loadViews("reports").then(v=>{saved=v;sv()});
+  fill();draw();
+  C.ensureLeads(draw);C.ensureMerchants(draw);
 }};
 })();
 
