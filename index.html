@@ -142,6 +142,7 @@ th,td{padding:11px 14px}tr.r:hover td{background:color-mix(in srgb,var(--pr) 6%,
  th,td{padding:10px 11px}.menu{max-width:92vw}#bm{width:92vw!important}
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 <div id="app"></div>
@@ -276,7 +277,7 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
  {id:"notifications",label:"Notifications",icon:"bell"},
- {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
+ {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"import",label:"Import leads",icon:"upload"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
  {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"store"}]},
  {id:"reports",label:"Reports",icon:"chart"},
  {id:"backup",label:"Backup & Restore",icon:"archive"},
@@ -477,8 +478,10 @@ C.changeStage=async(lead,stageId,extra)=>{
   const db=C.db,ref=db.collection(C.COL.leads).doc(lead.id),mref=db.collection(C.COL.merchants).doc(lead.id);
   await db.runTransaction(async tx=>{
     const s=await tx.get(ref);if(!s.exists)throw new Error("The lead no longer exists.");
-    const ms=await tx.get(mref);
-    if(cur&&cur.terminal==="won"&&st.terminal!=="won"&&ms.exists)throw new Error("This lead already became a merchant, so its stage can no longer be changed.");
+    const adm=C.P.role==="admin";
+    /* only an admin reads the merchant doc: a read of a document that does not exist is refused by the scoped rules for other roles */
+    const ms=adm?await tx.get(mref):{exists:false};
+    if(cur&&cur.terminal==="won"&&st.terminal!=="won"&&(adm?ms.exists:true))throw new Error("This lead already became a merchant, so its stage can no longer be changed.");
     const now=C.TS(),upd={stage:stageId,status:st.status,stageChangedAt:now,updatedAt:now};
     if(st.terminal==="lost"){upd.lostReason=extra.lostReason;upd.lostNotes=extra.lostNotes||""}
     tx.update(ref,upd);
@@ -1641,12 +1644,77 @@ C.pages.backup={can:()=>C.P&&C.P.role==="admin",render(el){
       catch(x){$("#rs",el).textContent="This is not a valid backup file."}};r.readAsText(f)};
   $("#rb",el).onclick=async()=>{if(!data||!(await C.confirm("Restore this backup?","Records with the same ID are overwritten. Nothing is deleted.","Restore")))return;
     try{let n=0;for(const k of["leads","merchants"]){const col=C.db.collection(C.COL[k]),rows=data[k];
-      for(let i=0;i<rows.length;i+=400){const b=C.db.batch();rows.slice(i,i+400).forEach(r=>b.set(col.doc(r.id),C.bkDec(r.data),{merge:false}));await b.commit();n+=Math.min(400,rows.length-i)}}
+      for(let i=0;i<rows.length;i+=200){const b=C.db.batch();rows.slice(i,i+200).forEach(r=>b.set(col.doc(r.id),{...C.bkDec(r.data),restoredAt:C.TS(),restoredBy:C.P.id},{merge:false}));await b.commit();n+=Math.min(200,rows.length-i)}}
       await C.audit({action:"backup.restore",recType:"system",recId:"backup",section:"backup",after:{records:n}});C.toast("Restored "+n+" records","ok")}
     catch(e){C.toast("Restore stopped: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e)),"bad")}};
 }};
 })();
 
+/* ===== import.js ===== */
+/* Import leads from Excel/CSV with column matching, validation, duplicate check and preview. */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+C.IMPORT_FIELDS=[["name","Brand name",["brandname","brand","name","merchant","merchantname","leadname","اسم","البراند"]],["category","Business category",["businesscategory","category","industry","activity","نشاط"]],["size","Business size",["businesssize","size","brandsize"]],
+ ["source","Lead source",["leadsource","source"]],["sourceDetail","Source detail",["sourcedetail","sourcedetails","detail","location","mall"]],["priority","Priority",["priority"]],["branches","Branches",["branches","numberofbranches","branchescount","فروع"]],
+ ["contactName","Contact name",["contactname","contact","contactperson","person"]],["contactPhone","Contact phone",["contactphone","phone","mobile","tel","telephone","تليفون","موبايل"]],["contactRole","Contact role",["contactrole","role","title","position"]],
+ ["competitors","Competitors (; separated)",["competitors","competitor"]],["cashier","Cashier system",["cashier","cashiersystem","pos"]],["groupBrands","Group / brands",["groupbrands","group","brands","parentcompany"]],["notes","Notes",["notes","note","comment","comments"]],["products","Products (; separated)",["products","product","interestedin"]]];
+const nk=s=>String(s==null?"":s).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,"");
+/* pure logic */
+C.parseCsv=t=>{t=String(t||"").replace(/^\ufeff/,"");const rows=[];let r=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===","){r.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;r.push(f);rows.push(r);r=[];f=""}else f+=c}
+  if(f!==""||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>String(v).trim()!==""))};
+C.importMap=h=>{const m={},used=new Set();C.IMPORT_FIELDS.forEach(([k,,syn])=>{const i=h.findIndex((x,j)=>!used.has(j)&&syn.includes(nk(x)));if(i>=0){m[k]=i;used.add(i)}});return m};
+const find=(list,v)=>{const x=nk(v);if(!x)return"";const i=(list||[]).find(o=>nk(o.label)===x||nk(o.id)===x);return i?i.id:null};
+C.importRow=(raw,map,def)=>{
+  const g=k=>map[k]==null?"":String(raw[map[k]]==null?"":raw[map[k]]).trim(),err=[],lead={};
+  const pick=(k,list,dv)=>{const v=g(k);if(!v)return dv||"";const id=find(C.opts(list,1),v);if(id===null){err.push('Unknown '+k+' "'+v+'".');return""}return id};
+  lead.name=g("name");lead.category=pick("category","businessCategories",def.category);lead.size=pick("size","businessSizes",def.size);lead.source=pick("source","sources",def.source);
+  lead.priority=pick("priority","priorities","normal")||"normal";lead.sourceDetail=g("sourceDetail");lead.inMall="";lead.paymobStatus="Unknown";
+  const b=g("branches");lead.branches=b===""?"":(/^\d+$/.test(b)?parseInt(b,10):NaN);
+  const cn=g("contactName"),cp=g("contactPhone"),cr=g("contactRole");lead.contacts=cn||cp?[{id:C.id(),name:cn,phone:cp,role:cr}]:[];
+  lead.competitors=(a=>{const z=new Set();return a.filter(x=>{const k=x.toLowerCase();if(z.has(k))return false;z.add(k);return true})})(g("competitors").split(/[;|،]/).map(x=>x.trim()).filter(Boolean));lead.cashier=g("cashier");lead.groupBrands=g("groupBrands");lead.notes=g("notes");
+  lead.products=[...new Set(g("products").split(/[;|،]/).map(x=>x.trim()).filter(Boolean).map(x=>{const id=find(C.opts("payProducts",1),x);if(id===null)err.push('Unknown product "'+x+'".');return id}).filter(Boolean))];
+  C.validateLead(lead).forEach(e=>err.push(e));return{lead,errors:err};
+};
+C.importPlan=(rows,map,def,existing,skipDup)=>{
+  const names=new Set((existing||[]).filter(l=>!l.archived).map(l=>nk(l.name))),seen=new Set();
+  return rows.map((raw,i)=>{const r=C.importRow(raw,map,def),k=nk(r.lead.name);let st=r.errors.length?"error":"ok";
+    if(st==="ok"&&k&&(names.has(k)||seen.has(k)))st=skipDup?"duplicate":"ok-dup";if(k)seen.add(k);return{n:i+2,lead:r.lead,errors:r.errors,status:st}});
+};
+const loadXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("Could not load the Excel reader (check your internet connection). You can save the sheet as CSV instead."));document.head.appendChild(s)});
+const readFile=async f=>{if(/\.csv$|\.txt$/i.test(f.name))return C.parseCsv(await f.text());
+  await loadXlsx();const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""}).filter(r=>r.some(v=>String(v).trim()!==""))};
+
+C.pages.import={can:()=>C.can("leads","create"),render(el){
+  const sel=(id,list)=>`<div><label class="lb">${id==="dc"?"Default category":id==="ds"?"Default size":"Default source"} (for blank cells)</label><select id="${id}"><option value="">None</option>${C.opts(list).map(o=>`<option value="${esc(o.id)}">${esc(o.label)}</option>`).join("")}</select></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Import leads</h1><div class="mu">Upload an Excel or CSV file. Leads are added to your own list, at the first pipeline stage.</div></div><button id="tp">${C.ico("download")}Download template</button></div>
+  <div class="box"><input type="file" id="if" accept=".xlsx,.xls,.csv"><div class="g3" style="margin-top:12px">${sel("dc","businessCategories")}${sel("ds","businessSizes")}${sel("dr","sources")}</div>
+  <label class="chk" style="margin-top:10px"><label><input type="checkbox" id="sk" checked> Skip leads whose brand name already exists</label></label></div><div id="ip"></div>`;
+  let rows=null,hdr=null,plan=null;
+  $("#tp",el).onclick=()=>C.download("leads-template.csv",C.csv([C.IMPORT_FIELDS.map(f=>f[1]),["Example Burger","Restaurants & Cafes","Medium","Cold call","Nasr City","normal",3,"Ahmed","01001234567","Owner","Fawry; Geidea","Odoo","","First visit done","POS; Payment Gateway"]]));
+  const draw=()=>{const def={category:$("#dc",el).value,size:$("#ds",el).value,source:$("#dr",el).value},map=C.importMap(hdr);
+    plan=C.importPlan(rows,map,def,C.cache.leads,$("#sk",el).checked);const c=s=>plan.filter(p=>p.status===s).length,okn=c("ok")+c("ok-dup"),miss=C.IMPORT_FIELDS.filter(f=>map[f[0]]==null).map(f=>f[1]);
+    $("#ip",el).innerHTML=`<div class="kpis"><div class="kpi"><span class="mu">Rows</span><b>${plan.length}</b></div><div class="kpi"><span class="mu">Ready to import</span><b>${okn}</b></div><div class="kpi"><span class="mu">Duplicates skipped</span><b>${c("duplicate")}</b></div><div class="kpi"><span class="mu">With errors</span><b>${c("error")}</b></div></div>
+    <div class="mu" style="margin-bottom:8px">Columns not found in the file (left blank): ${miss.length?esc(miss.join(", ")):"none"}</div>
+    <div class="tbl" style="max-height:380px"><table><tr><th>Row</th><th>Brand</th><th>Status</th><th>Details</th></tr>${plan.slice(0,200).map(p=>`<tr><td>${p.n}</td><td>${esc(p.lead.name)}</td><td><span class="tag ${p.status==="error"?"bad":p.status==="duplicate"||p.status==="ok-dup"?"wr":"ok"}">${p.status==="ok-dup"?"duplicate (kept)":p.status}</span></td><td class="mu">${esc(p.errors.join(" "))}</td></tr>`).join("")}</table></div>${plan.length>200?'<div class="mu">Showing the first 200 rows.</div>':""}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="p" id="go" ${okn?"":"disabled"}>${C.ico("upload")}Import ${okn} leads</button></div>`;
+    $("#go",el).onclick=run};
+  const run=async()=>{const good=plan.filter(p=>p.status==="ok"||p.status==="ok-dup"),st=C.firstStage(),b0=$("#go",el);if(!st)return C.toast("No pipeline stage is configured.","bad");b0.disabled=true;
+    try{const col=C.db.collection(C.COL.leads);for(let i=0;i<good.length;i+=400){const b=C.db.batch();good.slice(i,i+400).forEach(p=>b.set(col.doc(),C.stamp({...p.lead,stage:st.id,status:st.status,lastActivityAt:null})));await b.commit()}
+      await C.audit({action:"lead.import",recType:"leads",recId:"import",section:"import",after:{imported:good.length,rows:plan.length}});C.toast("Imported "+good.length+" leads","ok");$("#ip",el).innerHTML=`<div class="box">Imported ${good.length} leads. Open <b>Leads</b> to see them.</div>`}
+    catch(e){b0.disabled=false;C.toast("Import stopped: "+(e.code==="permission-denied"?"permission denied (check your profile hierarchy).":(e.message||e)),"bad")}};
+  $("#if",el).onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#ip",el).innerHTML='<div class="box mu">Reading file…</div>';
+    try{const all=await readFile(f);if(all.length<2)throw new Error("The file has no data rows.");if(all.length>2001)throw new Error("Maximum 2000 rows per file.");hdr=all[0];rows=all.slice(1);if(C.importMap(hdr).name==null)throw new Error('No "Brand name" column found in the first row.');draw()}
+    catch(x){rows=null;$("#ip",el).innerHTML=`<div class="box" style="color:var(--bad)">${esc(x.message||x)}</div>`}};
+  ["dc","ds","dr","sk"].forEach(i=>$("#"+i,el).onchange=()=>{if(rows)draw()});
+  C.ensureLeads(()=>{});
+}};
+})();
+
+/* PWA: register the service worker when sw.js is uploaded next to index.html */
+if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
 document.documentElement.dataset.theme=localStorage.getItem("crm_theme")||"light";
 CRM.init();
