@@ -223,6 +223,7 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
  {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"leads"},{id:"tasks",label:"Tasks & Follow-ups",icon:"check"}]},
+ {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"archive"}]},
  {id:"config",label:"Configuration",icon:"settings"}
 ];
 const pageOk=id=>{const p=C.pages[id];return !!p&&(!p.can||p.can())};
@@ -1202,6 +1203,90 @@ C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
     if(k==="week"){T.f.due={from:C.today(),to:C.addDays(C.today(),7)};T.f.state="open"}else T.f.state=k;T.page=1;T.fopen=true;T.mountTools();T.body()});
   const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();
   C.ensureLeads(()=>{kp();if(!T)mk();else T.body()});if(C.cache.leads){kp();mk()}
+}};
+})();
+
+/* ===== merchants.js ===== */
+/* Merchant Portfolio: Won merchants, Handover and Churn. Merchant docs are created by C.changeStage (same id as the lead). */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+C.MSTATE={under_acq:"With ACQ",handed_over:"Handed over",churned:"Churned"};
+C.merchantState=m=>!m?"":m.merchantStatus==="churned"?"churned":m.handoverStatus==="handed_over"?"handed_over":"under_acq";
+C.merchantAge=(m,now)=>{const w=C.ms(m&&m.wonAt);return w?Math.max(0,Math.floor(((now||Date.now())-w)/864e5)):0};
+const adminAct=()=>C.P.role==="admin"&&C.can("merchants","manage");
+C.mCan={
+  edit:m=>C.canEdit("merchants",m)&&C.merchantState(m)==="under_acq",
+  handover:m=>C.canEdit("merchants",m)&&C.merchantState(m)==="under_acq",
+  churn:m=>!m.archived&&C.merchantState(m)!=="churned"&&(C.canEdit("merchants",m)||adminAct()),
+  reactivate:m=>!m.archived&&C.merchantState(m)==="churned"&&(C.canEdit("merchants",m)||adminAct())
+};
+const tag=s=>`<span class="tag ${s==="churned"?"bad":s==="handed_over"?"ok":"wr"}">${esc(C.MSTATE[s]||s)}</span>`;
+/* live merchants (own listener, reset on sign-out because the flag lives in C.cache) */
+C.ensureMerchants=cb=>{(C._mW=C._mW||new Set()).add(cb);
+  if(!C.cache._mOn){C.cache._mOn=true;C.live("merchants",C.scopeQuery(C.db.collection(C.COL.merchants)).limit(1500),()=>C._mW.forEach(f=>f()))}};
+const mer=id=>(C.cache.merchants||[]).find(x=>x.id===id);
+const ev=(type,text)=>({id:C.id(),at:Date.now(),type,by:C.P.id,byName:C.P.name||C.P.email,text:String(text||"").slice(0,1000)});
+const upd=async(m,patch,e,action)=>{
+  await C.db.collection(C.COL.merchants).doc(m.id).update({...patch,timeline:firebase.firestore.FieldValue.arrayUnion(e),updatedAt:C.TS()});
+  await C.audit({action,recType:"merchants",recId:m.id,section:"portfolio",before:{state:C.merchantState(m)},after:patch,rec:m});
+};
+const dlg=(title,html,ok,run,back)=>{
+  C.modal(`<h3>${esc(title)}</h3><div style="margin-top:10px">${html}</div><div class="err" id="de"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="dc">Cancel</button><button class="p" id="dy">${esc(ok)}</button></div>`,"sm");
+  $("#dc").onclick=back;
+  $("#dy").onclick=async()=>{try{await run();C.toast("Saved","ok");back()}catch(e){$("#de").textContent=e.message||String(e)}};
+};
+C.merchantDetail=id=>{
+  const m=mer(id);if(!m)return C.closeModal();
+  const back=()=>C.merchantDetail(id),st=C.merchantState(m),val=(l,v)=>`<div><label class="lb">${l}</label><div>${v==null||v===""?'<span class="mu">—</span>':v}</div></div>`;
+  const tl=[...(m.timeline||[]),{at:C.ms(m.wonAt),type:"won",byName:m.ownerName,text:"Lead marked Won, merchant created"}].sort((a,b)=>b.at-a.at);
+  const ed=C.mCan.edit(m);
+  C.modal(`<div class="row" style="margin-bottom:10px"><div><h2>${esc(m.name)}</h2><div class="mu">${tag(st)} · Won ${esc(C.fmtDate(m.wonAt))} · ${C.merchantAge(m)} days ago</div></div><button class="g" id="cx">${C.ico("x")}</button></div>
+  <div class="g2">${val("Business category",esc(C.lbl("businessCategories",m.category)))}${val("Business size",esc(C.lbl("businessSizes",m.size)))}${val("Owner (ACQ)",esc(m.ownerName||C.uname(m.ownerId)))}
+  ${ed?`<div><label class="lb">Branches</label><input data-m="branches" type="number" min="0" max="500" value="${esc(m.branches)}"></div><div><label class="lb">Cashier system</label><input data-m="cashier" value="${esc(m.cashier)}"></div>
+  <div><label class="lb">Paymob integration</label><select data-m="paymobStatus">${C.INTEGRATION.map(x=>`<option ${(m.paymobStatus||"Unknown")===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="fu"><label class="lb">Notes</label><textarea data-m="notes" rows="2">${esc(m.notes)}</textarea></div>`
+  :`${val("Branches",esc(m.branches))}${val("Cashier system",esc(m.cashier))}${val("Paymob integration",esc(m.paymobStatus))}<div class="fu">${val("Notes",esc(m.notes))}</div>`}
+  ${m.handoverStatus==="handed_over"?`${val("Handed over to",esc(m.handoverTo))}${val("Handover date",esc(C.fmtDate(m.handedOverAt)))}<div class="fu">${val("Handover notes",esc(m.handoverNotes))}</div>`:""}
+  ${st==="churned"?`${val("Churn reason",esc(m.churnReason))}${val("Churn date",esc(C.fmtDate(m.churnedAt)))}<div class="fu">${val("Churn notes",esc(m.churnNotes))}</div>`:""}</div>
+  <div class="row" style="justify-content:flex-start;margin:14px 0">${ed?`<button class="p" id="ms">${C.ico("save")}Save details</button>`:""}${C.mCan.handover(m)?`<button id="mh">${C.ico("check")}Hand over</button>`:""}${C.mCan.churn(m)?`<button class="d" id="mc">Mark as churned</button>`:""}${C.mCan.reactivate(m)?`<button id="mr">Reactivate</button>`:""}<button id="ml">Open lead</button></div>
+  ${st==="handed_over"?'<div class="mu" style="margin-bottom:10px">Handed-over merchants are locked for ACQ. Only a System Admin can mark them as churned.</div>':""}
+  <h3 style="margin-bottom:8px">Timeline</h3>${tl.map(t=>`<div class="box" style="padding:8px 10px;margin-bottom:6px"><div class="mu">${esc(C.fmtDT(t.at))} · ${esc(t.type)} · ${esc(t.byName||"")}</div><div style="white-space:pre-wrap">${esc(t.text)}</div></div>`).join("")}`,"lg");
+  $("#cx").onclick=C.closeModal;
+  $("#ml").onclick=()=>{C.closeModal();const l=(C.cache.leads||[]).find(x=>x.id===id);if(l)C.leadDetail(id);else C.toast("The lead is outside your loaded data.","bad")};
+  const ms=$("#ms");if(ms)ms.onclick=async()=>{const p={};$("#md").querySelectorAll("[data-m]").forEach(x=>p[x.dataset.m]=x.value.trim());
+    const b=p.branches;if(b!==""&&!/^\d+$/.test(b))return C.toast("Branches must be a whole number","bad");p.branches=b===""?"":parseInt(b,10);
+    try{await upd(m,p,ev("edit","Details updated"),"merchant.edit");C.toast("Saved","ok");back()}catch(e){C.toast("Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e)),"bad")}};
+  const mh=$("#mh");if(mh)mh.onclick=()=>dlg("Hand over “"+m.name+"”",`<label class="lb">Handed over to *</label><input id="ht" placeholder="Team or person receiving the merchant"><label class="lb" style="margin-top:8px">Handover notes</label><textarea id="hn" rows="3"></textarea><div class="mu" style="margin-top:8px">After the handover the merchant is locked for you.</div>`,"Hand over",async()=>{
+    const to=$("#ht").value.trim();if(!to)throw new Error("Write who receives the merchant.");const n=$("#hn").value.trim();
+    await upd(m,{handoverStatus:"handed_over",handoverTo:to,handoverNotes:n,handedOverAt:C.TS()},ev("handover","To "+to+(n?"\n"+n:"")),"merchant.handover")},back);
+  const mc=$("#mc");if(mc)mc.onclick=()=>dlg("Mark “"+m.name+"” as churned",`<label class="lb">Reason *</label><select id="cr"><option value="">Select…</option>${C.opts("lostReasons").map(x=>`<option>${esc(x.label)}</option>`).join("")}</select><label class="lb" style="margin-top:8px">Notes</label><textarea id="cn" rows="3"></textarea>`,"Mark as churned",async()=>{
+    const r=$("#cr").value;if(!r)throw new Error("Choose a churn reason.");const n=$("#cn").value.trim();
+    await upd(m,{merchantStatus:"churned",churnReason:r,churnNotes:n,churnedAt:C.TS()},ev("churn",r+(n?"\n"+n:"")),"merchant.churn")},back);
+  const mr=$("#mr");if(mr)mr.onclick=async()=>{if(!(await C.confirm("Reactivate this merchant?","It returns to Active and the churn reason is cleared.","Reactivate")))return;
+    try{await upd(m,{merchantStatus:"active",churnReason:"",churnNotes:"",churnedAt:null},ev("reactivate","Merchant reactivated"),"merchant.reactivate");C.toast("Reactivated","ok");back()}catch(e){C.toast(e.message||String(e),"bad")}};
+};
+
+/* ---------- page ---------- */
+C.pages.merchants={can:()=>C.can("merchants","view"),render(el){
+  C._mW=new Set();
+  el.innerHTML=`<div class="ph"><div><h1>Merchant Portfolio</h1><div class="mu">Leads marked Won, with handover and churn tracking</div></div></div><div id="mk"></div><div id="mt"><div class="box mu">Loading merchants…</div></div>`;
+  let T=null;const rows=()=>(C.cache.merchants||[]).filter(m=>!m.archived),
+    own=C.usersInScope(C.P,C.users).map(u=>({v:u.id,l:u.name||u.email}));
+  const kp=()=>{const a=rows(),n=s=>a.filter(m=>C.merchantState(m)===s).length;
+    $("#mk",el).innerHTML=C.kpiHtml([{id:"",label:"Total merchants",value:a.length},{id:"under_acq",label:"With ACQ",value:n("under_acq")},{id:"handed_over",label:"Handed over",value:n("handed_over")},{id:"churned",label:"Churned",value:n("churned")}])};
+  const mk=()=>{T=new C.Table({key:"merchants",exportName:"merchants",searchHint:"Search brand, owner, cashier…",rowId:m=>m.id,rows,sort:{k:"won",dir:"desc"},empty:"No merchants yet. Leads appear here when they are marked Won.",
+    search:m=>[m.name,m.ownerName,m.cashier,m.handoverTo,m.churnReason].join(" "),
+    cols:[{k:"name",label:"Brand",w:200,get:m=>m.name||"",html:m=>`<b>${esc(m.name)}</b>`},{k:"category",label:"Business category",w:170,get:m=>C.lbl("businessCategories",m.category)},{k:"size",label:"Size",w:110,get:m=>C.lbl("businessSizes",m.size)},
+      {k:"branches",label:"Branches",w:100,get:m=>m.branches===""||m.branches==null?null:+m.branches},{k:"owner",label:"Owner",w:150,get:m=>m.ownerName||C.uname(m.ownerId)},
+      {k:"state",label:"Status",w:130,get:m=>C.MSTATE[C.merchantState(m)],html:m=>tag(C.merchantState(m))},{k:"won",label:"Won date",w:120,get:m=>C.ms(m.wonAt)||null,html:m=>esc(C.fmtDate(m.wonAt)),csv:m=>C.fmtDate(m.wonAt)},
+      {k:"paymob",label:"Paymob integration",w:150,get:m=>m.paymobStatus||""},{k:"cashier",label:"Cashier system",w:150,hide:1,get:m=>m.cashier||""},
+      {k:"hto",label:"Handed over to",w:150,hide:1,get:m=>m.handoverTo||""},{k:"hat",label:"Handover date",w:120,hide:1,get:m=>C.ms(m.handedOverAt)||null,html:m=>esc(C.fmtDate(m.handedOverAt)),csv:m=>C.fmtDate(m.handedOverAt)},
+      {k:"churn",label:"Churn reason",w:150,hide:1,get:m=>m.churnReason||""}],
+    filters:[{k:"state",label:"Status",type:"select",opts:()=>Object.keys(C.MSTATE).map(k=>({v:k,l:C.MSTATE[k]})),test:(m,v)=>C.merchantState(m)===v},{k:"owner",label:"Owner",type:"select",opts:()=>own,test:(m,v)=>m.ownerId===v},
+      {k:"category",label:"Business category",type:"select",opts:()=>C.opts("businessCategories",1).map(i=>({v:i.id,l:i.label})),test:(m,v)=>m.category===v},{k:"size",label:"Business size",type:"select",opts:()=>C.opts("businessSizes",1).map(i=>({v:i.id,l:i.label})),test:(m,v)=>m.size===v},
+      {k:"paymob",label:"Paymob integration",type:"select",opts:()=>C.INTEGRATION.map(x=>({v:x,l:x})),test:(m,v)=>(m.paymobStatus||"Unknown")===v},{k:"won",label:"Won date",type:"date",test:(m,v)=>C.dateIn(m.wonAt,v)}],
+    onOpen:id=>C.merchantDetail(id)});T.mount($("#mt",el))};
+  C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};if(k)T.f.state=k;T.page=1;T.fopen=!!k;T.mountTools();T.body()});
+  C.ensureMerchants(()=>{kp();if(!T)mk();else T.body()});if(C.cache.merchants){kp();mk()}
 }};
 })();
 
