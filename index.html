@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2a4bff">
 <title>Merchant Acquisition CRM</title>
@@ -88,6 +89,58 @@ label.lb,.g2 label,.g3 label{font-size:12px;color:var(--mu);display:block;margin
 }
 
 .kb{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:12px}.kc{flex:0 0 272px;background:var(--sf2);border-radius:14px;padding:10px;min-height:140px}.kc.dro{outline:2px dashed var(--pr)}.kk{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer;box-shadow:var(--sh)}.kk.mine{cursor:grab}.kk:hover{border-color:var(--pr)}
+/* ===== modern theme (overrides) ===== */
+:root{--bg:#f4f5fb;--sf:#fff;--sf2:#f0f1f9;--tx:#161a2e;--mu:#6c7391;--bd:#e4e6f2;--pr:#5046e5;--prs:#ecebff;--prt:#fff;--ok:#0e9f6e;--bad:#e5484d;--wr:#d97706;--rd:16px;--sh:0 1px 2px rgba(22,26,46,.04),0 8px 24px -8px rgba(22,26,46,.10)}
+:root[data-theme="dark"]{--bg:#0a0c16;--sf:#12152370;--sf:#121524;--sf2:#1a1e32;--tx:#eef0fb;--mu:#8f96b8;--bd:#252a44;--pr:#8b84ff;--prs:#22244a;--prt:#0a0c16;--ok:#34d399;--bad:#ff6b70;--wr:#fbbf24;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px -8px rgba(0,0,0,.5)}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);background-image:radial-gradient(900px 400px at 100% -10%,color-mix(in srgb,var(--pr) 9%,transparent),transparent)}
+svg.i{width:19px;height:19px;stroke-width:1.8}
+button,input,select,textarea{transition:border-color .15s,box-shadow .15s,background .15s,transform .1s}
+input,select,textarea{border-radius:12px;padding:9px 12px}
+button{border-radius:12px;padding:9px 14px;font-weight:500}button:active{transform:scale(.98)}
+button.p{background:linear-gradient(135deg,var(--pr),color-mix(in srgb,var(--pr) 70%,#c026d3));border:0;box-shadow:0 6px 16px -6px var(--pr)}
+.side{padding:18px 12px;gap:3px}
+.brand{padding:2px 8px 18px;font-size:16px;letter-spacing:-.2px}
+.brand .m{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--pr),#c026d3);box-shadow:0 6px 16px -6px var(--pr)}
+.grp{font-size:10.5px;letter-spacing:.9px;font-weight:600;padding:16px 12px 6px}
+.nv{border-radius:12px;padding:10px 12px;gap:11px}.nv:hover{background:var(--sf2);color:var(--tx)}
+.nv.on{background:var(--prs);color:var(--pr);font-weight:600;box-shadow:inset 3px 0 0 var(--pr)}
+.top{background:color-mix(in srgb,var(--sf) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--bd);padding:10px 22px}
+#gs{border-radius:99px;background:var(--sf2);border-color:transparent;padding:9px 16px}#gs:focus{background:var(--sf)}
+.page{padding:24px;max-width:1500px;width:100%;margin-inline:auto}
+h1{font-size:26px;font-weight:700;letter-spacing:-.6px}h2{font-weight:650}
+.box,.tbl,.kpi,.kk{border-radius:var(--rd);border-color:var(--bd);box-shadow:var(--sh)}
+.kpi{position:relative;overflow:hidden;padding:16px 18px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.kpi:hover{transform:translateY(-2px);border-color:var(--pr)}
+.kpi:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--pr),#c026d3);opacity:.85}
+.kpi b{font-size:28px;font-weight:700;letter-spacing:-.8px}
+th{background:var(--sf2);font-size:11px;letter-spacing:.7px;position:sticky;top:0;z-index:1}
+th,td{padding:11px 14px}tr.r:hover td{background:color-mix(in srgb,var(--pr) 6%,var(--sf))}
+.tag,.pill{border-radius:99px;font-weight:600}
+.tag{background:color-mix(in srgb,currentColor 9%,transparent)}
+.tag.bad,.tag.ok,.tag.wr{border-color:transparent}
+.kc{background:var(--sf2);border-radius:18px;border:1px solid var(--bd)}.kk:hover{transform:translateY(-2px);border-color:var(--pr)}
+.tabs{gap:2px;border-bottom:1px solid var(--bd)}.tabs button.on{background:var(--prs);border-radius:10px 10px 0 0}
+.ov{background:rgba(8,10,22,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.modal{border-radius:22px;padding:22px;border:1px solid var(--bd);box-shadow:0 30px 80px -20px rgba(0,0,0,.45);animation:mp .18s ease-out}
+@keyframes mp{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.menu{border-radius:16px;box-shadow:0 20px 50px -12px rgba(0,0,0,.35);padding:8px}.menu button{border-radius:10px}
+.toast{border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.4)}
+.login{background:var(--sf);border:1px solid var(--bd);border-radius:24px;box-shadow:var(--sh);padding:32px}
+@media(max-width:860px){
+ body{font-size:15px}.page{padding:14px 12px 90px}h1{font-size:22px}
+ input,select,textarea{font-size:16px;min-height:44px}button{min-height:42px}
+ .top{padding:8px 12px;gap:8px}#gs{min-width:0;padding:9px 14px}
+ .side{width:280px;box-shadow:20px 0 60px -20px rgba(0,0,0,.5)}
+ .shell.open:after{content:"";position:fixed;inset:0;background:rgba(8,10,22,.5);backdrop-filter:blur(3px);z-index:30}.shell.open .side{z-index:40}
+ .kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:12px 14px}.kpi b{font-size:22px}
+ .ph{align-items:stretch}.ph>button{width:100%}
+ .tools input,.tools select{min-width:100%}
+ .ov{padding:0;align-items:flex-end}.modal,.modal.sm,.modal.lg{max-width:100%;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;padding:18px 16px 28px;animation:sh .2s ease-out}
+ @keyframes sh{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+ .kb{scroll-snap-type:x mandatory}.kc{flex-basis:82vw;scroll-snap-align:center}
+ #toasts{inset-inline:12px;bottom:12px}.toast{max-width:none}
+ th,td{padding:10px 11px}.menu{max-width:92vw}#bm{width:92vw!important}
+}
 </style>
 </head>
 <body>
@@ -222,10 +275,11 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 /* ---------- shell + router ---------- */
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
- {id:"notifications",label:"Notifications",icon:"info"},
- {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"leads"},{id:"tasks",label:"Tasks & Follow-ups",icon:"check"},{id:"contacts",label:"Contacts",icon:"user"},{id:"competitors",label:"Competitor Analysis",icon:"cols"}]},
- {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"archive"}]},
- {id:"reports",label:"Reports",icon:"dash"},
+ {id:"notifications",label:"Notifications",icon:"bell"},
+ {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
+ {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"store"}]},
+ {id:"reports",label:"Reports",icon:"chart"},
+ {id:"backup",label:"Backup & Restore",icon:"archive"},
  {id:"config",label:"Configuration",icon:"settings"}
 ];
 const pageOk=id=>{const p=C.pages[id];return !!p&&(!p.can||p.can())};
@@ -1539,6 +1593,57 @@ C.pages.notifications={can:()=>true,render(el){
   C.on(el,"click","[data-nk]",(e,t)=>{const n=notes(scope==="scope").find(x=>x.key===t.dataset.nk);markRead([t.dataset.nk]);draw();if(n)openItem(n)});
   $("#na",el).onclick=()=>{markRead(notes(scope==="scope").map(n=>n.key));draw()};
   C.ensureLeads(draw);C.ensureMerchants(draw);draw();
+}};
+})();
+
+/* ===== icons.js ===== */
+(function(){const C=window.CRM,old=C.ico;
+const P=d=>d.split("|").map(x=>`<path d="${x}"/>`).join("");
+const N={dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+leads:P("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M22 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75")+'<circle cx="9" cy="7" r="4"/>',
+kanban:P("M6 5v11|M12 5v6|M18 5v14"),pulse:P("M22 12h-4l-3 9L9 3l-3 9H2"),tasks:P("m3 17 2 2 4-4|m3 7 2 2 4-4|M13 6h8|M13 12h8|M13 18h8"),
+contacts:P("M16 2v2|M8 2v2|M7 22v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2")+'<circle cx="12" cy="11" r="3"/><rect x="3" y="4" width="18" height="18" rx="2"/>',
+target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',store:P("M3 9l1.5-5h15L21 9|M4 9v11h16V9|M9 20v-6h6v6|M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"),
+chart:P("M3 3v18h18|M18 17V9|M13 17V5|M8 17v-3"),bell:P("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9|M10.3 21a1.94 1.94 0 0 0 3.4 0"),
+settings:P("M21 4h-7|M10 4H3|M21 12h-9|M8 12H3|M21 20h-5|M12 20H3|M14 2v4|M8 10v4|M16 18v4"),search:'<circle cx="11" cy="11" r="8"/>'+P("m21 21-4.3-4.3"),
+plus:P("M5 12h14|M12 5v14"),x:P("M18 6 6 18|m6 6 12 12"),check:P("M20 6 9 17l-5-5"),edit:P("M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"),
+trash:P("M3 6h18|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"),save:P("M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z|M17 21v-8H7v8|M7 3v5h8"),
+download:P("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4|m7 10 5 5 5-5|M12 15V3"),upload:P("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4|m17 8-5-5-5 5|M12 3v12"),
+menu:P("M4 6h16|M4 12h16|M4 18h16"),out:P("M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4|m16 17 5-5-5-5|M21 12H9"),filter:P("M22 3H2l8 9.46V19l4 2v-8.54z"),
+eye:P("M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z")+'<circle cx="12" cy="12" r="3"/>',archive:'<rect x="2" y="3" width="20" height="5" rx="1.5"/>'+P("M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8|M10 12h4"),
+user:P("M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2")+'<circle cx="12" cy="7" r="4"/>',key:'<circle cx="7.5" cy="15.5" r="5.5"/>'+P("m21 2-9.6 9.6|m15.5 7.5 3 3L22 7l-3-3"),
+cols:'<rect x="3" y="3" width="18" height="18" rx="2"/>'+P("M12 3v18"),up:P("m18 15-6-6-6 6"),down:P("m6 9 6 6 6-6"),l:P("m15 18-6-6 6-6"),r:P("m9 18 6-6-6-6"),
+info:'<circle cx="12" cy="12" r="10"/>'+P("M12 16v-4|M12 8h.01")};
+C.ico=n=>N[n]?`<svg class="i" viewBox="0 0 24 24">${N[n]}</svg>`:old(n);
+})();
+
+/* ===== backup.js ===== */
+/* Backup & Restore (System Admin): JSON export/import of leads and merchants. Timestamps survive the round trip. */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+const isTs=v=>v&&typeof v==="object"&&typeof v.toMillis==="function";
+C.bkEnc=v=>isTs(v)?{__ts:v.toMillis()}:Array.isArray(v)?v.map(C.bkEnc):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,C.bkEnc(x)])):v;
+C.bkDec=v=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===1&&typeof v.__ts==="number"?firebase.firestore.Timestamp.fromMillis(v.__ts):Array.isArray(v)?v.map(C.bkDec):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,C.bkDec(x)])):v;
+C.pages.backup={can:()=>C.P&&C.P.role==="admin",render(el){
+  let data=null;
+  el.innerHTML=`<div class="ph"><div><h1>Backup &amp; Restore</h1><div class="mu">Download a copy of your leads and merchants, or restore from a copy. Restoring adds or overwrites records with the same ID and never deletes anything.</div></div></div>
+  <div class="g2"><div class="box"><h3>Backup</h3><p class="mu">Leads and merchants, including archived ones, as one JSON file.</p><button class="p" id="bk">${C.ico("download")}Download backup</button></div>
+  <div class="box"><h3>Restore</h3><p class="mu">Choose a backup file made here. You will see what it contains before anything is written.</p><input type="file" id="rf" accept=".json,application/json"><div id="rs" class="mu" style="margin:10px 0"></div><button class="p" id="rb" disabled>${C.ico("upload")}Restore</button></div></div>`;
+  $("#bk",el).onclick=async()=>{const b=$("#bk",el);b.disabled=true;
+    try{const out={app:"paymob-crm",version:1,at:new Date().toISOString(),by:C.P.email};
+      for(const k of["leads","merchants"]){const s=await C.db.collection(C.COL[k]).get();out[k]=s.docs.map(d=>({id:d.id,data:C.bkEnc(d.data())}))}
+      C.download("crm-backup-"+C.today()+".json",JSON.stringify(out),"application/json");
+      await C.audit({action:"backup.export",recType:"system",recId:"backup",section:"backup",after:{leads:out.leads.length,merchants:out.merchants.length}});C.toast("Backup downloaded","ok")}
+    catch(e){C.toast("Backup failed: "+(e.code||e.message),"bad")}b.disabled=false};
+  $("#rf",el).onchange=e=>{const f=e.target.files[0];data=null;$("#rb",el).disabled=true;if(!f)return;const r=new FileReader();
+    r.onload=()=>{try{const j=JSON.parse(r.result);if(j.app!=="paymob-crm"||!Array.isArray(j.leads)||!Array.isArray(j.merchants))throw 0;data=j;
+      $("#rs",el).textContent=`${j.leads.length} leads and ${j.merchants.length} merchants, backed up ${String(j.at).slice(0,10)} by ${j.by||"?"}.`;$("#rb",el).disabled=false}
+      catch(x){$("#rs",el).textContent="This is not a valid backup file."}};r.readAsText(f)};
+  $("#rb",el).onclick=async()=>{if(!data||!(await C.confirm("Restore this backup?","Records with the same ID are overwritten. Nothing is deleted.","Restore")))return;
+    try{let n=0;for(const k of["leads","merchants"]){const col=C.db.collection(C.COL[k]),rows=data[k];
+      for(let i=0;i<rows.length;i+=400){const b=C.db.batch();rows.slice(i,i+400).forEach(r=>b.set(col.doc(r.id),C.bkDec(r.data),{merge:false}));await b.commit();n+=Math.min(400,rows.length-i)}}
+      await C.audit({action:"backup.restore",recType:"system",recId:"backup",section:"backup",after:{records:n}});C.toast("Restored "+n+" records","ok")}
+    catch(e){C.toast("Restore stopped: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e)),"bad")}};
 }};
 })();
 
