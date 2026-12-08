@@ -222,7 +222,7 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 /* ---------- shell + router ---------- */
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
- {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"leads"},{id:"tasks",label:"Tasks & Follow-ups",icon:"check"}]},
+ {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"leads"},{id:"tasks",label:"Tasks & Follow-ups",icon:"check"},{id:"contacts",label:"Contacts",icon:"user"},{id:"competitors",label:"Competitor Analysis",icon:"cols"}]},
  {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"archive"}]},
  {id:"config",label:"Configuration",icon:"settings"}
 ];
@@ -1287,6 +1287,74 @@ C.pages.merchants={can:()=>C.can("merchants","view"),render(el){
     onOpen:id=>C.merchantDetail(id)});T.mount($("#mt",el))};
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};if(k)T.f.state=k;T.page=1;T.fopen=!!k;T.mountTools();T.body()});
   C.ensureMerchants(()=>{kp();if(!T)mk();else T.body()});if(C.cache.merchants){kp();mk()}
+}};
+})();
+
+/* ===== contacts.js ===== */
+/* Contacts and Competitor Analysis: read-only views built from the contacts/competitors stored on each lead */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+/* ---------- pure logic ---------- */
+C.phoneKey=p=>{const d=String(p||"").replace(/\D/g,"");return d.length>=7?d.slice(-10):""};
+C.flatContacts=leads=>{
+  const o=[];(leads||[]).forEach(l=>{if(l.archived)return;(l.contacts||[]).forEach((c,i)=>{if(!c.name&&!c.phone)return;
+    o.push({id:l.id+":"+(c.id||i),leadId:l.id,brand:l.name,stage:l.stage,ownerId:l.ownerId,ownerName:l.ownerName,name:c.name||"",phone:c.phone||"",role:c.role||""})})});
+  const cnt={};o.forEach(r=>{const k=C.phoneKey(r.phone);if(k)(cnt[k]=cnt[k]||new Set()).add(r.leadId)});
+  o.forEach(r=>{const k=C.phoneKey(r.phone);r.shared=k&&cnt[k].size>1?cnt[k].size:0});
+  return o;
+};
+C.competitorStats=leads=>{
+  const m={};(leads||[]).forEach(l=>{if(l.archived)return;
+    [...new Set((l.competitors||[]).map(x=>String(x||"").trim()).filter(Boolean).map(x=>x.toLowerCase()))].forEach(k=>{
+      const name=(l.competitors||[]).map(x=>String(x||"").trim()).find(x=>x.toLowerCase()===k);
+      const s=m[k]=m[k]||{key:k,name,leads:[],active:0,won:0,lost:0,reasons:{}};
+      const t=(C.stage(l.stage)||{}).terminal;s.leads.push(l);
+      if(t==="won")s.won++;else if(t==="lost"){s.lost++;const r=l.lostReason||"";if(r)s.reasons[r]=(s.reasons[r]||0)+1}else s.active++});
+  });
+  return Object.values(m).map(s=>({...s,total:s.leads.length,winRate:s.won+s.lost?Math.round(s.won/(s.won+s.lost)*100):null})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
+};
+const own=()=>C.usersInScope(C.P,C.users).map(u=>({v:u.id,l:u.name||u.email}));
+const live=()=>C.cache.leads||[];
+
+/* ---------- Contacts ---------- */
+C.pages.contacts={can:()=>C.can("contacts","view"),render(el){
+  el.innerHTML=`<div class="ph"><div><h1>Contacts</h1><div class="mu">Everyone listed on the leads in your scope. Edit a contact from its lead.</div></div></div><div id="ck"></div><div id="ct"><div class="box mu">Loading…</div></div>`;
+  let T=null;
+  const kp=()=>{const a=C.flatContacts(live());$("#ck",el).innerHTML=C.kpiHtml([{id:"",label:"Contacts",value:a.length},{id:"dm",label:"Decision makers / owners",value:a.filter(r=>/decision|owner/i.test(r.role)).length},{id:"nophone",label:"Without phone",value:a.filter(r=>!r.phone).length},{id:"shared",label:"Phone on 2+ brands",value:a.filter(r=>r.shared).length}])};
+  const mk=()=>{T=new C.Table({key:"contacts",exportName:"contacts",searchHint:"Search name, phone, brand…",rowId:r=>r.id,rows:()=>C.flatContacts(live()),sort:{k:"brand",dir:"asc"},empty:"No contacts yet.",
+    search:r=>[r.name,r.phone,r.brand,r.role,r.ownerName].join(" "),
+    cols:[{k:"name",label:"Name",w:180,get:r=>r.name,html:r=>`<b>${esc(r.name||"—")}</b>`},{k:"phone",label:"Phone",w:150,get:r=>r.phone},{k:"role",label:"Role",w:150,get:r=>r.role},{k:"brand",label:"Brand",w:190,get:r=>r.brand||""},
+      {k:"stage",label:"Pipeline stage",w:140,get:r=>(C.stage(r.stage)||{}).label||"",html:r=>C.stagePill(r.stage)},{k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||C.uname(r.ownerId)},
+      {k:"shared",label:"Shared phone",w:120,get:r=>r.shared||null,html:r=>r.shared?`<span class="tag wr">${r.shared} brands</span>`:"",csv:r=>r.shared||""}],
+    filters:[{k:"role",label:"Role",type:"text",test:(r,v)=>String(r.role).toLowerCase().includes(String(v).toLowerCase())},{k:"owner",label:"Lead owner",type:"select",opts:own,test:(r,v)=>r.ownerId===v},
+      {k:"stage",label:"Pipeline stage",type:"select",opts:()=>C.opts("stages",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.stage===v},
+      {k:"flag",label:"Data check",type:"select",opts:()=>[{v:"dm",l:"Decision makers / owners"},{v:"nophone",l:"Without phone"},{v:"shared",l:"Phone on 2+ brands"}],test:(r,v)=>v==="dm"?/decision|owner/i.test(r.role):v==="nophone"?!r.phone:!!r.shared}],
+    onOpen:id=>C.leadDetail(id.split(":")[0])});T.mount($("#ct",el))};
+  C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};if(k)T.f.flag=k;T.page=1;T.fopen=!!k;T.mountTools();T.body()});
+  C.ensureLeads(()=>{kp();if(!T)mk();else T.body()});if(C.cache.leads){kp();mk()}
+}};
+
+/* ---------- Competitor Analysis ---------- */
+C.pages.competitors={can:()=>C.can("competitors","view"),render(el){
+  el.innerHTML=`<div class="ph"><div><h1>Competitor Analysis</h1><div class="mu">Built from the competitors written on your leads. Click a row to see its leads.</div></div></div><div id="pk"></div><div id="pt"><div class="box mu">Loading…</div></div>`;
+  let T=null,stats=[];
+  const calc=()=>{stats=C.competitorStats(live());return stats};
+  const kp=()=>{const a=live().filter(l=>!l.archived),w=a.filter(l=>(l.competitors||[]).some(x=>String(x).trim())).length;
+    $("#pk",el).innerHTML=C.kpiHtml([{id:"",label:"Competitors tracked",value:stats.length},{id:"",label:"Leads with a competitor",value:w},{id:"",label:"Leads without",value:a.length-w},{id:"",label:"Most common",value:stats.length?stats[0].name:"—"}])};
+  const detail=key=>{const s=stats.find(x=>x.key===key);if(!s)return;
+    const rs=Object.entries(s.reasons).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag">${esc(C.lbl("lostReasons",k))} · ${v}</span>`).join(" ");
+    C.modal(`<div class="row" style="margin-bottom:10px"><div><h2>${esc(s.name)}</h2><div class="mu">${s.total} leads · ${s.active} active · ${s.won} won · ${s.lost} lost${s.winRate==null?"":" · win rate "+s.winRate+"%"}</div></div><button class="g" id="cx">${C.ico("x")}</button></div>
+    ${rs?`<div style="margin-bottom:10px"><div class="mu" style="margin-bottom:4px">Why we lost against it</div>${rs}</div>`:""}
+    <div class="tbl"><table><tr><th>Brand</th><th>Stage</th><th>Owner</th><th>Lead score</th></tr>${s.leads.map(l=>`<tr class="r" data-lid="${esc(l.id)}"><td><b>${esc(l.name)}</b></td><td>${C.stagePill(l.stage)}</td><td>${esc(l.ownerName||C.uname(l.ownerId))}</td><td>${C.leadScore?C.leadScore(l):""}</td></tr>`).join("")}</table></div>`,"lg");
+    $("#cx").onclick=C.closeModal;$("#md").querySelectorAll("[data-lid]").forEach(r=>r.onclick=()=>C.leadDetail(r.dataset.lid));
+  };
+  const mk=()=>{T=new C.Table({key:"competitors",exportName:"competitors",searchHint:"Search competitor…",rowId:r=>r.key,rows:()=>stats,sort:{k:"total",dir:"desc"},empty:"No competitors recorded on your leads yet.",
+    search:r=>r.name,
+    cols:[{k:"name",label:"Competitor",w:220,get:r=>r.name,html:r=>`<b>${esc(r.name)}</b>`},{k:"total",label:"Leads",w:90,get:r=>r.total},{k:"active",label:"Active",w:90,get:r=>r.active},{k:"won",label:"Won",w:90,get:r=>r.won},{k:"lost",label:"Lost",w:90,get:r=>r.lost},
+      {k:"rate",label:"Win rate",w:110,get:r=>r.winRate,html:r=>r.winRate==null?'<span class="mu">—</span>':r.winRate+"%",csv:r=>r.winRate==null?"":r.winRate+"%"},
+      {k:"top",label:"Top loss reason",w:200,get:r=>{const e=Object.entries(r.reasons).sort((a,b)=>b[1]-a[1])[0];return e?C.lbl("lostReasons",e[0]):""}}],
+    filters:[],onOpen:detail});T.mount($("#pt",el))};
+  C.ensureLeads(()=>{calc();kp();if(!T)mk();else T.body()});if(C.cache.leads){calc();kp();mk()}
 }};
 })();
 
