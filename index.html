@@ -222,7 +222,7 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 /* ---------- shell + router ---------- */
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
- {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"}]},
+ {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"leads"},{id:"tasks",label:"Tasks & Follow-ups",icon:"check"}]},
  {id:"config",label:"Configuration",icon:"settings"}
 ];
 const pageOk=id=>{const p=C.pages[id];return !!p&&(!p.can||p.can())};
@@ -1052,7 +1052,7 @@ C.pages.pipeline={can:()=>C.can("leads","view"),render(el){
 C.leadDetail=id=>{
   let tab="overview",hist=null;
   const get=()=>(C.cache.leads||[]).find(x=>x.id===id);
-  const TABS=[["overview","Overview"],["research","Research"],["qual","Qualification"],["score","Scoring"],["notes","Notes"],["history","Stage history"]];
+  const TABS=[["overview","Overview"],["research","Research"],["qual","Qualification"],["score","Scoring"],["activity","Activities"],["tasks","Tasks"],["notes","Notes"],["history","Stage history"]];
   const val=(l,v)=>`<div><label class="lb">${l}</label><div>${v==null||v===""?'<span class="mu">—</span>':v}</div></div>`;
   const save=async(patch,action,section,before)=>{const r=get();
     try{await C.db.collection(C.COL.leads).doc(id).update({...patch,updatedAt:C.TS()});await C.audit({action,recType:"leads",recId:id,section,before:before||{},after:patch,rec:r});C.toast("Saved","ok");draw()}
@@ -1073,6 +1073,10 @@ C.leadDetail=id=>{
     if(tab==="score"){const ls=C.leadScore(r),qs=C.qualScore(r.qual),bar=n=>`<div style="height:8px;background:var(--sf2);border-radius:9px;overflow:hidden;margin:6px 0"><div style="height:100%;width:${n}%;background:var(--pr)"></div></div>`;
       return`<div class="g2"><div class="box"><div class="mu">Lead score (automatic)</div><h2>${ls} / 100 · ${C.leadTier(ls)}</h2>${bar(ls)}</div><div class="box"><div class="mu">Qualification score</div><h2>${qs} / 100 · ${C.qualState(qs)}</h2>${bar(qs)}${r.qual?"":'<div class="mu">Not filled yet. Open the Qualification tab.</div>'}</div></div>
       <div class="tbl"><table><tr><th>Criterion</th><th style="width:90px">Points</th></tr>${C.leadScoreParts(r).map(p=>`<tr><td>${esc(p[0])}</td><td>${p[1]} / ${p[2]}</td></tr>`).join("")}</table></div><div class="mu" style="margin-top:8px">Hot is 70 or more, Warm is 40 or more. The lead score updates itself as you complete the lead data.</div>`}
+    if(tab==="activity"){const a=[...(r.activities||[])].sort((x,y)=>y.at-x.at);
+      return`${ro?"":`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="p" id="aa">${C.ico("plus")}Log activity</button></div>`}${a.map(x=>`<div class="box" style="padding:10px"><div class="mu">${esc(x.date)} · ${esc(x.type)}${x.outcome?" · "+esc(x.outcome):""} · ${esc(x.byName||"")}</div><div style="white-space:pre-wrap">${esc(x.notes)}</div></div>`).join("")||'<div class="mu">No activities yet.</div>'}`}
+    if(tab==="tasks"){const td=C.today(),a=[...(r.tasks||[])].sort((x,y)=>(x.done-y.done)||String(x.due).localeCompare(y.due));
+      return`${ro?"":`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="p" id="at">${C.ico("plus")}New task</button></div>`}${a.map(x=>{const s=C.taskState(x,td);return`<div class="li box" style="padding:8px 10px"><input type="checkbox" data-td="${esc(x.id)}" ${x.done?"checked":""} ${ro?"disabled":""}><span style="flex:1;${x.done?"text-decoration:line-through;opacity:.6":""}"><b>${esc(x.title)}</b><div class="mu">${esc(x.type)} · due ${esc(x.due)}</div></span><span class="tag ${s==="overdue"?"bad":s==="today"?"wr":s==="done"?"ok":""}">${s}</span></div>`}).join("")||'<div class="mu">No tasks yet.</div>'}`}
     if(tab==="notes"){const ns=[...(r.notes?[{text:r.notes,byName:"Lead entry",at:C.ms(r.createdAt)}]:[]),...(r.pnotes||[])].sort((a,b)=>b.at-a.at);
       return`${ro?"":`<textarea id="nt" rows="3" placeholder="Write a note…"></textarea><div class="row" style="justify-content:flex-end;margin:8px 0 12px"><button class="p" id="an">${C.ico("plus")}Add note</button></div>`}${ns.map(n=>`<div class="box" style="padding:10px"><div class="mu">${esc(n.byName||"")} · ${esc(C.fmtDT(n.at))}</div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")||'<div class="mu">No notes yet.</div>'}`}
     if(tab==="history"){if(!hist)return'<div class="mu">Loading…</div>';
@@ -1092,6 +1096,8 @@ C.leadDetail=id=>{
     if(tab==="qual"){const read=()=>{const o={};$("#tbody").querySelectorAll("[data-q]").forEach(x=>o[x.dataset.q]=x.value.trim());return o};
       $("#tbody").addEventListener("change",()=>{const s=C.qualScore(read());$("#qs").textContent=s;$("#qt").textContent=C.qualState(s)});
       if(sv)sv.onclick=()=>{const o=read();o.score=C.qualScore(o);save({qual:o,qualScore:o.score},"lead.qualification","qualification",{qual:r.qual||null})}}
+    const aa=$("#aa"),atk=$("#at");if(aa)aa.onclick=()=>C.activityForm(id,true);if(atk)atk.onclick=()=>C.taskForm(id,true);
+    $("#tbody").querySelectorAll("[data-td]").forEach(x=>x.onchange=async()=>{try{await C.taskToggle(id,x.dataset.td,x.checked);draw()}catch(e){x.checked=!x.checked;C.toast(e.message||String(e),"bad")}});
     const an=$("#an");
     if(an)an.onclick=()=>{const t=$("#nt").value.trim();if(!t)return C.toast("Write the note first","bad");
       const n={id:C.id(),text:t.slice(0,2000),by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
@@ -1104,6 +1110,99 @@ C.leadDetail=id=>{
   };
   draw();
 };
+})();
+
+/* ===== activity.js ===== */
+/* Activities + Tasks & Follow-ups. Stored inside each lead document (arrays `activities` and `tasks`),
+   so visibility and ownership follow the lead and no new Firestore collection is needed. */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+C.ACT_TYPES=["Call","Meeting","Visit","WhatsApp","Email","Other"];
+C.ACT_OUT=["Connected","No answer","Interested","Not interested","Follow-up needed"];
+C.TASK_TYPES=["Call","Visit","Meeting","Send proposal","Collect documents","Other"];
+/* ---------- pure logic ---------- */
+C.addDays=(d,n)=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+C.pad(x.getMonth()+1)+"-"+C.pad(x.getDate())};
+C.taskState=(t,today)=>t.done?"done":!t.due?"open":t.due<today?"overdue":t.due===today?"today":"upcoming";
+C.flatActs=leads=>{const o=[];(leads||[]).forEach(l=>{if(l.archived)return;(l.activities||[]).forEach(a=>o.push({...a,id:l.id+":"+a.id,leadId:l.id,brand:l.name,ownerId:l.ownerId,ownerName:l.ownerName}))});return o};
+C.flatTasks=(leads,today)=>{const o=[];(leads||[]).forEach(l=>{if(l.archived)return;(l.tasks||[]).forEach(t=>o.push({...t,id:l.id+":"+t.id,tid:t.id,leadId:l.id,brand:l.name,ownerId:l.ownerId,ownerName:l.ownerName,state:C.taskState(t,today)}))});return o};
+const lead=id=>(C.cache.leads||[]).find(x=>x.id===id);
+const editable=()=>(C.cache.leads||[]).filter(r=>!r.archived&&C.canEdit("leads",r)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+C.taskUpdate=async(leadId,fn)=>{const ref=C.db.collection(C.COL.leads).doc(leadId);
+  await C.db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists)throw new Error("The lead no longer exists.");tx.update(ref,{tasks:fn([...(s.data().tasks||[])]),updatedAt:C.TS()})})};
+const leadPick=(id)=>id?`<div class="mu" style="margin-bottom:8px">${esc((lead(id)||{}).name)}</div>`:`<label class="lb">Lead *</label><select id="fl"><option value="">Select…</option>${editable().map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select>`;
+const opts=(a,cur)=>a.map(x=>`<option ${x===cur?"selected":""}>${x}</option>`).join("");
+
+/* ---------- forms ---------- */
+C.activityForm=(leadId,back)=>{
+  if(leadId&&!C.canEdit("leads",lead(leadId)||{}))return C.toast("You can log activities only on your own active leads.","bad");
+  C.modal(`<div class="row" style="margin-bottom:10px"><h2>Log activity</h2><button class="g" id="cx">${C.ico("x")}</button></div>${leadPick(leadId)}
+  <div class="g2" style="margin-top:8px"><div><label class="lb">Type</label><select id="at">${opts(C.ACT_TYPES)}</select></div><div><label class="lb">Date</label><input id="ad" type="date" value="${C.today()}"></div>
+  <div class="fu"><label class="lb">Outcome</label><select id="ao"><option value="">—</option>${opts(C.ACT_OUT)}</select></div><div class="fu"><label class="lb">Notes</label><textarea id="an" rows="3"></textarea></div></div>
+  <div class="err" id="ae"></div><div class="row" style="justify-content:flex-end;gap:8px"><button id="ac">Cancel</button><button class="p" id="as">${C.ico("save")}Save</button></div>`,"sm");
+  const done=()=>back?C.leadDetail(leadId):C.closeModal();
+  $("#cx").onclick=$("#ac").onclick=done;
+  $("#as").onclick=async()=>{const id=leadId||$("#fl").value,l=lead(id);if(!l)return $("#ae").textContent="Choose a lead.";
+    const a={id:C.id(),type:$("#at").value,date:$("#ad").value||C.today(),outcome:$("#ao").value,notes:$("#an").value.trim().slice(0,2000),by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
+    if(!a.notes&&!a.outcome)return $("#ae").textContent="Add an outcome or a note.";
+    try{await C.db.collection(C.COL.leads).doc(id).update({activities:firebase.firestore.FieldValue.arrayUnion(a),lastActivityAt:C.TS(),updatedAt:C.TS()});
+      await C.audit({action:"activity.create",recType:"leads",recId:id,section:"activity",after:{type:a.type,outcome:a.outcome},rec:l});C.toast("Activity saved","ok");done()}
+    catch(e){$("#ae").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
+};
+C.taskForm=(leadId,back)=>{
+  if(leadId&&!C.canEdit("leads",lead(leadId)||{}))return C.toast("You can add tasks only on your own active leads.","bad");
+  C.modal(`<div class="row" style="margin-bottom:10px"><h2>New task / follow-up</h2><button class="g" id="cx">${C.ico("x")}</button></div>${leadPick(leadId)}
+  <div class="g2" style="margin-top:8px"><div class="fu"><label class="lb">Task *</label><input id="tt" placeholder="e.g. Call back about the quotation"></div><div><label class="lb">Type</label><select id="ty">${opts(C.TASK_TYPES)}</select></div><div><label class="lb">Due date *</label><input id="td" type="date" value="${C.addDays(C.today(),1)}"></div></div>
+  <div class="err" id="ae"></div><div class="row" style="justify-content:flex-end;gap:8px"><button id="ac">Cancel</button><button class="p" id="as">${C.ico("save")}Save</button></div>`,"sm");
+  const done=()=>back?C.leadDetail(leadId):C.closeModal();
+  $("#cx").onclick=$("#ac").onclick=done;
+  $("#as").onclick=async()=>{const id=leadId||$("#fl").value,l=lead(id),title=$("#tt").value.trim(),due=$("#td").value;
+    if(!l)return $("#ae").textContent="Choose a lead.";if(!title)return $("#ae").textContent="Task title is required.";if(!due)return $("#ae").textContent="Due date is required.";
+    const t={id:C.id(),title:title.slice(0,200),type:$("#ty").value,due,done:false,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
+    try{await C.taskUpdate(id,a=>[...a,t]);await C.db.collection(C.COL.leads).doc(id).update({nextFollowUp:due});
+      await C.audit({action:"task.create",recType:"leads",recId:id,section:"tasks",after:{title,due},rec:l});C.toast("Task saved","ok");done()}
+    catch(e){$("#ae").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
+};
+C.taskToggle=async(leadId,tid,done)=>{
+  await C.taskUpdate(leadId,a=>a.map(t=>t.id===tid?{...t,done,doneAt:done?Date.now():null}:t));
+  await C.audit({action:done?"task.done":"task.reopen",recType:"leads",recId:leadId,section:"tasks",after:{task:tid},rec:lead(leadId)});
+};
+const stTag=s=>`<span class="tag ${s==="overdue"?"bad":s==="today"?"wr":s==="done"?"ok":""}">${s}</span>`;
+const own=()=>C.usersInScope(C.P,C.users).map(u=>({v:u.id,l:u.name||u.email}));
+
+/* ---------- Activities page ---------- */
+C.pages.activities={can:()=>C.can("activities","view"),render(el){
+  el.innerHTML=`<div class="ph"><div><h1>Activities</h1><div class="mu">Calls, visits and meetings logged on leads in your scope</div></div>${C.can("activities","create")?`<button class="p" id="na">${C.ico("plus")}Log activity</button>`:""}</div><div id="at"><div class="box mu">Loading…</div></div>`;
+  let T=null;
+  const mk=()=>{T=new C.Table({key:"activities",exportName:"activities",searchHint:"Search brand, notes, user…",rowId:r=>r.id,rows:()=>C.flatActs(C.cache.leads),sort:{k:"date",dir:"desc"},empty:"No activities yet.",
+    search:r=>[r.brand,r.notes,r.byName,r.type,r.outcome].join(" "),
+    cols:[{k:"date",label:"Date",w:110,get:r=>r.date||""},{k:"brand",label:"Brand",w:190,get:r=>r.brand||"",html:r=>`<b>${esc(r.brand)}</b>`},{k:"type",label:"Type",w:110,get:r=>r.type||""},{k:"outcome",label:"Outcome",w:150,get:r=>r.outcome||""},{k:"notes",label:"Notes",w:320,get:r=>r.notes||""},{k:"by",label:"Logged by",w:150,get:r=>r.byName||""}],
+    filters:[{k:"type",label:"Type",type:"select",opts:()=>C.ACT_TYPES.map(x=>({v:x,l:x})),test:(r,v)=>r.type===v},{k:"outcome",label:"Outcome",type:"select",opts:()=>C.ACT_OUT.map(x=>({v:x,l:x})),test:(r,v)=>r.outcome===v},
+      {k:"owner",label:"Lead owner",type:"select",opts:own,test:(r,v)=>r.ownerId===v},{k:"date",label:"Date",type:"date",test:(r,v)=>(!v.from||r.date>=v.from)&&(!v.to||r.date<=v.to)}],
+    onOpen:id=>C.leadDetail(id.split(":")[0])});T.mount($("#at",el))};
+  const na=$("#na",el);if(na)na.onclick=()=>C.activityForm();
+  C.ensureLeads(()=>{if(!T)mk();else T.body()});if(C.cache.leads)mk();
+}};
+
+/* ---------- Tasks page ---------- */
+C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
+  el.innerHTML=`<div class="ph"><div><h1>Tasks &amp; Follow-ups</h1><div class="mu">Follow-ups on leads in your scope</div></div>${C.can("tasks","create")?`<button class="p" id="nt">${C.ico("plus")}New task</button>`:""}</div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
+  let T=null;const rows=()=>C.flatTasks(C.cache.leads,C.today());
+  const kp=()=>{const a=rows(),n=s=>a.filter(r=>r.state===s).length,w=C.addDays(C.today(),7);
+    $("#tk",el).innerHTML=C.kpiHtml([{id:"overdue",label:"Overdue",value:n("overdue")},{id:"today",label:"Due today",value:n("today")},{id:"week",label:"Next 7 days",value:a.filter(r=>!r.done&&r.due>=C.today()&&r.due<=w).length},{id:"open",label:"All open",value:a.filter(r=>!r.done).length},{id:"done",label:"Done",value:n("done")}])};
+  const mk=()=>{T=new C.Table({key:"tasks",exportName:"tasks",searchHint:"Search task, brand…",rowId:r=>r.id,rows,sort:{k:"due",dir:"asc"},empty:"No tasks match.",
+    search:r=>[r.title,r.brand,r.ownerName,r.type].join(" "),
+    cols:[{k:"title",label:"Task",w:260,get:r=>r.title||"",html:r=>`<b>${esc(r.title)}</b>`},{k:"brand",label:"Brand",w:180,get:r=>r.brand||""},{k:"type",label:"Type",w:130,get:r=>r.type||""},{k:"due",label:"Due",w:110,get:r=>r.due||""},{k:"state",label:"Status",w:110,get:r=>r.state,html:r=>stTag(r.state)},{k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||""}],
+    filters:[{k:"state",label:"Status",type:"select",allLabel:"All",opts:()=>[{v:"open",l:"Open"},{v:"overdue",l:"Overdue"},{v:"today",l:"Due today"},{v:"upcoming",l:"Upcoming"},{v:"done",l:"Done"}],test:(r,v)=>v==="open"?!r.done:r.state===v},
+      {k:"owner",label:"Lead owner",type:"select",opts:own,test:(r,v)=>r.ownerId===v},{k:"type",label:"Type",type:"select",opts:()=>C.TASK_TYPES.map(x=>({v:x,l:x})),test:(r,v)=>r.type===v},{k:"due",label:"Due date",type:"date",test:(r,v)=>(!v.from||r.due>=v.from)&&(!v.to||r.due<=v.to)}],
+    rowActions:r=>C.canEdit("leads",lead(r.leadId)||{})?`<button class="g" data-ra="${r.done?"reopen":"done"}" data-id="${esc(r.id)}" title="${r.done?"Reopen":"Mark done"}">${C.ico("check")}</button>`:"",
+    onAction:async(a,id)=>{const [lid,tid]=id.split(":");try{await C.taskToggle(lid,tid,a==="done");C.toast(a==="done"?"Marked done":"Reopened","ok")}catch(e){C.toast(e.message||String(e),"bad")}},
+    onOpen:id=>C.leadDetail(id.split(":")[0])});
+    T.f={state:"open"};T.fopen=true;T.mount($("#tt",el))};
+  C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};
+    if(k==="week"){T.f.due={from:C.today(),to:C.addDays(C.today(),7)};T.f.state="open"}else T.f.state=k;T.page=1;T.fopen=true;T.mountTools();T.body()});
+  const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();
+  C.ensureLeads(()=>{kp();if(!T)mk();else T.body()});if(C.cache.leads){kp();mk()}
+}};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
