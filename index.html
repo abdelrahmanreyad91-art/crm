@@ -222,6 +222,7 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 /* ---------- shell + router ---------- */
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
+ {id:"notifications",label:"Notifications",icon:"info"},
  {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"leads"},{id:"tasks",label:"Tasks & Follow-ups",icon:"check"},{id:"contacts",label:"Contacts",icon:"user"},{id:"competitors",label:"Competitor Analysis",icon:"cols"}]},
  {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"archive"}]},
  {id:"reports",label:"Reports",icon:"dash"},
@@ -1445,6 +1446,99 @@ C.pages.reports={can:()=>C.can("reports","view"),render(el){
   C.loadViews("reports").then(v=>{saved=v;sv()});
   fill();draw();
   C.ensureLeads(draw);C.ensureMerchants(draw);
+}};
+})();
+
+/* ===== search.js ===== */
+/* Global Search (top bar) + Notifications Center (bell + page). Everything is computed in the browser on the data already in scope; no background jobs. */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+const term=l=>(C.stage(l.stage)||{}).terminal||"";
+/* ---------- pure logic ---------- */
+C.globalSearch=(q,d)=>{
+  q=String(q||"").trim().toLowerCase();if(q.length<2)return[];
+  const dg=q.replace(/\D/g,""),has=(arr)=>arr.some(x=>String(x||"").toLowerCase().includes(q))||(dg.length>=4&&arr.some(x=>String(x||"").replace(/\D/g,"").includes(dg)));
+  const lim=a=>a.slice(0,6),L=(d.leads||[]).filter(l=>!l.archived),M=(d.merchants||[]).filter(m=>!m.archived),stl=id=>(C.stage(id)||{}).label||"";
+  const g=[
+    {type:"Leads",items:lim(L.filter(l=>has([l.name,l.ownerName,l.cashier,l.groupBrands,(l.competitors||[]).join(" "),...(l.contacts||[]).flatMap(c=>[c.name,c.phone])])).map(l=>({kind:"lead",id:l.id,title:l.name,sub:[stl(l.stage),l.ownerName].filter(Boolean).join(" · ")})))},
+    {type:"Merchants",items:lim(M.filter(m=>has([m.name,m.ownerName,m.cashier,m.handoverTo])).map(m=>({kind:"merchant",id:m.id,title:m.name,sub:(C.MSTATE||{})[C.merchantState?C.merchantState(m):""]||""})))},
+    {type:"Contacts",items:lim(C.flatContacts(L).filter(c=>has([c.name,c.phone,c.role])).map(c=>({kind:"lead",id:c.leadId,title:c.name||c.phone,sub:[c.phone,c.role,c.brand].filter(Boolean).join(" · ")})))},
+    {type:"Tasks",items:lim(C.flatTasks(L,C.today()).filter(t=>has([t.title,t.brand])).map(t=>({kind:"lead",id:t.leadId,title:t.title,sub:t.brand+" · due "+t.due})))}];
+  return g.filter(x=>x.items.length);
+};
+C.buildNotifications=o=>{
+  const now=o.now||Date.now(),today=o.today||C.today(),mine=r=>o.all||r.ownerId===o.uid,out=[],D=864e5;
+  C.flatTasks((o.leads||[]).filter(mine),today).forEach(t=>{
+    if(t.state==="overdue")out.push({key:"to:"+t.id,rank:0,type:"overdue",title:"Overdue: "+t.title,sub:t.brand+" · was due "+t.due,leadId:t.leadId});
+    else if(t.state==="today")out.push({key:"tt:"+t.id+":"+today,rank:1,type:"today",title:"Due today: "+t.title,sub:t.brand,leadId:t.leadId})});
+  (o.leads||[]).filter(l=>!l.archived&&mine(l)&&term(l)==="").forEach(l=>{
+    const last=Math.max(C.ms(l.lastActivityAt),C.ms(l.createdAt)),n=last?Math.floor((now-last)/D):0;
+    if(n>=7)out.push({key:"sl:"+l.id+":"+Math.floor(n/7),rank:2,type:"stale",title:l.name+": no activity for "+n+" days",sub:(C.stage(l.stage)||{}).label||"",leadId:l.id})});
+  (o.merchants||[]).filter(m=>!m.archived&&mine(m)&&C.merchantState&&C.merchantState(m)==="under_acq").forEach(m=>{
+    const n=C.merchantAge(m,now);if(n>=30)out.push({key:"mh:"+m.id+":"+Math.floor(n/30),rank:3,type:"handover",title:m.name+": waiting for handover for "+n+" days",sub:"Merchant",merchantId:m.id})});
+  return out.sort((a,b)=>a.rank-b.rank||a.title.localeCompare(b.title));
+};
+/* ---------- read state (per user, this browser) ---------- */
+const rk=()=>"crm_nr_"+C.P.id;
+const readSet=()=>{try{return new Set(JSON.parse(localStorage.getItem(rk())||"[]"))}catch(e){return new Set()}};
+const markRead=keys=>{const s=readSet();keys.forEach(k=>s.add(k));localStorage.setItem(rk(),JSON.stringify([...s].slice(-500)))};
+const notes=all=>C.buildNotifications({leads:C.cache.leads||[],merchants:C.cache.merchants||[],uid:C.P.id,all});
+const ICO={overdue:"bad",today:"wr",stale:"wr",handover:""};
+const openItem=n=>{if(n.merchantId)C.merchantDetail(n.merchantId);else if(n.leadId)C.leadDetail(n.leadId)};
+const bell='<svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const needData=()=>{if(!C.P)return;C.ensureLeads(()=>{});C.ensureMerchants(()=>{})};
+
+/* ---------- top bar ---------- */
+const baseShell=C.renderShell;
+C.renderShell=function(){
+  baseShell.apply(this,arguments);
+  const top=$(".top"),sp=top&&top.querySelector(".sp"),um=$("#um");if(!top||!sp||!um)return;
+  const gs=document.createElement("div");gs.style.cssText="position:relative;flex:1;max-width:420px;min-width:0";
+  gs.innerHTML=`<input id="gs" placeholder="Search leads, merchants, contacts, tasks…  ( / )" autocomplete="off"><div class="menu" id="gsm" style="display:none;inset-inline-start:0;top:42px;width:100%;min-width:260px"></div>`;
+  top.insertBefore(gs,sp);
+  const bw=document.createElement("div");bw.style.position="relative";
+  bw.innerHTML=`<button class="g" id="bl" title="Notifications" style="position:relative">${bell}<span id="bb" class="tag bad" style="display:none;position:absolute;top:0;inset-inline-end:0;padding:0 5px;background:var(--sf)"></span></button><div class="menu" id="bm" style="display:none;inset-inline-end:0;top:44px;width:340px"></div>`;
+  um.parentElement.parentElement.insertBefore(bw,um.parentElement);
+  const gi=$("#gs"),gm=$("#gsm"),bm=$("#bm");
+  const run=()=>{const gr=C.globalSearch(gi.value,{leads:C.cache.leads,merchants:C.cache.merchants});
+    gm.style.display=gi.value.trim().length<2?"none":"block";
+    gm.innerHTML=gr.map(x=>`<div class="mu" style="padding:6px 8px 2px;font-weight:600">${x.type}</div>`+x.items.map((it,i)=>`<button data-gi="${x.type}:${i}"><span style="min-width:0;text-align:start"><b>${esc(it.title)}</b><div class="mu">${esc(it.sub)}</div></span></button>`).join("")).join("")||`<div class="mu" style="padding:8px">${C.cache.leads?"No results.":"Loading data…"}</div>`;
+    gm._g=gr};
+  gi.addEventListener("focus",()=>{needData();run()});gi.addEventListener("input",()=>{needData();run()});
+  gm.addEventListener("click",e=>{const b=e.target.closest("[data-gi]");if(!b)return;const[t,i]=b.dataset.gi.split(":"),it=(gm._g.find(x=>x.type===t)||{items:[]}).items[+i];
+    gm.style.display="none";gi.value="";if(it)it.kind==="merchant"?C.merchantDetail(it.id):C.leadDetail(it.id)});
+  const draw=()=>{const ns=notes(false),rd=readSet(),un=ns.filter(n=>!rd.has(n.key));const b=$("#bb");if(!b)return;b.style.display=un.length?"":"none";b.textContent=un.length>99?"99+":un.length;
+    if(bm.style.display!=="none")bm.innerHTML=(ns.slice(0,8).map(n=>`<button data-bn="${esc(n.key)}" style="${rd.has(n.key)?"opacity:.55":""}"><span style="text-align:start;min-width:0"><b>${esc(n.title)}</b><div class="mu">${esc(n.sub)}</div></span></button>`).join("")||'<div class="mu" style="padding:10px">You are all caught up.</div>')+`<div class="row" style="padding:6px"><button class="g" data-bm="all">Mark all read</button><button class="g" data-bm="page">View all</button></div>`};
+  C._bellDraw=draw;
+  $("#bl").onclick=e=>{e.stopPropagation();needData();bm.style.display=bm.style.display==="none"?"block":"none";draw()};
+  bm.addEventListener("click",e=>{e.stopPropagation();const n=e.target.closest("[data-bn]"),a=e.target.closest("[data-bm]");
+    if(n){const it=notes(false).find(x=>x.key===n.dataset.bn);markRead([n.dataset.bn]);bm.style.display="none";draw();if(it)openItem(it)}
+    else if(a&&a.dataset.bm==="all"){markRead(notes(false).map(x=>x.key));draw()}
+    else if(a){bm.style.display="none";location.hash="#/notifications"}});
+  gi.addEventListener("click",e=>e.stopPropagation());gm.addEventListener("click",e=>e.stopPropagation(),true);
+  setTimeout(()=>{needData();draw()},1200);
+};
+if(!C._searchBound){C._searchBound=true;
+  document.addEventListener("click",()=>{["gsm","bm"].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display="none"})});
+  document.addEventListener("keydown",e=>{const t=e.target,typing=t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName),g=document.getElementById("gs");
+    if(g&&((e.key==="/"&&!typing)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"))){e.preventDefault();g.focus()}
+    if(e.key==="Escape"&&g&&document.activeElement===g){g.value="";g.blur();document.getElementById("gsm").style.display="none"}});
+  setInterval(()=>{if(C.P&&C._bellDraw&&document.getElementById("bb"))C._bellDraw()},30000);
+}
+
+/* ---------- Notifications page ---------- */
+C.pages.notifications={can:()=>true,render(el){
+  let scope="mine",view="unread";const team=C.P.role!=="acq";
+  el.innerHTML=`<div class="ph"><div><h1>Notifications</h1><div class="mu">Overdue and due-today tasks, leads with no recent activity, merchants waiting for handover. Calculated when you open the app.</div></div><button id="na">Mark all read</button></div>
+  <div class="tabs"><button data-v="unread">Unread</button><button data-v="all">All</button>${team?'<button data-s="mine">My records</button><button data-s="scope">My whole scope</button>':""}</div><div id="nl"></div>`;
+  const draw=()=>{const rd=readSet(),ns=notes(scope==="scope").filter(n=>view==="all"||!rd.has(n.key));
+    el.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v?b.dataset.v===view:b.dataset.s===scope));
+    $("#nl",el).innerHTML=ns.map(n=>`<div class="box row" data-nk="${esc(n.key)}" style="cursor:pointer;padding:10px 14px;margin-bottom:8px"><span><span class="tag ${ICO[n.type]||""}">${esc(n.type)}</span> <b>${esc(n.title)}</b><div class="mu">${esc(n.sub)}</div></span>${rd.has(n.key)?'<span class="mu">read</span>':""}</div>`).join("")||`<div class="box mu" style="text-align:center">${C.cache.leads?"Nothing here. You are all caught up.":"Loading…"}</div>`;
+    if(C._bellDraw)C._bellDraw()};
+  C.on(el,"click","[data-v],[data-s]",(e,t)=>{if(t.dataset.v)view=t.dataset.v;else scope=t.dataset.s;draw()});
+  C.on(el,"click","[data-nk]",(e,t)=>{const n=notes(scope==="scope").find(x=>x.key===t.dataset.nk);markRead([t.dataset.nk]);draw();if(n)openItem(n)});
+  $("#na",el).onclick=()=>{markRead(notes(scope==="scope").map(n=>n.key));draw()};
+  C.ensureLeads(draw);C.ensureMerchants(draw);draw();
 }};
 })();
 
