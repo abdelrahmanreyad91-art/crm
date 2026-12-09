@@ -144,6 +144,17 @@ th,td{padding:11px 14px}tr.r:hover td{background:color-mix(in srgb,var(--pr) 6%,
 a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:var(--pr);text-decoration:none}a.g:hover{background:var(--prs)}
 #qa{position:fixed;bottom:18px;inset-inline-end:18px;width:54px;height:54px;min-height:0;border-radius:50%;padding:0;z-index:25;display:flex;align-items:center;justify-content:center}#qa svg{width:24px;height:24px}
 @media print{.noprint{display:none!important}.side,.top,#toasts,#qa{display:none!important}.ov{position:static!important;background:none!important;backdrop-filter:none!important}.modal{box-shadow:none!important;border:0!important;max-width:100%!important;max-height:none!important;animation:none!important}.row button,.tabs{display:none!important}}
+.modal .ph h1{font-size:20px}.modal .ph{margin-bottom:10px}
+.kb{gap:14px;padding-bottom:14px;align-items:stretch}
+.kc{flex:0 0 300px;background:var(--sf2);border:1px solid var(--bd);border-radius:18px;padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 330px);min-height:220px}
+.kc-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-top:4px solid var(--c,var(--pr));background:var(--sf)}.kc-h b{flex:1}.kc-h .n{background:var(--sf2);border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700}
+.kc-b{padding:10px;overflow-y:auto;flex:1}.kk{padding:12px;border-radius:14px;margin-bottom:10px}
+.kk-top{display:flex;gap:10px;align-items:center}.av{width:38px;height:38px;border-radius:12px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.kk-name{flex:1;min-width:0}.kk-name b,.kk-name span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc{min-width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;border:2px solid currentColor;flex:none}.sc.Hot{color:var(--ok)}.sc.Warm{color:var(--wr)}.sc.Cold{color:var(--mu)}
+.kk-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 8px;font-size:12px;color:var(--mu)}.kk-meta svg{width:14px;height:14px;vertical-align:-2px}.kk-meta .w{color:var(--wr);font-weight:600}.kk-meta .b{color:var(--bad);font-weight:600}
+.kk-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px}.kk-foot a.g{padding:4px}
+@media(max-width:860px){.kc{flex-basis:84vw;max-height:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -280,7 +291,7 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
  {id:"notifications",label:"Notifications",icon:"bell"},
- {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline Board",icon:"kanban"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"calendar",label:"Follow-up Calendar",icon:"calendar"},{id:"quality",label:"Data quality",icon:"check"},{id:"archive",label:"Archive",icon:"archive"},{id:"team",label:"Team performance",icon:"chart"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
+ {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline",icon:"kanban"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"calendar",label:"Follow-up Calendar",icon:"calendar"},{id:"quality",label:"Data quality",icon:"check"},{id:"archive",label:"Archive",icon:"archive"},{id:"team",label:"Team performance",icon:"chart"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
  {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"store"}]},
  {id:"reports",label:"Reports",icon:"chart"},
  {id:"backup",label:"Backup & Restore",icon:"archive"},
@@ -1084,22 +1095,34 @@ const tierTag=n=>{const t=C.leadTier(n);return`<span class="tag ${t==="Hot"?"ok"
 const daysIn=r=>{const m=C.ms(r.stageChangedAt)||C.ms(r.createdAt);return m?Math.max(0,Math.floor((Date.now()-m)/864e5)):0};
 
 /* ---------- Pipeline Board ---------- */
+C.lastActivity=l=>{let best=null;const cut=s=>{s=String(s||"").replace(/\s+/g," ").trim();return s.length>90?s.slice(0,89)+"…":s};
+  (l.activities||[]).forEach(a=>{const at=Date.parse((a.date||"")+"T12:00:00")||a.at||0;if(at&&(!best||at>best.at))best={at,text:[a.type,a.outcome].filter(Boolean).join(" · ")+(a.notes?" — "+cut(a.notes):"")}});
+  (l.pnotes||[]).forEach(n=>{const at=n.at||0;if(at&&(!best||at>best.at))best={at,text:"Note — "+cut(n.text)}});
+  if(!best){const m=C.ms(l.lastActivityAt);if(m)best={at:m,text:""}}return best};
+C.keyPerson=l=>{const cs=(l.contacts||[]).filter(c=>c.name||c.phone),k=cs.find(c=>/decision|owner/i.test(c.role||"")&&c.name)||cs.find(c=>c.name)||cs[0];
+  return k?{name:k.name||"",phone:k.phone||(cs.find(c=>c.phone)||{}).phone||"",role:k.role||""}:{name:"",phone:"",role:""}};
 C.pages.pipeline={can:()=>C.can("leads","view"),render(el){
   const own=C.usersInScope(C.P,C.users).map(u=>`<option value="${esc(u.id)}">${esc(u.name||u.email)}</option>`).join("");
-  el.innerHTML=`<div class="ph"><div><h1>Pipeline Board</h1><div class="mu">Drag a card to another stage. Click a card for research, qualification and scoring.</div></div></div>
-  <div class="tools"><input id="pq" placeholder="Search brand, owner, contact…"><select id="po"><option value="">All owners</option>${own}</select></div><div id="pb" class="kb"><div class="box mu">Loading…</div></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Pipeline</h1><div class="mu">Board: drag a card to another stage. List: sortable table you can export.</div></div><div class="row" style="gap:6px"><button data-pv="board">Board</button><button data-pv="list">List</button></div></div><div id="ps" class="kpis"></div>
+  <div class="tools"><input id="pq" placeholder="Search brand, owner, contact, tag…"><select id="po"><option value="">All owners</option>${own}</select><select id="pt"><option value="">All scores</option><option>Hot</option><option>Warm</option><option>Cold</option></select><label class="li" style="cursor:pointer"><input type="checkbox" id="pc" style="width:auto;min-height:0"><span>Hide Won / Lost</span></label></div><div id="pb" class="kb"><div class="box mu">Loading…</div></div><div id="pl" style="display:none"></div>`;
+  const hue=id=>[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%360,ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
+  const fdate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  const card=(r,today)=>{const can=C.canEdit("leads",r),sc=C.leadScore(r),tier=C.leadTier(sc),d=daysIn(r),ph=((r.contacts||[]).find(c=>c.phone)||{}).phone,fu=r.nextFollowUp;
+    return`<div class="kk ${can?"mine":""}" draggable="${can}" data-id="${esc(r.id)}"><div class="kk-top"><span class="av" style="background:hsl(${hue(r.id)} 62% 46%)">${esc(ini(r.name))}</span><span class="kk-name"><b>${esc(r.name)}</b><span class="mu">${esc([C.lbl("businessCategories",r.category),C.lbl("businessSizes",r.size)].filter(Boolean).join(" · "))}</span></span><span class="sc ${tier}" title="Lead score: ${tier}">${sc}</span></div>
+    <div class="kk-meta">${r.branches?`<span>${C.ico("store")} ${esc(r.branches)}</span>`:""}<span class="${d>=30?"b":d>=14?"w":""}">${d}d in stage</span>${fu?`<span class="${fu<today?"b":fu===today?"w":""}">Follow-up ${esc(fdate(fu))}</span>`:""}</div>
+    <div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${C.prioTag(r.priority)}${(r.tags||[]).slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+    <div class="kk-foot"><span class="mu">${esc(String(r.ownerName||C.uname(r.ownerId)).split(" ")[0])}</span><span>${C.phoneLinks?C.phoneLinks(ph):""}</span></div></div>`};
   const draw=()=>{
-    const q=$("#pq",el).value.trim().toLowerCase(),o=$("#po",el).value;
-    const rows=(C.cache.leads||[]).filter(r=>!r.archived&&(!o||r.ownerId===o)&&(!q||[r.name,r.ownerName,(r.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q)));
-    const all=C.opts("stages",1),first=C.firstStage(),sts=all.filter(s=>s.active!==false||rows.some(r=>r.stage===s.id));
-    const sid=r=>sts.some(s=>s.id===r.stage)?r.stage:(first||{}).id;
-    $("#pb",el).innerHTML=sts.map(s=>{const rs=rows.filter(r=>sid(r)===s.id);
-      return`<div class="kc" data-st="${esc(s.id)}"><div class="row" style="margin-bottom:8px"><b><span class="pill" style="background:transparent;padding:0"><i style="background:${C.stageColor(s.id)}"></i>${esc(s.label)}</span></b><span class="mu">${rs.length}</span></div>`+
-      rs.sort((a,b)=>C.ms(b.updatedAt)-C.ms(a.updatedAt)).map(r=>{const can=C.canEdit("leads",r);
-        return`<div class="kk ${can?"mine":""}" draggable="${can}" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><div class="mu">${esc(C.lbl("businessCategories",r.category))}${r.size?" · "+esc(C.lbl("businessSizes",r.size)):""}${r.branches?" · "+esc(r.branches)+" br.":""}</div><div class="row" style="margin-top:6px;justify-content:flex-start">${tierTag(C.leadScore(r))}${C.prioTag(r.priority)}${(r.tags||[]).slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div><div class="mu" style="margin-top:6px">${esc(r.ownerName||C.uname(r.ownerId))} · ${daysIn(r)}d in stage</div></div>`}).join("")+(rs.length?"":'<div class="mu" style="text-align:center;padding:14px 0">Empty</div>')+`</div>`}).join("")||'<div class="box mu">No stages configured.</div>';
+    const q=$("#pq",el).value.trim().toLowerCase(),o=$("#po",el).value,tr=$("#pt",el).value,hide=$("#pc",el).checked,today=C.today();
+    const rows=(C.cache.leads||[]).filter(r=>!r.archived&&(!o||r.ownerId===o)&&(!tr||C.leadTier(C.leadScore(r))===tr)&&(!q||[r.name,r.ownerName,(r.tags||[]).join(" "),(r.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q)));
+    const all=C.opts("stages",1),first=C.firstStage(),sts=all.filter(s=>(s.active!==false||rows.some(r=>r.stage===s.id))&&!(hide&&s.terminal)),sid=r=>all.some(s=>s.id===r.stage)?r.stage:(first||{}).id,term=r=>(C.stage(r.stage)||{}).terminal;
+    const open=rows.filter(r=>!term(r));
+    $("#ps",el).innerHTML=[["Open leads",open.length],["Hot leads",open.filter(r=>C.leadTier(C.leadScore(r))==="Hot").length],["Follow-ups overdue",open.filter(r=>r.nextFollowUp&&r.nextFollowUp<today).length],["Stuck 14+ days",open.filter(r=>daysIn(r)>=14).length]].map(k=>`<div class="kpi"><span class="mu">${k[0]}</span><b>${k[1]}</b></div>`).join("");
+    $("#pb",el).innerHTML=sts.map(s=>{const rs=rows.filter(r=>sid(r)===s.id).sort((a,b)=>C.ms(b.updatedAt)-C.ms(a.updatedAt));
+      return`<div class="kc" data-st="${esc(s.id)}" style="--c:${C.stageColor(s.id)}"><div class="kc-h"><b>${esc(s.label)}</b><span class="n">${rs.length}</span></div><div class="kc-b">${rs.map(r=>card(r,today)).join("")||'<div class="mu" style="text-align:center;padding:18px 0">No leads</div>'}</div></div>`}).join("")||'<div class="box mu">No stages configured.</div>';
   };
   const pb=$("#pb",el);let drag=null;
-  pb.addEventListener("click",e=>{const k=e.target.closest(".kk");if(k)C.leadDetail(k.dataset.id)});
+  pb.addEventListener("click",e=>{if(e.target.closest("a,select"))return;const k=e.target.closest(".kk");if(k)C.leadDetail(k.dataset.id)});
   pb.addEventListener("dragstart",e=>{const k=e.target.closest(".kk");if(!k)return;drag=k.dataset.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",drag)}catch(x){}});
   pb.addEventListener("dragover",e=>{const c=e.target.closest(".kc");if(c&&drag){e.preventDefault();pb.querySelectorAll(".kc.dro").forEach(x=>x!==c&&x.classList.remove("dro"));c.classList.add("dro")}});
   pb.addEventListener("dragend",()=>{drag=null;pb.querySelectorAll(".dro").forEach(x=>x.classList.remove("dro"))});
@@ -1113,8 +1136,25 @@ C.pages.pipeline={can:()=>C.can("leads","view"),render(el){
       await C.changeStage(lead,st.id);C.toast("Moved to "+st.label,"ok");
     }catch(er){C.toast(er.message||String(er),"bad")}
   });
-  $("#pq",el).oninput=draw;$("#po",el).onchange=draw;
-  C.ensureLeads(draw);if(C.cache.leads)draw();
+  ["pq"].forEach(i=>$("#"+i,el).oninput=draw);["po","pt","pc"].forEach(i=>$("#"+i,el).onchange=draw);
+  let view=(()=>{try{return localStorage.getItem("crm_pv")==="list"?"list":"board"}catch(e){return"board"}})(),T=null;
+  const mkList=()=>{const dt=ms=>ms?C.fmtDate(ms):"",rows=()=>(C.cache.leads||[]).filter(r=>!r.archived).map(r=>({id:r.id,r,kp:C.keyPerson(r),la:C.lastActivity(r)}));
+    T=new C.Table({key:"pipelinelist",exportName:"pipeline",searchHint:"Search name, key person, number…",rowId:x=>x.id,rows,sort:{k:"lad",dir:"desc"},empty:"No leads yet.",
+      search:x=>[x.r.name,x.kp.name,x.kp.phone,C.lbl("businessCategories",x.r.category),x.la?x.la.text:"",(x.r.tags||[]).join(" ")].join(" "),
+      cols:[{k:"name",label:"Name",w:210,get:x=>x.r.name||"",html:x=>`<b>${esc(x.r.name)}</b>`},{k:"kp",label:"Key person",w:170,get:x=>x.kp.name,html:x=>esc(x.kp.name)+(x.kp.role?`<div class="mu">${esc(x.kp.role)}</div>`:"")},
+        {k:"num",label:"Number",w:190,get:x=>x.kp.phone,html:x=>esc(x.kp.phone)+(x.kp.phone&&C.phoneLinks?" "+C.phoneLinks(x.kp.phone):""),csv:x=>x.kp.phone},
+        {k:"ind",label:"Industry",w:170,get:x=>C.lbl("businessCategories",x.r.category)},{k:"stage",label:"Stage",w:140,get:x=>(C.stage(x.r.stage)||{}).label||"",html:x=>C.stagePill(x.r.stage)},
+        {k:"lad",label:"Last activity date",w:150,get:x=>x.la?x.la.at:null,html:x=>esc(dt(x.la&&x.la.at)),csv:x=>dt(x.la&&x.la.at)},{k:"la",label:"Last activity",w:340,get:x=>x.la?x.la.text:""},
+        {k:"owner",label:"Owner",w:150,hide:1,get:x=>x.r.ownerName||C.uname(x.r.ownerId)},{k:"score",label:"Lead score",w:110,hide:1,get:x=>C.leadScore(x.r)}],
+      filters:[{k:"stage",label:"Stage",type:"select",opts:()=>C.opts("stages",1).map(i=>({v:i.id,l:i.label})),test:(x,v)=>x.r.stage===v},{k:"ind",label:"Industry",type:"select",opts:()=>C.opts("businessCategories",1).map(i=>({v:i.id,l:i.label})),test:(x,v)=>x.r.category===v},
+        {k:"owner",label:"Owner",type:"select",opts:()=>C.usersInScope(C.P,C.users).map(u=>({v:u.id,l:u.name||u.email})),test:(x,v)=>x.r.ownerId===v},{k:"lad",label:"Last activity date",type:"date",test:(x,v)=>!!x.la&&C.dateIn(x.la.at,v)}],
+      onOpen:id=>C.leadDetail(id)});T.mount($("#pl",el))};
+  const setView=v=>{view=v;try{localStorage.setItem("crm_pv",v)}catch(e){}const L=v==="list";
+    el.querySelectorAll("[data-pv]").forEach(b=>b.classList.toggle("p",b.dataset.pv===v));
+    $("#pb",el).style.display=L?"none":"";$("#ps",el).style.display=L?"none":"";el.querySelector(".tools").style.display=L?"none":"";$("#pl",el).style.display=L?"":"none";
+    if(L){if(!T)mkList();else T.body()}};
+  el.querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>setView(b.dataset.pv));
+  C.ensureLeads(()=>{draw();if(T&&view==="list")T.body()});if(C.cache.leads)draw();setView(view);
 }};
 
 /* ---------- Lead Details ---------- */
@@ -1730,8 +1770,9 @@ C._importPage={render(el){
 }};
 C.importLeads=()=>{
   if(!C.can("leads","create"))return C.toast("You do not have permission to create leads.","bad");
-  C.modal(`<div class="row" style="margin-bottom:6px"><span></span><button class="g" id="cx" title="Close">${C.ico("x")}</button></div><div id="imp"></div>`,"lg");
-  $("#cx").onclick=C.closeModal;C._importPage.render($("#imp"));
+  C.modal('<div id="impbox"></div>',"lg");
+  const box=$("#impbox");C._importPage.render(box);
+  const ph=box.querySelector(".ph"),x=document.createElement("button");x.className="g";x.title="Close";x.innerHTML=C.ico("x");x.onclick=C.closeModal;if(ph)ph.appendChild(x);
 };
 })();
 
