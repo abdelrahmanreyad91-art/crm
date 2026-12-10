@@ -1308,8 +1308,8 @@ C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
     cols:[{k:"title",label:"Task",w:260,get:r=>r.title||"",html:r=>`<b>${esc(r.title)}</b>`},{k:"brand",label:"Brand",w:180,get:r=>r.brand||""},{k:"type",label:"Type",w:130,get:r=>r.type||""},{k:"due",label:"Due",w:110,get:r=>r.due||""},{k:"state",label:"Status",w:110,get:r=>r.state,html:r=>stTag(r.state)},{k:"src",label:"From activity",w:180,get:r=>r.src||""},{k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||""}],
     filters:[{k:"state",label:"Status",type:"select",allLabel:"All",opts:()=>[{v:"open",l:"Open"},{v:"overdue",l:"Overdue"},{v:"today",l:"Due today"},{v:"upcoming",l:"Upcoming"},{v:"done",l:"Done"}],test:(r,v)=>v==="open"?!r.done:r.state===v},
       {k:"owner",label:"Lead owner",type:"select",opts:own,test:(r,v)=>r.ownerId===v},{k:"type",label:"Type",type:"select",opts:()=>C.TASK_TYPES.map(x=>({v:x,l:x})),test:(r,v)=>r.type===v},{k:"due",label:"Due date",type:"date",test:(r,v)=>(!v.from||r.due>=v.from)&&(!v.to||r.due<=v.to)}],
-    rowActions:r=>C.canEdit("leads",lead(r.leadId)||{})?`<button class="g" data-ra="${r.done?"reopen":"done"}" data-id="${esc(r.id)}" title="${r.done?"Reopen":"Mark done"}">${C.ico("check")}</button>`:"",
-    onAction:async(a,id)=>{const [lid,tid]=id.split(":");try{await C.taskToggle(lid,tid,a==="done");if(a!=="done")C.toast("Reopened","ok")}catch(e){C.toast(e.message||String(e),"bad")}},
+    rowActions:r=>C.canEdit("leads",lead(r.leadId)||{})?`<button class="g" data-ra="${r.done?"reopen":"done"}" data-id="${esc(r.id)}" title="${r.done?"Reopen":"Mark done"}">${C.ico("check")}</button><button class="g d" data-ra="delete" data-id="${esc(r.id)}" title="Delete task">${C.ico("trash")}</button>`:"",
+    onAction:async(a,id)=>{const [lid,tid]=id.split(":");try{if(a==="delete")await C.deleteTask(lid,tid);else{await C.taskToggle(lid,tid,a==="done");if(a!=="done")C.toast("Reopened","ok")}}catch(e){C.toast(e.message||String(e),"bad")}},
     onOpen:id=>C.leadDetail(id.split(":")[0])});
     T.f={state:"open"};T.fopen=true;T.mount($("#tt",el))};
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};
@@ -1831,13 +1831,13 @@ C.pages.calendar={can:()=>C.can("tasks","view"),render(el){
   let ws=C.weekStart(C.today(),0);const dn=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
   el.innerHTML=`<div class="ph"><div><h1>Follow-up Calendar</h1><div class="mu">Tasks by due date. Weeks start on Sunday (Friday and Saturday are the weekend).</div></div><div class="row" style="gap:8px"><button id="cp" title="Previous week">${C.ico("l")}</button><button id="ct">This week</button><button id="cn" title="Next week">${C.ico("r")}</button></div></div><div id="co"></div><div id="cw"></div>`;
   const item=t=>{const can=C.canEdit("leads",(C.cache.leads||[]).find(l=>l.id===t.leadId)||{});
-    return`<div class="box" data-lead="${esc(t.leadId)}" style="padding:8px 10px;margin-bottom:6px;cursor:pointer"><div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-td="${esc(t.leadId)}|${esc(t.tid)}" ${t.done?"checked":""} ${can?"":"disabled"} style="width:auto;min-height:0;margin-top:3px"><span style="flex:1;min-width:0;${t.done?"text-decoration:line-through;opacity:.6":""}"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)} · ${esc(t.type||"")}</div></span><a class="g" href="${C.gcalUrl(t)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Add to Google Calendar">${C.ico("calendar")}</a></div></div>`};
+    return`<div class="box" data-lead="${esc(t.leadId)}" style="padding:8px 10px;margin-bottom:6px;cursor:pointer"><div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-td="${esc(t.leadId)}|${esc(t.tid)}" ${t.done?"checked":""} ${can?"":"disabled"} style="width:auto;min-height:0;margin-top:3px"><span style="flex:1;min-width:0;${t.done?"text-decoration:line-through;opacity:.6":""}"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)} · ${esc(t.type||"")}</div></span><a class="g" href="${C.gcalUrl(t)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Add to Google Calendar">${C.ico("calendar")}</a>${can?`<button class="g d" data-tdel="${esc(t.leadId)}|${esc(t.tid)}" title="Delete task">${C.ico("trash")}</button>`:""}</div></div>`};
   const draw=()=>{const today=C.today(),T=C.flatTasks(C.cache.leads,today),od=T.filter(t=>t.state==="overdue");
     $("#co",el).innerHTML=od.length?`<div class="box" style="border-color:var(--bad)"><h3 style="margin-bottom:8px;color:var(--bad)">Overdue (${od.length})</h3>${od.sort((a,b)=>a.due.localeCompare(b.due)).map(item).join("")}</div>`:"";
     $("#cw",el).innerHTML=`<div class="mu" style="margin:6px 0">${esc(dn(ws))} – ${esc(dn(C.addDays(ws,6)))}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${Array.from({length:7},(_,i)=>{const d=C.addDays(ws,i),ts=T.filter(t=>t.due===d);
       return`<div class="kc" style="flex:none;${d===today?"outline:2px solid var(--pr)":""}"><div class="row" style="margin-bottom:6px"><b>${esc(dn(d))}</b><span class="mu">${ts.length}</span></div>${ts.map(item).join("")||'<div class="mu">—</div>'}</div>`}).join("")}</div>`};
   $("#cp",el).onclick=()=>{ws=C.addDays(ws,-7);draw()};$("#cn",el).onclick=()=>{ws=C.addDays(ws,7);draw()};$("#ct",el).onclick=()=>{ws=C.weekStart(C.today(),0);draw()};
-  C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("input,a"))return;C.leadDetail(t.dataset.lead)});
+  C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("input,a,button"))return;C.leadDetail(t.dataset.lead)});
   el.addEventListener("change",async e=>{const x=e.target.closest("[data-td]");if(!x)return;const[l,id]=x.dataset.td.split("|");try{await C.taskToggle(l,id,x.checked)}catch(er){x.checked=!x.checked;C.toast(er.message||String(er),"bad")}});
   C.ensureLeads(draw);if(C.cache.leads)draw();else draw();
 }};
@@ -2357,8 +2357,7 @@ if(!C._x6){C._x6=true;
     if(b){const l=lead(b.dataset.lid);if(!l)return;const arch=b.dataset.act2==="archive";
       if(!(await C.confirm(arch?"Archive this lead?":"Restore this lead?",arch?"“"+l.name+"” will be hidden from the active lists. Its history is kept and a System Admin can restore it.":"It returns to the active lists.",arch?"Archive":"Restore",arch)))return;
       try{await C.archive(C.COL.leads,"leads",l,arch);C.toast(arch?"Archived":"Restored","ok");C.closeModal()}catch(er){C.toast(er.message||String(er),"bad")}}
-    if(d){const[lid,tid]=d.dataset.tdel.split("|");if(!(await C.confirm("Delete this task?","The lead’s next follow-up date is updated.","Delete",true)))return;
-      try{await C.taskUpdate(lid,a=>a.filter(t=>t.id!==tid));await C.audit({action:"task.delete",recType:"leads",recId:lid,section:"tasks",after:{task:tid},rec:lead(lid)});C.toast("Deleted","ok");C.leadDetail(lid,"tasks")}catch(er){C.toast(er.message||String(er),"bad")}}});
+    if(d){const[lid,tid]=d.dataset.tdel.split("|"),inLead=!!document.querySelector("#tbody");if(await C.deleteTask(lid,tid)&&inLead)C.leadDetail(lid,"tasks")}});
 }
 })();
 
@@ -2383,6 +2382,19 @@ C.applyCompletion=(d,tid,f,now,by)=>{let tk=null;const ts=(d.tasks||[]).map(t=>{
 /* ---------- completion dialog ---------- */
 const tt0=C.taskToggle;
 C.taskToggle=async(leadId,tid,done)=>{if(!done)return tt0(leadId,tid,done);const l=lead(leadId),t=l&&(l.tasks||[]).find(x=>x.id===tid);if(!t||t.done)return;setTimeout(()=>C.taskDoneDialog(leadId,tid),60)};
+C.newTaskWindow=(leadId,actId,onDone)=>{
+  const l=lead(leadId);if(!l)return onDone();
+  C.modal(`<div class="row"><h3>New task</h3><button class="g" id="cx">${C.ico("x")}</button></div><div class="mu" style="margin:4px 0 10px">${esc(l.name)}</div>
+  <div class="g2"><div class="fu"><label class="lb">Task *</label><input id="ntt" value="Call"></div><div><label class="lb">Type</label><select id="nty">${C.TASK_TYPES.map(x=>`<option ${x==="Call"?"selected":""}>${x}</option>`).join("")}</select></div><div><label class="lb">Due date *</label><input id="ntd" type="date" value="${C.nextWorkDay(C.today())}"></div></div>
+  <div class="err" id="ce"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="sk">Skip</button><button class="p" id="sv">${C.ico("save")}Save task</button></div>`,"sm");
+  $("#cx").onclick=$("#sk").onclick=()=>onDone();
+  $("#sv").onclick=async()=>{const title=$("#ntt").value.trim().slice(0,200),due=$("#ntd").value;if(!title)return $("#ce").textContent="Write the task.";if(!ISO.test(due))return $("#ce").textContent="Choose a due date.";
+    $("#sv").disabled=true;
+    try{const nt={id:C.id(),title,type:$("#nty").value,due,done:false,fromActivity:actId,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
+      await C.taskUpdate(leadId,ts=>ts.some(x=>!x.done&&x.due===due&&x.title===title)?ts:[...ts,nt],(ts,d)=>({activities:(d.activities||[]).map(a=>a.id===actId?{...a,taskId:(ts.find(x=>x.fromActivity===actId)||ts.find(x=>!x.done&&x.due===due&&x.title===title)||{}).id||a.taskId}:a)}));
+      C.toast("Task created","ok");onDone()}
+    catch(e){$("#sv").disabled=false;$("#ce").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
+};
 C.taskDoneDialog=(leadId,tid)=>{
   const l=lead(leadId),t=l&&(l.tasks||[]).find(x=>x.id===tid);if(!l||!t||t.done)return;
   if(!C.canEdit("leads",l))return C.toast("Only the lead owner can complete its tasks.","bad");
@@ -2390,28 +2402,36 @@ C.taskDoneDialog=(leadId,tid)=>{
   C.modal(`<div class="row"><h3>Complete task</h3><button class="g" id="cx">${C.ico("x")}</button></div><div class="mu" style="margin:4px 0 10px">${esc(t.title)} · ${esc(l.name)}</div>
   ${call?'<label class="lb">Did they answer? *</label><select id="co"><option value="">Select…</option><option>Answered</option><option>No answer</option><option>Busy</option></select>':""}
   <label class="lb" style="margin-top:8px">What happened? <span id="cnr">${call?"":"*"}</span></label><textarea id="cn" rows="3"></textarea>
-  <label class="li" style="cursor:pointer;margin-top:10px"><input type="checkbox" id="nt" style="width:auto;min-height:0"><span>Create a new task for this lead</span></label>
-  <div id="nb" style="display:none"><div class="g2" style="margin-top:6px"><div><label class="lb">Task</label><input id="ntt" value="Call"></div><div><label class="lb">Type</label><select id="nty">${C.TASK_TYPES.map(x=>`<option ${x==="Call"?"selected":""}>${x}</option>`).join("")}</select></div><div><label class="lb">Due date *</label><input id="ntd" type="date" value="${C.nextWorkDay(C.today())}"></div></div></div>
   <div style="margin-top:10px"><label class="lb">Stage (now: ${esc(cur.label||"—")})</label><select id="stg">${sts.map(s=>`<option value="${esc(s.id)}" ${s.id===l.stage?"selected":""}>${esc(s.label)}</option>`).join("")}</select></div>
+  <label class="li" style="cursor:pointer;margin-top:10px"><input type="checkbox" id="nt" style="width:auto;min-height:0"><span>Create a new task for this lead (a window opens after saving)</span></label>
   <div class="err" id="ce"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="cc">Cancel</button><button class="p" id="cv">${C.ico("check")}Mark as done</button></div>`,"sm");
   const back=()=>{if(wasDetail)C.leadDetail(leadId,"tasks");else{C.closeModal();document.querySelectorAll("input[data-td]").forEach(x=>{if(x.dataset.td.endsWith("|"+tid))x.checked=false})}};
   $("#cx").onclick=$("#cc").onclick=back;
-  $("#nt").onchange=e=>{$("#nb").style.display=e.target.checked?"":"none"};
   if(call)$("#co").onchange=e=>{$("#cnr").textContent=e.target.value==="Answered"?"*":"(optional)"};
-  $("#cv").onclick=async()=>{const f={outcome:call?$("#co").value:"",notes:$("#cn").value.trim().slice(0,2000),newTask:$("#nt").checked?{title:($("#ntt").value.trim()||"Follow up").slice(0,200),type:$("#nty").value,due:$("#ntd").value}:null};
+  $("#cv").onclick=async()=>{const f={outcome:call?$("#co").value:"",notes:$("#cn").value.trim().slice(0,2000),newTask:null},wantNew=$("#nt").checked;
     const er=C.completionErrors(t,f);if(er)return $("#ce").textContent=er;$("#cv").disabled=true;const by={actId:C.id(),newId:C.id(),today:C.today(),id:C.P.id,name:C.P.name||C.P.email},ns=C.stage($("#stg").value);
     try{await C._run(leadId,d=>{const r=C.applyCompletion(d,tid,f,Date.now(),by);if(!r)throw new Error("This task is already completed or no longer exists.");return{patch:{...r.patch,lastActivityAt:C.TS()}}});
-      await C.audit({action:"task.done",recType:"leads",recId:leadId,section:"tasks",after:{task:tid,outcome:f.outcome,newTask:f.newTask?f.newTask.due:null},rec:l});C.toast("Task completed","ok")}
+      await C.audit({action:"task.done",recType:"leads",recId:leadId,section:"tasks",after:{task:tid,outcome:f.outcome,newTask:wantNew},rec:l});C.toast("Task completed","ok")}
     catch(e){$("#cv").disabled=false;return $("#ce").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}
-    if(ns&&ns.id!==l.stage){const L2=lead(leadId)||l;
-      try{if(ns.terminal==="lost"){C.stageDialog(L2);$("#ns").value=ns.id;$("#ns").onchange();return}
-        if(ns.terminal==="won"&&!(await C.confirm("Mark as Won?","“"+l.name+"” becomes a merchant (same lead ID).","Mark as Won"))){C.toast("The task is done; the stage was not changed.","ok")}
-        else{await C.changeStage(L2,ns.id);C.toast("Stage changed to "+ns.label,"ok")}}
-      catch(e){C.toast("The task is done, but the stage was not changed: "+(e.message||e),"bad")}}
-    back()};
+    const finish=async()=>{
+      if(ns&&ns.id!==l.stage){const L2=lead(leadId)||l;
+        try{if(ns.terminal==="lost"){C.stageDialog(L2);$("#ns").value=ns.id;$("#ns").onchange();return}
+          if(ns.terminal==="won"&&!(await C.confirm("Mark as Won?","“"+l.name+"” becomes a merchant (same lead ID).","Mark as Won"))){C.toast("The task is done; the stage was not changed.","ok")}
+          else{await C.changeStage(L2,ns.id);C.toast("Stage changed to "+ns.label,"ok")}}
+        catch(e){C.toast("The task is done, but the stage was not changed: "+(e.message||e),"bad")}}
+      back()};
+    if(wantNew)C.newTaskWindow(leadId,by.actId,finish);else await finish()};
 };
 })();
 
+/* ===== delete task (shared) ===== */
+(function(){const C=window.CRM;
+C.deleteTask=async(leadId,tid)=>{const l=(C.cache.leads||[]).find(x=>x.id===leadId),t=l&&(l.tasks||[]).find(x=>x.id===tid);if(!t)return false;
+  if(!C.canEdit("leads",l)){C.toast("Only the lead owner can delete its tasks.","bad");return false}
+  if(!(await C.confirm("Delete this task?","“"+t.title+"” for "+l.name+" will be removed."+(t.done?" The activity logged when it was completed stays on the timeline.":" The lead’s next follow-up date is updated."),"Delete",true)))return false;
+  try{await C.taskUpdate(leadId,a=>a.filter(x=>x.id!==tid));await C.audit({action:"task.delete",recType:"leads",recId:leadId,section:"tasks",after:{task:tid,title:t.title,due:t.due},rec:l});C.toast("Task deleted","ok");return true}
+  catch(e){C.toast(e.message||String(e),"bad");return false}};
+})();
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
 document.documentElement.dataset.theme=localStorage.getItem("crm_theme")||"light";
 CRM.init();
