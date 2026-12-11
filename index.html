@@ -174,7 +174,7 @@ window.FIREBASE_CONFIG={apiKey:"AIzaSyBXPqaJ9wgW9bd-PgNlE39pRhHRooUobkQ",authDom
 (function(){
 const C=window.CRM=window.CRM||{};
 C.pages={};C.cache={};C._unsubs=[];C.P=null;C.users=[];C.userMap={};
-const $=(s,r)=>{if(r)return r.querySelector(s);const m=document.getElementById("md");return(m&&m.querySelector(s))||document.querySelector(s)},$$=(s,r=document)=>[...r.querySelectorAll(s)],$$old=(s,r=document)=>[...r.querySelectorAll(s)];
+const $=(s,r)=>{if(r)return r.querySelector(s);const q=i=>{const m=document.getElementById(i);return m&&m.querySelector(s)};return q("md2")||q("md")||document.querySelector(s)},$$=(s,r=document)=>[...r.querySelectorAll(s)],$$old=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 Object.assign(C,{$,$$,esc});
 const IC={dash:'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
