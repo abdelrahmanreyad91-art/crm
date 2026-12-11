@@ -156,6 +156,7 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
 .kk-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:12px}.kk-foot a.g{padding:4px}
 @media(max-width:860px){.kc{flex-basis:84vw;max-height:none}}
 .acol{position:sticky;inset-inline-end:0;background:var(--sf);z-index:2;box-shadow:-8px 0 12px -10px rgba(0,0,0,.25)}th.acol{background:var(--sf2)}tr.r:hover td.acol{background:color-mix(in srgb,var(--pr) 6%,var(--sf))}
+.vtabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;margin-bottom:12px}.vtabs button{flex:none}.vbody .ph{justify-content:flex-end}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -291,11 +292,11 @@ C.setTheme=async t=>{C.applyTheme(t);if(C.P){C.P.prefs={...C.P.prefs,theme:t};tr
 /* ---------- shell + router ---------- */
 C.NAV=[
  {id:"dashboard",label:"Dashboard",icon:"dash"},
- {id:"notifications",label:"Notifications",icon:"bell"},
- {g:"Lead Acquisition",items:[{id:"leads",label:"Leads",icon:"leads"},{id:"pipeline",label:"Pipeline",icon:"kanban"},{id:"activities",label:"Activities",icon:"pulse"},{id:"tasks",label:"Tasks & Follow-ups",icon:"tasks"},{id:"silent",label:"Not contacted",icon:"pulse"},{id:"quality",label:"Data quality",icon:"check"},{id:"archive",label:"Archive",icon:"archive"},{id:"team",label:"Team performance",icon:"chart"},{id:"contacts",label:"Contacts",icon:"contacts"},{id:"competitors",label:"Competitor Analysis",icon:"target"}]},
- {g:"Merchants",items:[{id:"merchants",label:"Merchant Portfolio",icon:"store"}]},
+ {id:"leads",label:"Leads",icon:"leads"},
+ {id:"tasks",label:"Tasks",icon:"tasks"},
+ {id:"merchants",label:"Merchants",icon:"store"},
+ {id:"data",label:"Contacts & data",icon:"contacts"},
  {id:"reports",label:"Reports",icon:"chart"},
- {id:"backup",label:"Backup & Restore",icon:"archive"},
  {id:"config",label:"Configuration",icon:"settings"}
 ];
 const pageOk=id=>{const p=C.pages[id];return !!p&&(!p.can||p.can())};
@@ -320,6 +321,7 @@ C.route=()=>{
   if(!C.P)return;
   let id=(location.hash.replace(/^#\/?/,"")||"").split("?")[0];
   if(!id)id=localStorage.getItem("crm_last_"+C.P.id)||"dashboard";
+  {const al=C.ALIAS&&C.ALIAS[id];if(al){try{localStorage.setItem("crm_v_"+al[0],al[1])}catch(e){}id=al[0]}}
   if(!pageOk(id))id="dashboard";
   localStorage.setItem("crm_last_"+C.P.id,id);
   $$(".nv").forEach(b=>b.classList.toggle("on",b.dataset.nav===id));
@@ -2433,20 +2435,6 @@ if(!C._x8){C._x8=true;
     catch(er){C.toast("Could not save: "+(er.code==="permission-denied"?"permission denied (check the Firestore rules).":(er.message||er)),"bad")}});
 }
 
-/* ---------- Tasks page with three views ---------- */
-const tp=C.pages.tasks.render;
-C.openTasksView=v=>{try{localStorage.setItem("crm_tv",v)}catch(e){}location.hash="#/tasks"};
-C.pages.tasks.render=function(el){
-  const V=[["list","All tasks",tp,C.pages.tasks],["today","Call today",C.pages.calltoday.render,C.pages.calltoday],["cal","Calendar",C.pages.calendar.render,C.pages.calendar]];
-  let cur=(()=>{try{return localStorage.getItem("crm_tv")}catch(e){return""}})();if(!V.some(v=>v[0]===cur))cur="list";
-  el.innerHTML=`<div class="tabs">${V.map(v=>`<button data-tv="${v[0]}">${v[1]}</button>`).join("")}</div><div id="tvb"></div>`;
-  const show=k=>{cur=k;try{localStorage.setItem("crm_tv",k)}catch(e){}
-    el.querySelectorAll("[data-tv]").forEach(b=>b.classList.toggle("on",b.dataset.tv===k));
-    const box=$("#tvb",el);box.innerHTML="";const sub=document.createElement("div");box.appendChild(sub);const v=V.find(x=>x[0]===k);v[2].call(v[3],sub);
-    if(k!=="list"){const ph=sub.querySelector(".ph");if(ph){if(ph.children.length>1)ph.firstElementChild.style.display="none";else ph.style.display="none"}}};
-  el.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>show(b.dataset.tv));show(cur);
-};
-
 /* ---------- Discovery (now also holds the old Research fields; contacts come from the lead) ---------- */
 C.discoveryBind=(box,r,ro,save)=>{
   const root=box.querySelector("#dsc"),d0=r.discovery||{},rs=r.research||{},pf=d0.profile||{},dis=ro?"disabled":"",legacy=!d0.profile&&Object.values(rs).some(x=>x);
@@ -2505,6 +2493,33 @@ C.discoveryBind=(box,r,ro,save)=>{
   };
   render();
 };
+})();
+
+/* ===== extras9.js ===== */
+/* Compact sidebar: related pages become tabs of one page. Old links keep working through aliases. */
+(function(){
+const C=window.CRM,P=C.pages;
+const O={};["leads","pipeline","tasks","calltoday","calendar","activities","silent","contacts","competitors","quality","archive","reports","team","config","backup"].forEach(k=>O[k]=P[k]);
+const okv=v=>!!v.page&&(!v.page.can||v.page.can());
+C.openView=(id,view)=>{try{localStorage.setItem("crm_v_"+id,view)}catch(e){}if(location.hash==="#/"+id)C.route();else location.hash="#/"+id};
+C.openTasksView=v=>C.openView("tasks",v);
+const compose=(id,views)=>{P[id]={can:()=>views.some(okv),render(el){
+  const vis=views.filter(okv);if(!vis.length)return;
+  let cur=(()=>{try{return localStorage.getItem("crm_v_"+id)}catch(e){return""}})();if(!vis.some(v=>v.k===cur))cur=vis[0].k;
+  try{if(location.hash!=="#/"+id)history.replaceState(null,"","#/"+id)}catch(e){}
+  el.innerHTML=(vis.length>1?`<div class="tabs vtabs">${vis.map(v=>`<button data-vt="${v.k}">${v.label}</button>`).join("")}</div>`:"")+'<div class="vbody"></div>';
+  const show=k=>{cur=k;try{localStorage.setItem("crm_v_"+id,k)}catch(e){}
+    el.querySelectorAll("[data-vt]").forEach(b=>b.classList.toggle("on",b.dataset.vt===k));
+    const body=el.querySelector(".vbody");body.innerHTML="";const sub=document.createElement("div");body.appendChild(sub);const v=vis.find(x=>x.k===k);
+    v.page.render.call(v.page,sub);
+    const ph=sub.querySelector(".ph");if(ph){if(ph.children.length>1)ph.firstElementChild.style.display="none";else ph.style.display="none"}};
+  el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(cur)}}};
+compose("leads",[{k:"list",label:"List",page:O.leads},{k:"board",label:"Board",page:O.pipeline}]);
+compose("tasks",[{k:"list",label:"All tasks",page:O.tasks},{k:"today",label:"Call today",page:O.calltoday},{k:"cal",label:"Calendar",page:O.calendar},{k:"activities",label:"Activities",page:O.activities},{k:"silent",label:"Not contacted",page:O.silent}]);
+compose("data",[{k:"contacts",label:"Contacts",page:O.contacts},{k:"competitors",label:"Competitors",page:O.competitors},{k:"quality",label:"Data quality",page:O.quality},{k:"archive",label:"Archive",page:O.archive}]);
+compose("reports",[{k:"reports",label:"Reports",page:O.reports},{k:"team",label:"Team performance",page:O.team}]);
+compose("config",[{k:"config",label:"Configuration",page:O.config},{k:"backup",label:"Backup & Restore",page:O.backup}]);
+C.ALIAS={pipeline:["leads","board"],activities:["tasks","activities"],calltoday:["tasks","today"],calendar:["tasks","cal"],silent:["tasks","silent"],quality:["data","quality"],archive:["data","archive"],contacts:["data","contacts"],competitors:["data","competitors"],team:["reports","team"],backup:["config","backup"]};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
