@@ -157,8 +157,30 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
 @media(max-width:860px){.kc{flex-basis:84vw;max-height:none}}
 .acol{position:sticky;inset-inline-end:0;background:var(--sf);z-index:2;box-shadow:-8px 0 12px -10px rgba(0,0,0,.25)}th.acol{background:var(--sf2)}tr.r:hover td.acol{background:color-mix(in srgb,var(--pr) 6%,var(--sf))}
 .vtabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;margin-bottom:12px}.vtabs button{flex:none}.vbody .ph{justify-content:flex-end}
+.tbl td.sc1,.tbl th.sc1{position:sticky;inset-inline-start:0;z-index:1;background:var(--sf);box-shadow:8px 0 10px -10px rgba(0,0,0,.35)}.tbl th.sc1,.tbl th.sc0{background:var(--sf2)}.tbl td.sc0,.tbl th.sc0{position:sticky;inset-inline-start:0;z-index:2;background:var(--sf)}.tbl.hasbulk td.sc1,.tbl.hasbulk th.sc1{inset-inline-start:44px}tr.r:hover td.sc1,tr.r:hover td.sc0{background:color-mix(in srgb,var(--pr) 6%,var(--sf))}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.chip{border-radius:99px;padding:6px 12px;min-height:0;font-size:13px}.chip b{margin-inline-start:6px;background:var(--sf2);padding:0 7px;border-radius:99px;font-weight:600}.chip.on{background:var(--prs);border-color:var(--pr);color:var(--pr)}
+#nv{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);display:flex;gap:12px;align-items:center}#nv button{min-height:0;padding:5px 12px}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px}.dh h1{margin:0 0 2px}
+.seg{display:inline-flex;background:var(--sf2);border-radius:12px;padding:3px}.seg button{border:0;background:transparent;padding:6px 16px;border-radius:9px;min-height:0}.seg button.on{background:var(--sf);box-shadow:var(--sh);font-weight:600}
+.dks{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.dk{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i l" "v v" "d d";gap:2px 10px;align-items:center;text-align:start;background:var(--sf);border:1px solid var(--bd);border-radius:18px;padding:14px 16px;box-shadow:var(--sh);min-height:0;cursor:pointer}.dk:hover{border-color:var(--pr);transform:translateY(-2px)}
+.dk-i{grid-area:i;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--prs);color:var(--pr)}.dk-i.warn{background:color-mix(in srgb,var(--wr) 16%,transparent);color:var(--wr)}.dk-i.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}.dk-i.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.dk-l{grid-area:l;color:var(--mu);font-size:13px}.dk-v{grid-area:v;font-size:32px;font-weight:700;letter-spacing:-1.2px;line-height:1.1;margin-top:8px}.dk-d{grid-area:d;font-size:12px;color:var(--mu);margin-top:2px}.dk-d.up{color:var(--ok);font-weight:600}.dk-d.down{color:var(--bad);font-weight:600}
+.dg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:14px}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}
+@media(max-width:1180px){.c4{grid-column:span 6}}@media(max-width:760px){.c4,.c6{grid-column:span 12}.dks{grid-template-columns:1fr 1fr}.dk-v{font-size:26px}}
+.dcard{background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:16px 18px;box-shadow:var(--sh);min-width:0}.dcard h3{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}.dcard h3 a{font-size:12px;font-weight:500;color:var(--pr);cursor:pointer}
+.ag{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--bd);cursor:pointer}.ag:first-of-type{border-top:0}
+.fn{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}.fn .nm{width:100px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fn .bar{flex:1;height:10px;background:var(--sf2);border-radius:99px;overflow:hidden}.fn .bar i{display:block;height:100%;border-radius:99px}.fn b{width:68px;text-align:end;flex:none}
+.mix{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--sf2)}.mix i{display:block;height:100%}
+.att{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd);cursor:pointer}.att:first-of-type{border-top:0}.att .n{min-width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--sf2)}.att .n.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}.att .n.warn{background:color-mix(in srgb,var(--wr) 16%,transparent);color:var(--wr)}
+.tile3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tile3>div{background:var(--sf2);border-radius:14px;padding:14px 8px;text-align:center}.tile3 b{font-size:26px;display:block;letter-spacing:-1px}
+@media(max-width:860px){.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}
+.tbl.stack{border:0;box-shadow:none;background:none;overflow:visible}.tbl.stack table{min-width:0!important;table-layout:auto!important;width:100%}.tbl.stack thead{display:none}.tbl.stack tbody,.tbl.stack tr,.tbl.stack td{display:block}
+.tbl.stack tr.r{background:var(--sf);border:1px solid var(--bd);border-radius:16px;margin-bottom:10px;padding:8px 14px;box-shadow:var(--sh)}.tbl.stack td{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border:0;text-align:end;position:static!important;box-shadow:none!important;background:none!important;min-width:0}
+.tbl.stack td:before{content:attr(data-label);color:var(--mu);font-size:12px;text-align:start;flex:none;max-width:40%}.tbl.stack td.sc1{display:block;font-size:16px;font-weight:700;text-align:start}.tbl.stack td.sc1:before{display:none}.tbl.stack td.sc0{display:block;text-align:start}.tbl.stack td.acol{justify-content:flex-end}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>window.CRM_BUILD="20261212-010525";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -473,9 +495,10 @@ C.audit=async a=>{
   catch(e){console.warn("audit failed",e)}
 };
 C.live=(key,q,cb)=>{
-  C._unsubs.push(q.onSnapshot(s=>{C.cache[key]=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));cb&&cb()},e=>C.toast("Could not load "+key+": "+(e.code||e.message),"bad")));
+  const u=q.onSnapshot(s=>{C._reads=(C._reads||0)+(s.docChanges?s.docChanges().length:(s.size||0));C.cache[key]=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}));cb&&cb()},e=>C.toast("Could not load "+key+": "+(e.code||e.message),"bad"));
+  C._unsubs.push(u);(C._liveUn=C._liveUn||{})[key]=u;
 };
-C.liveLeads=cb=>C.live("leads",C.scopeQuery(C.db.collection(C.COL.leads)).limit(1500),cb);
+C.liveLeads=cb=>C.live("leads",C.scopeQuery(C.db.collection(C.COL.leads)).limit(C.cache._lim||1500),cb);
 /* ---------- archive / restore ---------- */
 C.archive=async(col,res,rec,flag,reason)=>{
   if(flag&&!C.canArchive(res,rec))throw new Error("You can only archive your own records.");
@@ -614,7 +637,7 @@ C.Table=class{
     const cols=this.vis(),bulk=o.bulk||[],sel=this.sel,pageAll=pg.items.length&&pg.items.every(r=>sel.has(o.rowId(r)));
     const nums=C.pageNums(pg.page,pg.pages);
     this.root.querySelector(".tb").innerHTML=`${sel.size?`<div class="box row" style="padding:8px 12px;border-color:var(--pr);background:var(--prs)"><b>${sel.size} selected</b><div class="row" style="gap:6px">${bulk.map((b,i)=>`<button data-t="bk" data-i="${i}" class="${b.danger?"d":""}">${b.icon?C.ico(b.icon):""}${esc(b.label)}</button>`).join("")}${o.exportName?`<button data-t="exs">${C.ico("download")}Export selected</button>`:""}<button class="g" data-t="sc">Clear</button></div></div>`:""}
-    <div class="tbl"><table style="table-layout:fixed;min-width:${cols.reduce((a,c)=>a+(this.widths[c.k]||c.w||140),bulk.length?44:0)+(o.rowActions?120:0)}px"><thead><tr>${bulk.length?`<th style="width:44px"><input type="checkbox" data-t="sp" ${pageAll?"checked":""}></th>`:""}${cols.map(c=>`<th draggable="true" data-col="${c.k}" style="width:${this.widths[c.k]||c.w||140}px" data-t="so" data-k="${c.k}">${esc(c.label)}${this.sort&&this.sort.k===c.k?(this.sort.dir==="asc"?" ▲":" ▼"):""}<span class="rz" data-rz="${c.k}"></span></th>`).join("")}${o.rowActions?'<th class="acol" style="width:120px"></th>':""}</tr></thead><tbody>${pg.items.map(r=>{const id=o.rowId(r);return`<tr class="r" data-id="${esc(id)}">${bulk.length?`<td><input type="checkbox" data-t="sr" data-id="${esc(id)}" ${sel.has(id)?"checked":""}></td>`:""}${cols.map(c=>`<td>${c.html?c.html(r):esc(c.get(r))}</td>`).join("")}${o.rowActions?`<td class="nw acol" style="text-align:end">${o.rowActions(r)}</td>`:""}</tr>`}).join("")}</tbody></table></div>
+    <div class="tbl stack ${bulk.length?"hasbulk":""}"><table style="table-layout:fixed;min-width:${cols.reduce((a,c)=>a+(this.widths[c.k]||c.w||140),bulk.length?44:0)+(o.rowActions?120:0)}px"><thead><tr>${bulk.length?`<th class="sc0" style="width:44px"><input type="checkbox" data-t="sp" ${pageAll?"checked":""}></th>`:""}${cols.map((c,ci)=>`<th class="${ci===0?"sc1":""}" draggable="true" data-col="${c.k}" style="width:${this.widths[c.k]||c.w||140}px" data-t="so" data-k="${c.k}">${esc(c.label)}${this.sort&&this.sort.k===c.k?(this.sort.dir==="asc"?" ▲":" ▼"):""}<span class="rz" data-rz="${c.k}"></span></th>`).join("")}${o.rowActions?'<th class="acol" style="width:120px"></th>':""}</tr></thead><tbody>${pg.items.map(r=>{const id=o.rowId(r);return`<tr class="r" data-id="${esc(id)}">${bulk.length?`<td class="sc0"><input type="checkbox" data-t="sr" data-id="${esc(id)}" ${sel.has(id)?"checked":""}></td>`:""}${cols.map((c,ci)=>`<td class="${ci===0?"sc1":""}" data-label="${esc(c.label)}">${c.html?c.html(r):esc(c.get(r))}</td>`).join("")}${o.rowActions?`<td class="nw acol" style="text-align:end">${o.rowActions(r)}</td>`:""}</tr>`}).join("")}</tbody></table></div>
     ${pg.total?"":`<div class="box mu" style="text-align:center;margin-top:12px">${esc(o.empty||"Nothing to show.")}</div>`}
     ${pg.total?`<div class="pgb"><div class="mu">${pg.from}–${pg.to} of ${pg.total}</div><div class="pgn"><button data-t="pp" data-p="${pg.page-1}" ${pg.page<=1?"disabled":""}>${C.ico("l")}</button>${nums.map(n=>n==="…"?'<span class="mu">…</span>':`<button class="${n===pg.page?"p":""}" data-t="pp" data-p="${n}">${n}</button>`).join("")}<button data-t="pp" data-p="${pg.page+1}" ${pg.page>=pg.pages?"disabled":""}>${C.ico("r")}</button></div><label class="mu" style="display:flex;gap:8px;align-items:center">Rows <select data-t="sz" style="width:auto">${[10,25,50,100,200].map(n=>`<option ${n===this.size?"selected":""}>${n}</option>`).join("")}</select></label></div>`:""}`;
   }
@@ -702,7 +725,7 @@ C.validateLead=d=>{
 
 /* ---------- page ---------- */
 C.pages.leads={can:()=>C.can("leads","view"),render(el){
-  el.innerHTML=`<div class="ph"><div><h1>Leads</h1><div class="mu">Leads you own and leads inside your management scope</div></div><div class="row" style="gap:8px">${C.can("leads","create")?`<button id="imp">${C.ico("upload")}Import</button><button class="p" id="nl">${C.ico("plus")}New lead</button>`:""}</div></div><div id="lk"></div><div id="lt"><div class="box mu">Loading leads…</div></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Leads</h1><div class="mu">Leads you own and leads inside your management scope</div></div><div class="row" style="gap:8px">${C.can("leads","create")?`<button id="imp">${C.ico("upload")}Import</button><button class="p" id="nl">${C.ico("plus")}New lead</button>`:""}</div></div><div id="lk"></div><div id="cap"></div><div id="qf" class="chips"></div><div id="lt"><div class="box mu">Loading leads…</div></div>`;
   const ib=$("#imp",el);if(ib)ib.onclick=()=>C.importLeads();
   let T=null;const live=()=>(C.cache.leads||[]);
   const rows=()=>{const a=(T&&T.f.archived)||"active";return live().filter(r=>a==="all"?true:a==="archived"?isArch(r):!isArch(r))};
@@ -717,20 +740,28 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
       search:r=>[r.name,r.ownerName,r.cashier,r.groupBrands,(r.tags||[]).join(" "),C.lbl("businessCategories",r.category),(r.contacts||[]).map(c=>c.name+" "+c.phone).join(" "),(r.competitors||[]).join(" ")].join(" "),
       cols:[
         {k:"name",label:"Brand name",w:200,get:r=>r.name||"",html:r=>`<b>${esc(r.name)}</b>${isArch(r)?' <span class="tag">archived</span>':""}`},
-        {k:"category",label:"Business category",w:170,get:r=>C.lbl("businessCategories",r.category)},
-        {k:"size",label:"Business size",w:120,get:r=>C.lbl("businessSizes",r.size)},
-        {k:"branches",label:"Branches",w:100,get:r=>r.branches===""||r.branches==null?null:+r.branches},
-        {k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||C.uname(r.ownerId)},
-        {k:"priority",label:"Priority",w:110,get:r=>C.lbl("priorities",r.priority),html:r=>C.prioTag(r.priority)},
+        {k:"kp",label:"Key person",w:160,get:r=>C.keyPerson(r).name},
+        {k:"kpn",label:"Number",w:190,get:r=>C.keyPerson(r).phone,html:r=>{const p=C.keyPerson(r).phone;return esc(p)+(p?" "+C.phoneLinks(p):"")},csv:r=>C.keyPerson(r).phone},
         {k:"stage",label:"Pipeline stage",w:150,get:r=>(C.stage(r.stage)||{}).label||"",html:r=>C.stagePill(r.stage)},
-        {k:"status",label:"Status",w:110,get:r=>C.lbl("statuses",r.status)},
-        {k:"last",label:"Last activity",w:130,get:r=>C.ms(r.lastActivityAt)||null,html:r=>esc(C.fmtDate(r.lastActivityAt)||"—"),csv:r=>C.fmtDate(r.lastActivityAt)},
-        {k:"added",label:"Date added",w:120,get:r=>C.ms(r.createdAt)||null,html:r=>esc(C.fmtDate(r.createdAt)),csv:r=>C.fmtDate(r.createdAt)},
-        {k:"kp",label:"Key person",w:160,get:r=>C.keyPerson(r).name},{k:"kpn",label:"Number",w:190,get:r=>C.keyPerson(r).phone,html:r=>{const p=C.keyPerson(r).phone;return esc(p)+(p?" "+C.phoneLinks(p):"")},csv:r=>C.keyPerson(r).phone},{k:"lad",label:"Last activity date",w:150,get:r=>{const a=C.lastActivity(r);return a?a.at:null},html:r=>{const a=C.lastActivity(r);return esc(a?C.fmtDate(a.at):"")},csv:r=>{const a=C.lastActivity(r);return a?C.fmtDate(a.at):""}},{k:"la",label:"Last activity",w:300,get:r=>{const a=C.lastActivity(r);return a?a.text:""}},
-        {k:"lco",label:"Last call outcome",w:140,get:r=>r.lastCallOutcome||""},{k:"nxs",label:"Next step",w:200,get:r=>r.nextStep||""},{k:"nfu",label:"Next follow-up",w:130,get:r=>r.nextFollowUp||""},{k:"lcn",label:"Last call note",w:240,hide:1,get:r=>r.lastCallNote||""},{k:"lcd",label:"Last contact date",w:140,hide:1,get:r=>r.lastContactDate||""},{k:"wc",label:"Needs working capital",w:150,hide:1,get:r=>r.needsWC?"Yes":""},
+        {k:"lco",label:"Last call outcome",w:140,get:r=>r.lastCallOutcome||""},
+        {k:"nfu",label:"Next follow-up",w:130,get:r=>r.nextFollowUp||""},
+        {k:"la",label:"Last activity",w:320,get:r=>{const a=C.lastActivity(r);return a?a.text:""},html:r=>{const a=C.lastActivity(r);return a?`<div>${esc(a.text||"Activity")}</div><div class="mu">${esc(C.fmtDate(a.at))}</div>`:""},csv:r=>{const a=C.lastActivity(r);return a?C.fmtDate(a.at)+" "+a.text:""}},
+        {k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||C.uname(r.ownerId)},
+        {k:"category",label:"Business category",hide:1,w:170,get:r=>C.lbl("businessCategories",r.category)},
+        {k:"size",label:"Business size",hide:1,w:120,get:r=>C.lbl("businessSizes",r.size)},
+        {k:"branches",label:"Branches",hide:1,w:100,get:r=>r.branches===""||r.branches==null?null:+r.branches},
+        {k:"priority",label:"Priority",hide:1,w:110,get:r=>C.lbl("priorities",r.priority),html:r=>C.prioTag(r.priority)},
+        {k:"status",label:"Status",hide:1,w:110,get:r=>C.lbl("statuses",r.status)},
+        {k:"added",label:"Date added",hide:1,w:120,get:r=>C.ms(r.createdAt)||null,html:r=>esc(C.fmtDate(r.createdAt)),csv:r=>C.fmtDate(r.createdAt)},
+        {k:"lad",label:"Last activity date",hide:1,w:150,get:r=>{const a=C.lastActivity(r);return a?a.at:null},html:r=>{const a=C.lastActivity(r);return esc(a?C.fmtDate(a.at):"")},csv:r=>{const a=C.lastActivity(r);return a?C.fmtDate(a.at):""}},
+        {k:"nxs",label:"Next step",hide:1,w:200,get:r=>r.nextStep||""},
+        {k:"lcn",label:"Last call note",w:240,hide:1,get:r=>r.lastCallNote||""},
+        {k:"lcd",label:"Last contact date",w:140,hide:1,get:r=>r.lastContactDate||""},
+        {k:"wc",label:"Needs working capital",w:150,hide:1,get:r=>r.needsWC?"Yes":""},
         {k:"source",label:"Lead source",w:130,hide:1,get:r=>C.lbl("sources",r.source)},
         {k:"cashier",label:"Cashier system",w:150,hide:1,get:r=>r.cashier||""},
-        {k:"paymob",label:"Paymob integration",w:150,hide:1,get:r=>r.paymobStatus||""}],
+        {k:"paymob",label:"Paymob integration",w:150,hide:1,get:r=>r.paymobStatus||""}
+      ],
       filters:[
         {k:"owner",label:"Lead owner",type:"select",opts:()=>own,test:(r,v)=>r.ownerId===v},
         {k:"category",label:"Business category",type:"select",opts:()=>C.opts("businessCategories",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.category===v},
@@ -740,6 +771,7 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
         {k:"status",label:"Lead status",type:"select",opts:()=>C.opts("statuses",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.status===v},
         {k:"source",label:"Lead source",type:"select",opts:()=>C.opts("sources",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.source===v},
         {k:"paymob",label:"Paymob integration status",type:"select",opts:()=>C.INTEGRATION.map(x=>({v:x,l:x})),test:(r,v)=>(r.paymobStatus||"Unknown")===v},
+        {k:"fu",label:"Follow-up",type:"select",opts:()=>[{v:"today",l:"Due today"},{v:"overdue",l:"Overdue"},{v:"none",l:"No follow-up date"}],test:(r,v)=>C.chipTest("fu",v,r)},{k:"hot",label:"Lead score",type:"select",opts:()=>[{v:"Hot",l:"Hot"},{v:"Warm",l:"Warm"},{v:"Cold",l:"Cold"}],test:(r,v)=>C.chipTest("hot",v,r)},{k:"sil",label:"No activity for",type:"select",opts:()=>[{v:"7",l:"7+ days"},{v:"14",l:"14+ days"},{v:"30",l:"30+ days"}],test:(r,v)=>C.chipTest("sil",v,r)},{k:"nph",label:"Phone",type:"select",opts:()=>[{v:"1",l:"Missing"}],test:(r,v)=>C.chipTest("nph",v,r)},
         {k:"wc",label:"Needs working capital",type:"select",opts:()=>[{v:"yes",l:"Yes"}],test:(r,v)=>!!r.needsWC},{k:"lco",label:"Last call outcome",type:"select",opts:()=>C.CALL_OUT.map(x=>({v:x,l:x})),test:(r,v)=>r.lastCallOutcome===v},{k:"nfu",label:"Next follow-up",type:"date",test:(r,v)=>!!r.nextFollowUp&&(!v.from||r.nextFollowUp>=v.from)&&(!v.to||r.nextFollowUp<=v.to)},
         {k:"added",label:"Date added",type:"date",test:(r,v)=>C.dateIn(r.createdAt,v)},
         {k:"last",label:"Last activity",type:"date",test:(r,v)=>C.dateIn(r.lastActivityAt,v)},
@@ -756,13 +788,13 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
           else if(a==="archive"){if(await C.confirm("Archive this lead?","“"+r.name+"” will be hidden from the active lists. Its history is preserved and a System Admin can restore it.","Archive",true)){await C.archive(C.COL.leads,"leads",r,true);C.toast("Archived","ok")}}
           else if(a==="restore"){await C.archive(C.COL.leads,"leads",r,false);C.toast("Restored","ok")}}
         catch(e){C.toast(e.message||String(e),"bad")}},
-      onOpen:id=>C.leadForm(id)});
-    T.mount($("#lt",el));
+      onOpen:id=>C.leadDetail(id)});
+    T.mount($("#lt",el));C.leadChips(el,T);
     if(C.pendingFilter){T.f={...C.pendingFilter};T.fopen=true;T.mountTools();T.body();C.pendingFilter=null}
   };
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};if(k)T.f.status=k;T.page=1;T.fopen=!!k;T.mountTools();T.body()});
   const nl=$("#nl",el);if(nl)nl.onclick=()=>C.leadForm();
-  C.ensureLeads(()=>{kp();if(!T)mkTable();else T.body()});
+  C.ensureLeads(()=>{kp();if(!T)mkTable();else{T.body();C.leadChips(el,T)}});
   if(C.cache.leads){kp();mkTable()}
 }};
 
@@ -892,12 +924,13 @@ const TABS=[
  {id:"score",label:"Lead score",ok:()=>C.can("config","view")},
  {id:"req",label:"Required fields",ok:()=>C.can("config","view")},
  {id:"cf",label:"Custom fields",ok:()=>C.can("config","view")},
+ {id:"wa",label:"WhatsApp templates",ok:()=>C.can("config","view")},
  {id:"audit",label:"Audit log",ok:()=>C.can("audit","view")}
 ];
 C.pages.config={can:()=>TABS.some(t=>t.ok()),render(el){
   const tabs=TABS.filter(t=>t.ok());let cur=C._cfgTab&&tabs.some(t=>t.id===C._cfgTab)?C._cfgTab:tabs[0].id;
   el.innerHTML=`<div class="ph"><div><h1>Configuration</h1><div class="mu">Users, permissions, organization and system lists</div></div></div><div class="tabs">${tabs.map(t=>`<button data-tb="${t.id}" class="${t.id===cur?"on":""}">${t.label}</button>`).join("")}</div><div id="cb"></div>`;
-  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,score:b2=>C.scoreWeightsTab(b2),req:b3=>C.reqTab(b3),cf:b4=>C.cfTab(b4),audit:auditTab})[id](b)};
+  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,score:b2=>C.scoreWeightsTab(b2),req:b3=>C.reqTab(b3),cf:b4=>C.cfTab(b4),wa:b5=>C.waTab(b5),audit:auditTab})[id](b)};
   C.on(el,"click","[data-tb]",(e,t)=>show(t.dataset.tb));C._cfgShow=show;show(cur);
 }};
 
@@ -1156,15 +1189,13 @@ C.leadDetail=(id,t0)=>{
     try{await C.db.collection(C.COL.leads).doc(id).update({...patch,updatedAt:C.TS()});await C.audit({action,recType:"leads",recId:id,section,before:before||{},after:patch,rec:r});C.toast("Saved","ok");draw()}
     catch(e){C.toast("Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e)),"bad")}};
   const body=(r,ro)=>{
-    if(tab==="followup")return C.followupHtml();if(tab==="discovery")return C.discoveryHtml();if(tab==="custom")return C.customHtml();if(tab==="timeline")return C.timelineHtml(r,hist);
+    if(tab==="discovery")return C.discoveryHtml();if(tab==="custom")return C.customHtml();if(tab==="timeline")return C.timelineHtml(r,hist);
     if(tab==="overview"){const cs=(r.contacts||[]).map(c=>esc([c.name,c.role,c.phone].filter(Boolean).join(" · "))+" "+C.phoneLinks(c.phone)+C.waTplSelect(c,r)).join("<br>");
       return`<div class="g2">${val("Brand",esc(r.name))}${val("Stage",C.stagePill(r.stage))}${val("Business category",esc(C.lbl("businessCategories",r.category)))}${val("Business size",esc(C.lbl("businessSizes",r.size)))}
       ${val("Branches",esc(r.branches))}${val("Priority",C.prioTag(r.priority))}${val("Source",esc([C.lbl("sources",r.source),r.sourceDetail].filter(Boolean).join(" · "))+(r.sourceDetail?` <a class="g" href="${C.mapsUrl(r)}" target="_blank" rel="noopener" title="Open in Google Maps">${C.ico("pin")}</a>`:""))}${val("In a mall?",esc(r.inMall))}
       ${val("Cashier system",esc(r.cashier))}${val("Paymob integration",esc(r.paymobStatus))}${val("Group / brands",esc(r.groupBrands))}${val("Owner",esc(r.ownerName||C.uname(r.ownerId)))}
       <div class="fu">${val("Contacts",cs)}</div><div class="fu">${C.tagsHtml(r)}</div><div class="fu">${C.followSummaryHtml(r)}</div>${val("Competitors",esc((r.competitors||[]).join(", ")))}${val("Wants to work with",esc((r.products||[]).map(p=>C.lbl("payProducts",p)).join(", ")))}</div>
       <div class="row" style="justify-content:flex-start;margin-top:14px;flex-wrap:wrap">${C.leadActions(r)}${C.canEdit("leads",r)?`<button id="oe">${C.ico("edit")}Edit lead data</button><button id="os">${C.ico("kanban")}Change stage</button>`:""}</div>`}
-    if(tab==="research"){const q=r.research||{},f=(k,l,t)=>`<div class="${t?"fu":""}"><label class="lb">${l}</label>${t?`<textarea data-r="${k}" rows="2">${esc(q[k])}</textarea>`:`<input data-r="${k}" value="${esc(q[k])}">`}</div>`;
-      return`<div class="g2">${f("website","Website / online store")}${f("social","Social pages")}${f("monthlyRevenue","Estimated monthly revenue")}${f("currentProvider","Current payment provider")}${f("description","What the business does",1)}${f("painPoints","Pain points",1)}${f("notes","Research notes",1)}</div>${ro?"":`<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="p" id="sv">${C.ico("save")}Save research</button></div>`}`}
     const qualHtml=()=>{const q=r.qual||{};
       return`<div class="g2">${Object.keys(C.QUAL).map(k=>`<div><label class="lb">${C.QUAL[k][0]}</label><select data-q="${k}"><option value="">Select…</option>${C.QUAL[k][1].map(o=>`<option ${q[k]===o[0]?"selected":""}>${o[0]}</option>`).join("")}</select></div>`).join("")}
       <div class="fu"><label class="lb">Qualification notes</label><textarea data-q="notes" rows="2">${esc(q.notes)}</textarea></div></div>
@@ -1189,10 +1220,9 @@ C.leadDetail=(id,t0)=>{
     <div class="tabs">${TABS.map(t=>`<button data-tb="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}</button>`).join("")}</div><div id="tbody">${body(r,ro)}</div>`,"lg");
     $("#cx").onclick=C.closeModal;
     $("#md").querySelectorAll("[data-tb]").forEach(b=>b.onclick=()=>{tab=b.dataset.tb;if((tab==="history"||tab==="timeline")&&!hist)loadHist();draw()});
-    if(tab==="followup")C.followupBind($("#tbody"),r,ro,save);if(tab==="discovery")C.discoveryBind($("#tbody"),r,ro,save);if(tab==="custom")C.customBind($("#tbody"),r,ro,save);
+    if(tab==="discovery")C.discoveryBind($("#tbody"),r,ro,save);if(tab==="custom")C.customBind($("#tbody"),r,ro,save);
     const oe=$("#oe"),os=$("#os");if(oe)oe.onclick=()=>C.leadForm(id);if(os)os.onclick=()=>C.stageDialog(r);
     const sv=$("#sv");
-    if(sv&&tab==="research")sv.onclick=()=>{const o={};$("#tbody").querySelectorAll("[data-r]").forEach(x=>o[x.dataset.r]=x.value.trim());save({research:o},"lead.research","research",{research:r.research||null})};
     if(tab==="score"){const read=()=>{const o={};$("#tbody").querySelectorAll("[data-q]").forEach(x=>o[x.dataset.q]=x.value.trim());return o};
       $("#tbody").addEventListener("change",()=>{const s=C.qualScore(read());$("#qs").textContent=s;$("#qt").textContent=C.qualState(s)});
       if(sv)sv.onclick=()=>{const o=read();o.score=C.qualScore(o);save({qual:o,qualScore:o.score},"lead.qualification","qualification",{qual:r.qual||null})}}
@@ -2193,22 +2223,23 @@ C.timelineHtml=(r,hist)=>{if(!hist)return'<div class="mu">Loading…</div>';cons
   return C.buildTimeline(r,hist).map(e=>`<div class="box" style="padding:8px 10px;margin-bottom:6px"><div class="mu"><span class="tag ${cl[e.type]||""}">${esc(e.type)}</span> ${esc(C.fmtDT(e.at))}${e.by?" · "+esc(e.by):""}</div><div><b>${esc(e.title)}</b></div>${e.text?`<div style="white-space:pre-wrap" class="mu">${esc(e.text)}</div>`:""}</div>`).join("")||'<div class="mu">Nothing yet.</div>'};
 
 /* ---------- Team performance ---------- */
-C.teamStats=(leads,merchants,tasks,users,now)=>{const d30=now-30*864e5,m={},get=(id,name)=>{const o=m[id]=m[id]||{id,name:"",leads:0,open:0,won:0,lost:0,new30:0,acts30:0,overdue:0,merchants:0,handed:0,churned:0,score:0};if(name&&!o.name)o.name=name;return o};
+C.teamStats=(leads,merchants,tasks,users,now,days)=>{const d30=now-(days||30)*864e5,m={},get=(id,name)=>{const o=m[id]=m[id]||{id,name:"",leads:0,open:0,won:0,wonP:0,lost:0,new30:0,acts30:0,overdue:0,merchants:0,handed:0,churned:0,score:0};if(name&&!o.name)o.name=name;return o};
   (users||[]).forEach(u=>get(u.id,u.name||u.email));
   (leads||[]).filter(l=>!l.archived).forEach(l=>{const o=get(l.ownerId,l.ownerName),t=((C.stage(l.stage)||{}).terminal)||"";o.leads++;if(t==="won")o.won++;else if(t==="lost")o.lost++;else o.open++;
-    if(C.ms(l.createdAt)>=d30)o.new30++;o.acts30+=(l.activities||[]).filter(a=>a.at>=d30).length;o.score+=C.leadScore(l)});
+    if(C.ms(l.createdAt)>=d30)o.new30++;if(t==="won"&&C.ms(l.stageChangedAt)>=d30)o.wonP++;o.acts30+=(l.activities||[]).filter(a=>a.at>=d30).length;o.score+=C.leadScore(l)});
   (tasks||[]).filter(t=>t.state==="overdue").forEach(t=>{get(t.ownerId,t.ownerName).overdue++});
   (merchants||[]).filter(x=>!x.archived).forEach(x=>{const o=get(x.ownerId,x.ownerName),s=C.merchantState(x);o.merchants++;if(s==="handed_over")o.handed++;if(s==="churned")o.churned++});
   return Object.values(m).map(o=>({...o,winRate:o.won+o.lost?Math.round(o.won/(o.won+o.lost)*100):null,avgScore:o.leads?Math.round(o.score/o.leads):null}))};
 C.pages.team={can:()=>C.P&&C.P.role!=="acq"&&C.can("leads","view"),render(el){
-  C._mW=new Set();el.innerHTML=`<div class="ph"><div><h1>Team performance</h1><div class="mu">One row per ACQ in your scope. Activities and new leads cover the last 30 days.</div></div></div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
-  let T=null;const rows=()=>C.teamStats(C.cache.leads||[],C.cache.merchants||[],C.flatTasks(C.cache.leads||[],C.today()),C.usersInScope(C.P,C.users).filter(u=>u.role==="acq"||u.role==="acquisition"),Date.now()).map(o=>({...o,name:o.name||C.uname(o.id)}));
+  C._mW=new Set();el.innerHTML=`<div class="ph"><div><h1>Team performance</h1><div class="mu">One row per ACQ in your scope. New leads, wins and activities cover the period you choose.</div></div><select id="tdp" style="width:auto"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
+  let T=null;const rows=()=>C.teamStats(C.cache.leads||[],C.cache.merchants||[],C.flatTasks(C.cache.leads||[],C.today()),C.usersInScope(C.P,C.users).filter(u=>u.role==="acq"||u.role==="acquisition"),Date.now(),C._teamDays||30).map(o=>({...o,name:o.name||C.uname(o.id)}));
   const kp=()=>{const a=rows(),s=k=>a.reduce((x,o)=>x+o[k],0),w=s("won"),l=s("lost");$("#tk",el).innerHTML=C.kpiHtml([{id:"",label:"Leads",value:s("leads")},{id:"",label:"Won",value:w},{id:"",label:"Win rate",value:w+l?Math.round(w/(w+l)*100)+"%":"—"},{id:"",label:"Overdue tasks",value:s("overdue")}])};
   const col=(k,l,w,f)=>({k,label:l,w,get:f||(r=>r[k])});
   const mk=()=>{T=new C.Table({key:"team",exportName:"team-performance",searchHint:"Search name…",rowId:r=>r.id,rows,sort:{k:"won",dir:"desc"},empty:"No team members in your scope.",search:r=>r.name,
     cols:[{k:"name",label:"ACQ",w:180,get:r=>r.name,html:r=>`<b>${esc(r.name)}</b>`},col("leads","Leads",80),col("open","Open",80),col("won","Won",80),col("lost","Lost",80),{k:"winRate",label:"Win rate",w:100,get:r=>r.winRate,html:r=>r.winRate==null?"—":r.winRate+"%",csv:r=>r.winRate==null?"":r.winRate+"%"},
-      col("new30","New leads (30d)",120),col("acts30","Activities (30d)",130),col("overdue","Overdue tasks",120),col("merchants","Merchants",100),col("handed","Handed over",110),col("churned","Churned",100),col("avgScore","Avg lead score",120)],filters:[]});T.mount($("#tt",el))};
+      col("new30","New leads (period)",140),col("wonP","Won (period)",120),col("acts30","Activities (period)",150),col("overdue","Overdue tasks",120),col("merchants","Merchants",100),col("handed","Handed over",110),col("churned","Churned",100),col("avgScore","Avg lead score",120)],filters:[]});T.mount($("#tt",el))};
   const go=()=>{kp();if(!T)mk();else T.body()};C.ensureLeads(go);C.ensureMerchants(go);if(C.cache.leads)go();
+  $("#tdp",el).onchange=e=>{C._teamDays=+e.target.value;go()};
 }};
 })();
 
@@ -2233,12 +2264,6 @@ C.applyToggle=(d,tid,done,now,by)=>{let act=null,removed=null,found=false;
     if(!done&&t.done){removed=t.activityId||null;return{...t,done:false,doneAt:null,activityId:null}}return t});
   if(!found)return null;let acts=[...(d.activities||[])];if(act)acts.push(act);if(removed)acts=acts.filter(a=>a.id!==removed);
   return{act,patch:{tasks:ts,activities:acts,nextFollowUp:C.nextDue(ts),nextStep:C.nextTitle(ts)}}};
-C.applyFollowup=(d,v,mk)=>{let ts=[...(d.tasks||[])];const open=ts.filter(t=>!t.done).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
-  if(v.nextFollowUp){if(!dstr(v.nextFollowUp))throw new Error("The follow-up date is not valid.");
-    if(open.length){if(open[0].due!==v.nextFollowUp)ts=ts.map(t=>t.id===open[0].id?{...t,due:v.nextFollowUp}:t)}else ts.push(mk(v))}
-  else if(open.length&&d.nextFollowUp)throw new Error("This lead has open tasks. Complete or delete them to clear the follow-up date.");
-  if(v.lastContactDate&&!dstr(v.lastContactDate))throw new Error("The last contact date is not valid.");
-  return{tasks:ts,nextFollowUp:C.nextDue(ts),lastCallOutcome:v.lastCallOutcome||"",lastCallNote:v.lastCallNote||"",lastContactDate:v.lastContactDate||null,nextStep:v.nextStep||"",needsWC:!!v.needsWC,wcNote:v.wcNote||""}};
 C.silentInfo=(l,now)=>{const la=C.lastActivity(l),cd=l.lastContactDate?Date.parse(l.lastContactDate+"T12:00:00"):0,last=Math.max(la?la.at:0,cd||0)||C.ms(l.createdAt)||0;
   return{last,days:last?Math.max(0,Math.floor((now-last)/DAY)):null,never:!(la||cd)}};
 C.silentLeads=(leads,n,now)=>(leads||[]).filter(l=>!l.archived&&!((C.stage(l.stage)||{}).terminal)).map(l=>({l,...C.silentInfo(l,now)})).filter(x=>x.days!=null&&x.days>=n).sort((a,b)=>b.days-a.days);
@@ -2287,19 +2312,6 @@ C.activityForm=(leadId,back,preType)=>{
     try{await run(id,d=>({patch:{...C.applyActivity(d,a,task,{nextStep:ns}),lastActivityAt:C.TS()}}));
       await C.audit({action:"activity.create",recType:"leads",recId:id,section:"activity",after:{type,outcome:a.outcome,followUp:nd||null},rec:l});C.toast(nd?"Activity and follow-up saved":"Activity saved","ok");done()}
     catch(e){$("#as").disabled=false;$("#ae").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
-};
-
-/* ---------- Follow-up tab ---------- */
-C.followupHtml=()=>'<div id="fup"></div>';
-C.followupBind=(box,r,ro,save)=>{const root=box.querySelector("#fup"),dis=ro?"disabled":"";
-  root.innerHTML=`<div class="g2"><div><label class="lb">Last call outcome</label><select id="f1" ${dis}><option value="">—</option>${C.CALL_OUT.map(x=>`<option ${x===r.lastCallOutcome?"selected":""}>${x}</option>`).join("")}</select></div><div><label class="lb">Last contact date</label><input id="f3" type="date" value="${esc(r.lastContactDate||"")}" ${dis}></div>
-  <div class="fu"><label class="lb">Last call note</label><textarea id="f2" rows="2" ${dis}>${esc(r.lastCallNote)}</textarea></div><div><label class="lb">Next step</label><input id="f4" value="${esc(r.nextStep)}" ${dis}></div><div><label class="lb">Next follow-up date</label><input id="f5" type="date" value="${esc(r.nextFollowUp||"")}" ${dis}></div>
-  <div class="fu"><label class="li" style="cursor:pointer"><input type="checkbox" id="f6" ${r.needsWC?"checked":""} ${dis} style="width:auto;min-height:0"><span>Needs working capital</span></label></div><div class="fu"><label class="lb">Working capital note</label><textarea id="f7" rows="2" ${dis}>${esc(r.wcNote)}</textarea></div></div>
-  <div class="mu" style="margin-top:8px">Setting a follow-up date creates a task (or moves the earliest open task). Nothing is filled in for you.</div>${ro?"":`<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="p" id="fsv">${C.ico("save")}Save</button></div>`}`;
-  const sv=root.querySelector("#fsv");if(sv)sv.onclick=async()=>{const g=i=>root.querySelector(i).value.trim(),v={lastCallOutcome:g("#f1"),lastCallNote:g("#f2").slice(0,2000),lastContactDate:g("#f3"),nextStep:g("#f4").slice(0,200),nextFollowUp:g("#f5"),needsWC:root.querySelector("#f6").checked,wcNote:g("#f7").slice(0,1000)};
-    try{await run(r.id,d=>({patch:C.applyFollowup(d,v,x=>({id:C.id(),title:x.nextStep||"Follow up",type:"Call",due:x.nextFollowUp,done:false,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()}))}));
-      await C.audit({action:"lead.followup",recType:"leads",recId:r.id,section:"followup",after:v,rec:r});C.toast("Saved","ok");C.leadDetail(r.id,"followup")}
-    catch(e){C.toast(e.code==="permission-denied"?"Could not save: permission denied (check the Firestore rules).":(e.message||String(e)),"bad")}};
 };
 
 /* ---------- Call today ---------- */
@@ -2520,6 +2532,132 @@ compose("data",[{k:"contacts",label:"Contacts",page:O.contacts},{k:"competitors"
 compose("reports",[{k:"reports",label:"Reports",page:O.reports},{k:"team",label:"Team performance",page:O.team}]);
 compose("config",[{k:"config",label:"Configuration",page:O.config},{k:"backup",label:"Backup & Restore",page:O.backup}]);
 C.ALIAS={pipeline:["leads","board"],activities:["tasks","activities"],calltoday:["tasks","today"],calendar:["tasks","cal"],silent:["tasks","silent"],quality:["data","quality"],archive:["data","archive"],contacts:["data","contacts"],competitors:["data","competitors"],team:["reports","team"],backup:["config","backup"]};
+})();
+
+/* ===== extras10.js ===== */
+/* Professional Dashboard, Leads quick filters + cap banner, new-version banner, WhatsApp templates (Config), handover checklist */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$,D=864e5;
+const lead=id=>(C.cache.leads||[]).find(x=>x.id===id);
+const term=l=>((C.stage(l.stage)||{}).terminal)||"";
+/* ---------- pure: dashboard numbers ---------- */
+C.dashStats=o=>{
+  const now=o.now,today=o.today,ms=C.ms,sc=r=>o.team||r.ownerId===o.uid,L=(o.leads||[]).filter(l=>!l.archived&&sc(l)),M=(o.merchants||[]).filter(m=>!m.archived&&sc(m)),open=L.filter(l=>!term(l)),
+    loc=iso=>new Date(iso+"T00:00:00").getTime(),wsIso=C.weekStart(today,0),w0=loc(wsIso),w1=loc(C.addDays(wsIso,-7)),dm=n=>new Date(n).toLocaleDateString("en-GB",{day:"numeric",month:"short"}),
+    n0=new Date(now),mS=new Date(n0.getFullYear(),n0.getMonth(),1).getTime(),pS=new Date(n0.getFullYear(),n0.getMonth()-1,1).getTime();
+  const T=C.flatTasks(L,today).filter(t=>!t.done),tier=l=>C.leadTier(C.leadScore(l)),stages=o.stages||[];
+  const weekly=Array.from({length:8},(_,i)=>{const k=7-i,s=loc(C.addDays(wsIso,-7*k)),e=loc(C.addDays(wsIso,-7*k+7));return{key:dm(s),value:L.filter(l=>{const t=ms(l.createdAt);return t>=s&&t<e}).length}});
+  const acts=[];L.forEach(l=>(l.activities||[]).forEach(a=>acts.push({d:a.date,by:l.ownerId})));
+  const daily=Array.from({length:14},(_,i)=>{const d=C.addDays(today,-(13-i));return{key:dm(loc(d)),value:acts.filter(a=>a.d===d).length}});
+  const srcs={};L.forEach(l=>{const k=C.lbl("sources",l.source)||"(not set)";srcs[k]=(srcs[k]||0)+1});
+  const sources=Object.entries(srcs).sort((a,b)=>b[1]-a[1]).map(([key,value])=>({key,value}));
+  const ord=stages.filter(s=>s.terminal!=="lost"&&s.active!==false),ix=id=>ord.findIndex(s=>s.id===id),live=L.filter(l=>term(l)!=="lost"),
+    funnel=ord.map(s=>({id:s.id,label:s.label,n:live.filter(l=>ix(l.stage)>=ix(s.id)&&ix(l.stage)>=0).length}));
+  const won=L.filter(l=>term(l)==="won").length,lost=L.filter(l=>term(l)==="lost").length,mix={Hot:0,Warm:0,Cold:0};open.forEach(l=>{mix[tier(l)]++});
+  const mst=s=>M.filter(m=>C.merchantState(m)===s).length;
+  const owners={};const ow=(id,name)=>{const x=owners[id]=owners[id]||{id,name:"",won:0,acts:0,open:0,overdue:0};if(name&&!x.name)x.name=name;return x};
+  L.forEach(l=>{const x=ow(l.ownerId,l.ownerName);if(!term(l))x.open++});acts.forEach(a=>{ow(a.by).acts+=((a.d&&C.addDays(today,-13)<=a.d)?1:0)});
+  M.forEach(m=>{if(ms(m.wonAt)>=mS)ow(m.ownerId,m.ownerName).won++});T.filter(t=>t.state==="overdue").forEach(t=>{ow(t.ownerId,t.ownerName).overdue++});
+  return{open:open.length,total:L.length,merchants:M.length,newThis:L.filter(l=>ms(l.createdAt)>=w0).length,newPrev:L.filter(l=>{const t=ms(l.createdAt);return t>=w1&&t<w0}).length,
+    wonMonth:M.filter(m=>ms(m.wonAt)>=mS).length,wonPrev:M.filter(m=>{const t=ms(m.wonAt);return t>=pS&&t<mS}).length,won,lost,winRate:won+lost?Math.round(won/(won+lost)*100):null,
+    overdue:T.filter(t=>t.state==="overdue").length,dueToday:T.filter(t=>t.state==="today").length,calls:open.filter(l=>l.nextFollowUp&&l.nextFollowUp<=today).length,noFollow:open.filter(l=>!l.nextFollowUp).length,
+    silent7:open.filter(l=>{const x=C.silentInfo(l,now);return x.days!=null&&x.days>=7}).length,hot:mix.Hot,mix,wc:open.filter(l=>l.needsWC).length,
+    removed:open.filter(l=>!stages.some(s=>s.id===l.stage&&s.active!==false)).length,handoverWait:M.filter(m=>C.merchantState(m)==="under_acq"&&C.merchantAge(m,now)>=30).length,
+    mer:{under:mst("under_acq"),handed:mst("handed_over"),churned:mst("churned")},weekly,daily,sources,funnel,
+    agenda:[...T].sort((a,b)=>String(a.due).localeCompare(String(b.due))).slice(0,7),
+    board:Object.values(owners).filter(x=>x.open||x.won||x.acts||x.overdue).sort((a,b)=>b.won-a.won||b.acts-a.acts||b.open-a.open).slice(0,5)}};
+
+/* ---------- Dashboard page ---------- */
+C.pages.dashboard={can:()=>true,render(el){
+  const team0=C.P.role!=="acq";let team=team0&&(()=>{try{return localStorage.getItem("crm_dash_team")!=="0"}catch(e){return true}})();
+  const hr=new Date().getHours(),greet=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening",first=String(C.P.name||C.P.email||"").split(/[ @]/)[0],can=C.can("leads","create");
+  el.innerHTML=`<div class="dh"><div><h1>${greet}, ${esc(first)}</h1><div class="mu" id="dsub"></div></div><div class="row" style="gap:8px;flex-wrap:wrap">${team0?'<div class="seg"><button data-sc="0">Me</button><button data-sc="1">Team</button></div>':""}${can?`<button id="dq">${C.ico("plus")}Quick add</button><button class="p" id="dn">${C.ico("leads")}New lead</button>`:""}</div></div><div id="dbody"><div class="box mu">Loading…</div></div>`;
+  const body=$("#dbody",el),go=h=>{if(h==="calltoday"||h==="calendar")C.openTasksView(h==="calendar"?"cal":"today");else location.hash="#/"+h};
+  const d=(a,b,l)=>{const x=a-b;return x>0?`<span class="dk-d up">▲ ${x} ${l}</span>`:x<0?`<span class="dk-d down">▼ ${-x} ${l}</span>`:`<span class="dk-d">— same ${l}</span>`};
+  const draw=()=>{if(!document.body.contains(el))return;
+    el.querySelectorAll("[data-sc]").forEach(b=>b.classList.toggle("on",b.dataset.sc===(team?"1":"0")));
+    const st=C.dashStats({leads:C.cache.leads,merchants:C.cache.merchants,now:Date.now(),today:C.today(),uid:C.P.id,team,stages:C.opts("stages",1)});
+    $("#dsub",el).textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+" · "+(team?"your team":"your leads");
+    if(!C.cache.leads){body.innerHTML='<div class="box mu">Loading…</div>';return}
+    if(!st.total&&!st.merchants){body.innerHTML=`<div class="dcard" style="text-align:center;padding:40px 20px"><div class="dk-i" style="margin:0 auto 12px;width:54px;height:54px">${C.ico("leads")}</div><h2>Welcome to your CRM</h2><p class="mu" style="max-width:420px;margin:8px auto 16px">Nothing here yet. Add your first lead, or import a list from Excel.</p>${can?`<div class="row" style="justify-content:center;gap:8px"><button class="p" data-act3="new">${C.ico("plus")}New lead</button><button data-act3="imp">${C.ico("upload")}Import leads</button></div>`:""}</div>`;return}
+    const k=(l,v,i,go2,tone,sub)=>`<button class="dk" data-go="${go2}"><span class="dk-i ${tone||""}">${C.ico(i)}</span><span class="dk-l">${l}</span><b class="dk-v">${v}</b>${sub}</button>`;
+    const att=[[st.overdue,"Overdue tasks","tasks","bad"],[st.noFollow,"Open leads with no next follow-up","leads","warn"],[st.silent7,"Leads with no activity for 7+ days","silent","warn"],[st.handoverWait,"Merchants waiting for handover 30+ days","merchants","warn"],[st.removed,"Leads in a removed stage: move them","pipeline","bad"]].filter(x=>x[0]>0);
+    const fm=Math.max(1,st.funnel[0]?st.funnel[0].n:1),mixT=Math.max(1,st.mix.Hot+st.mix.Warm+st.mix.Cold);
+    body.innerHTML=`<div class="dks">${k("Open leads",st.open,"leads","leads","",`<span class="dk-d">${st.total} in total</span>`)}${k("New this week",st.newThis,"plus","leads","",d(st.newThis,st.newPrev,"vs last week"))}${k("Calls due",st.calls,"phone","calltoday",st.calls?"warn":"",'<span class="dk-d">today and overdue</span>')}${k("Overdue tasks",st.overdue,"pulse","tasks",st.overdue?"bad":"ok",`<span class="dk-d">${st.dueToday} due today</span>`)}
+      ${k("Won this month",st.wonMonth,"store","merchants","ok",d(st.wonMonth,st.wonPrev,"vs last month"))}${k("Win rate",st.winRate==null?"—":st.winRate+"%","chart","reports","",`<span class="dk-d">${st.won} won · ${st.lost} lost</span>`)}${k("Hot leads",st.hot,"target","leads","",`<span class="dk-d">of ${st.open} open</span>`)}${k("Working capital",st.wc,"archive","leads","",'<span class="dk-d">flagged leads</span>')}</div>
+    <div class="dg"><div class="dcard c4"><h3>Today<a data-go="calltoday">View all</a></h3>${st.agenda.map(t=>{const l=lead(t.leadId)||{},ph=(C.keyPerson(l)||{}).phone;return`<div class="ag" data-lead="${esc(t.leadId)}"><input type="checkbox" data-agd="${esc(t.leadId)}|${esc(t.tid)}" title="Mark as done" style="width:auto;min-height:0"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)}</div></span><span class="tag ${t.state==="overdue"?"bad":t.state==="today"?"wr":""}">${t.state==="overdue"?"Overdue":t.state==="today"?"Today":esc(t.due)}</span>${ph?C.phoneLinks(ph):""}</div>`}).join("")||'<div class="mu" style="padding:14px 0">Nothing due. Enjoy the quiet.</div>'}</div>
+    <div class="dcard c4"><h3>Pipeline funnel<a data-go="pipeline">Open board</a></h3>${st.funnel.map(f=>`<div class="fn"><span class="nm">${esc(f.label)}</span><span class="bar"><i style="width:${f.n/fm*100}%;background:${C.stageColor(f.id)}"></i></span><b>${f.n} · ${Math.round(f.n/fm*100)}%</b></div>`).join("")||'<div class="mu">No stages.</div>'}<div class="mu" style="margin-top:8px">Leads that reached each stage. Lost leads are left out.</div></div>
+    <div class="dcard c4"><h3>Needs attention</h3>${att.map(a=>`<div class="att" data-go="${a[2]}"><span class="n ${a[3]}">${a[0]}</span><span style="flex:1">${a[1]}</span><span class="mu">›</span></div>`).join("")||`<div style="padding:14px 0;color:var(--ok);font-weight:600">${C.ico("check")} All clear</div>`}</div>
+    <div class="dcard c4"><h3>New leads per week</h3>${C.chartSvg("column",st.weekly)||""}</div>
+    <div class="dcard c4"><h3>Activity, last 14 days</h3>${C.chartSvg("line",st.daily)||""}</div>
+    <div class="dcard c4"><h3>Lead sources</h3>${C.chartSvg("donut",st.sources)||'<div class="mu">No data.</div>'}</div>
+    <div class="dcard c6"><h3>Lead quality</h3><div class="mix">${["Hot","Warm","Cold"].map((t,i)=>`<i style="width:${st.mix[t]/mixT*100}%;background:${["var(--ok)","var(--wr)","var(--mu)"][i]}"></i>`).join("")}</div><div class="row" style="justify-content:flex-start;gap:18px;margin-top:10px">${["Hot","Warm","Cold"].map((t,i)=>`<span><span style="color:${["var(--ok)","var(--wr)","var(--mu)"][i]}">●</span> ${t} <b>${st.mix[t]}</b></span>`).join("")}</div></div>
+    <div class="dcard c6"><h3>Merchants<a data-go="merchants">Open</a></h3><div class="tile3"><div><b>${st.mer.under}</b><span class="mu">With ACQ</span></div><div><b>${st.mer.handed}</b><span class="mu">Handed over</span></div><div><b>${st.mer.churned}</b><span class="mu">Churned</span></div></div></div>
+    ${team&&st.board.length?`<div class="dcard c12"><h3>Team leaderboard<a data-go="reports">Full report</a></h3><div class="tbl" style="box-shadow:none"><table><tr><th style="width:40px">#</th><th>ACQ</th><th>Won this month</th><th>Activities (14d)</th><th>Open leads</th><th>Overdue tasks</th></tr>${st.board.map((x,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><b>${esc(x.name||C.uname(x.id))}</b></td><td>${x.won}</td><td>${x.acts}</td><td>${x.open}</td><td>${x.overdue?`<span class="tag bad">${x.overdue}</span>`:0}</td></tr>`).join("")}</table></div></div>`:""}</div>
+    ${C.P.role==="admin"?`<div class="mu" style="margin-top:16px;text-align:end">Database reads this session: ${C._reads||0} documents. The free plan allows about 50,000 reads a day for the whole team.</div>`:""}`};
+  C.on(el,"click","[data-go]",(e,t)=>{if(e.target.closest("input,a[href]"))return;go(t.dataset.go)});
+  C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("input,a,button"))return;C.leadDetail(t.dataset.lead)});
+  C.on(el,"click","[data-act3]",(e,t)=>{t.dataset.act3==="imp"?C.importLeads():C.leadForm()});
+  el.addEventListener("change",e=>{const x=e.target.closest("[data-agd]");if(!x)return;const[l,id]=x.dataset.agd.split("|");x.checked=false;C.taskToggle(l,id,true)});
+  el.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{team=b.dataset.sc==="1";try{localStorage.setItem("crm_dash_team",team?"1":"0")}catch(e){}draw()});
+  const dq=$("#dq",el),dn=$("#dn",el);if(dq)dq.onclick=C.quickAdd;if(dn)dn.onclick=()=>C.leadForm();
+  C._mW=new Set();C.ensureLeads(draw);C.ensureMerchants(draw);draw();
+}};
+
+/* ---------- Leads: quick filters + cap banner ---------- */
+C.chipTest=(k,v,r)=>{const t=C.today(),open=!term(r);
+  if(k==="fu")return open&&(v==="today"?r.nextFollowUp===t:v==="overdue"?!!r.nextFollowUp&&r.nextFollowUp<t:v==="none"?!r.nextFollowUp:true);
+  if(k==="hot")return C.leadTier(C.leadScore(r))===v;
+  if(k==="sil"){const x=C.silentInfo(r,Date.now());return open&&x.days!=null&&x.days>=+v}
+  if(k==="nph")return!C.keyPerson(r).phone;
+  if(k==="wc")return!!r.needsWC;return true};
+C.CHIPS=[["Due today",{fu:"today"}],["Overdue",{fu:"overdue"}],["No follow-up date",{fu:"none"}],["Hot",{hot:"Hot"}],["Silent 7+ days",{sil:"7"}],["Working capital",{wc:"yes"}],["No phone",{nph:"1"}]];
+C.reloadLeads=()=>{C.cache._lim=(C.cache._lim||1500)+1500;if(C._liveUn&&C._liveUn.leads)C._liveUn.leads();C.liveLeads(()=>C._leadWatchers.forEach(f=>f()))};
+C.leadChips=(el,T)=>{const box=el.querySelector("#qf");if(!box||!T)return;const L=(C.cache.leads||[]).filter(r=>!r.archived),f=T.f||{};
+  const on=c=>{const k=Object.keys(c[1])[0];return f[k]===c[1][k]};
+  box.innerHTML=C.CHIPS.map((c,i)=>{const k=Object.keys(c[1])[0];return`<button class="chip ${on(c)?"on":""}" data-chip="${i}">${c[0]}<b>${L.filter(r=>C.chipTest(k,c[1][k],r)).length}</b></button>`}).join("")+(Object.keys(f).length?'<button class="chip" data-chip="x">Clear filters</button>':"");
+  box.onclick=e=>{const b=e.target.closest("[data-chip]");if(!b)return;if(b.dataset.chip==="x")T.f={};else{const c=C.CHIPS[+b.dataset.chip];T.f=on(c)?{}:{...c[1]}}T.page=1;T.fopen=Object.keys(T.f).length>0;T.mountTools();T.body();C.leadChips(el,T)};
+  const cap=el.querySelector("#cap");if(cap){const lim=C.cache._lim||1500,hit=(C.cache.leads||[]).length>=lim;cap.innerHTML=hit?`<div class="box" style="border-color:var(--wr);margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1">Showing ${lim} leads, the most you can load at once. There may be more.</span><button id="more">Load 1500 more</button></div>`:"";const m=cap.querySelector("#more");if(m)m.onclick=C.reloadLeads}};
+
+/* ---------- new-version banner ---------- */
+(function(){const cur=window.CRM_BUILD;if(!cur||typeof fetch!=="function")return;let shown=false;
+  const check=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.href.split("#")[0]+(location.search?"&":"?")+"_v="+Date.now(),{cache:"no-store"}),t=await r.text(),m=t.match(/CRM_BUILD="([^"]+)"/);
+    if(m&&m[1]!==cur){shown=true;const b=document.createElement("div");b.id="nv";b.innerHTML='A new version is available. <button class="p">Refresh</button>';b.querySelector("button").onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}};
+  setTimeout(check,20000);setInterval(check,300000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()})})();
+
+/* ---------- WhatsApp templates in Configuration ---------- */
+C.waTab=box=>{const can=C.can("config","edit");let T=C.WA_TPL.map(t=>({name:t[0],text:t[1]}));
+  const draw=()=>{box.innerHTML=`<div class="box" style="max-width:820px"><div class="row"><div><h3>WhatsApp templates</h3><div class="mu">Messages ACQ can send from a contact. Use {contact}, {brand} and {me} for the contact name, the brand and the sender.</div></div>${can?`<button class="p" id="ws">${C.ico("save")}Save</button>`:""}</div>
+    <div style="margin-top:12px">${T.map((t,i)=>`<div class="box" data-w="${i}" style="padding:8px;margin-bottom:8px"><div class="row" style="gap:6px"><input data-k="name" placeholder="Template name" value="${esc(t.name)}" ${can?"":"disabled"}>${can?`<button class="g d" data-del="${i}" title="Remove">${C.ico("trash")}</button>`:""}</div><textarea data-k="text" rows="2" style="margin-top:6px" ${can?"":"disabled"}>${esc(t.text)}</textarea></div>`).join("")}</div>${can?`<button id="wa">${C.ico("plus")}Add template</button>`:""}</div>`;
+    const sync=()=>box.querySelectorAll("[data-w]").forEach(w=>{const t=T[+w.dataset.w];t.name=w.querySelector('[data-k="name"]').value;t.text=w.querySelector('[data-k="text"]').value});
+    box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{sync();T.splice(+b.dataset.del,1);draw()});
+    const wa=$("#wa",box);if(wa)wa.onclick=()=>{sync();if(T.length>=12)return C.toast("Maximum 12 templates","bad");T.push({name:"",text:""});draw()};
+    const ws=$("#ws",box);if(ws)ws.onclick=async()=>{sync();if(T.some(t=>!t.name.trim()||!t.text.trim()))return C.toast("Every template needs a name and a text","bad");if(!T.length)return C.toast("Keep at least one template","bad");
+      const items=T.map(t=>({name:t.name.trim().slice(0,40),text:t.text.trim().slice(0,600)}));
+      try{await C.db.collection(C.COL.cfg).doc("waTemplates").set({items,updatedAt:C.TS(),updatedBy:C.P.id});await C.audit({action:"config.watemplates",recType:"config",recId:"waTemplates",section:"wa",after:{count:items.length}});C.WA_TPL=items.map(x=>[x.name,x.text]);C.toast("Saved","ok")}
+      catch(e){C.toast("Could not save: "+(e.code==="permission-denied"?"permission denied":e.message||e),"bad")}}};
+  draw()};
+const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);
+  if(!C.cache._waOn&&C.P){C.cache._waOn=true;C._unsubs.push(C.db.collection(C.COL.cfg).doc("waTemplates").onSnapshot(d=>{const it=d.exists&&d.data().items;if(it&&it.length)C.WA_TPL=it.map(x=>[x.name,x.text])},()=>{}))}};
+
+/* ---------- handover checklist ---------- */
+C.HANDOVER_ITEMS=[["docs","Documents collected"],["integration","Integration confirmed"],["training","Merchant trained"],["settlement","Settlement account verified"]];
+const md1=C.merchantDetail;
+C.merchantDetail=function(id){md1.apply(this,arguments);const m=(C.cache.merchants||[]).find(x=>x.id===id),host=$("#md");if(!m||!host)return;
+  const b=host.querySelector("#mh");if(b)b.onclick=()=>handover(m);
+  if(m.handoverChecklist){const s=document.createElement("div");s.innerHTML=`<h3 style="margin:16px 0 8px">Handover checklist</h3>${C.HANDOVER_ITEMS.map(x=>`<div class="li"><span class="tag ${m.handoverChecklist[x[0]]?"ok":"wr"}">${m.handoverChecklist[x[0]]?"Done":"Pending"}</span><span>${esc(x[1])}</span></div>`).join("")}`;host.appendChild(s)}};
+const handover=m=>{
+  C.modal(`<h3>Hand over “${esc(m.name)}”</h3><div style="margin-top:10px"><label class="lb">Handed over to *</label><input id="ht" placeholder="Team or person receiving the merchant"><label class="lb" style="margin-top:8px">Handover notes</label><textarea id="hn" rows="2"></textarea>
+  <label class="lb" style="margin-top:8px">Checklist</label>${C.HANDOVER_ITEMS.map(x=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-hk="${x[0]}" style="width:auto;min-height:0"><span>${esc(x[1])}</span></label>`).join("")}<div class="mu" style="margin-top:6px">Unchecked items are recorded as pending. After the handover the merchant is locked for you.</div></div>
+  <div class="err" id="de"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="dc">Cancel</button><button class="p" id="dy">Hand over</button></div>`,"sm");
+  $("#dc").onclick=()=>C.merchantDetail(m.id);
+  $("#dy").onclick=async()=>{const to=$("#ht").value.trim().slice(0,200);if(!to)return $("#de").textContent="Write who receives the merchant.";const n=$("#hn").value.trim().slice(0,1000),ck={},pend=[];
+    document.querySelectorAll("[data-hk]").forEach(i=>{ck[i.dataset.hk]=i.checked;if(!i.checked)pend.push((C.HANDOVER_ITEMS.find(x=>x[0]===i.dataset.hk)||[])[1])});$("#dy").disabled=true;
+    try{await C.db.collection(C.COL.merchants).doc(m.id).update({handoverStatus:"handed_over",handoverTo:to,handoverNotes:n,handedOverAt:C.TS(),handoverChecklist:ck,updatedAt:C.TS(),
+        timeline:firebase.firestore.FieldValue.arrayUnion({id:C.id(),at:Date.now(),type:"handover",by:C.P.id,byName:C.P.name||C.P.email,text:"To "+to+(n?"\n"+n:"")+(pend.length?"\nPending: "+pend.join(", "):"")})});
+      await C.audit({action:"merchant.handover",recType:"merchants",recId:m.id,section:"portfolio",before:{state:"under_acq"},after:{handoverTo:to,pending:pend.length},rec:m});C.toast("Handed over","ok");C.merchantDetail(m.id)}
+    catch(e){$("#dy").disabled=false;$("#de").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
+};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
