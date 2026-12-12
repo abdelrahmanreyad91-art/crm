@@ -178,6 +178,7 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
 .tbl.stack{border:0;box-shadow:none;background:none;overflow:visible}.tbl.stack table{min-width:0!important;table-layout:auto!important;width:100%}.tbl.stack thead{display:none}.tbl.stack tbody,.tbl.stack tr,.tbl.stack td{display:block}
 .tbl.stack tr.r{background:var(--sf);border:1px solid var(--bd);border-radius:16px;margin-bottom:10px;padding:8px 14px;box-shadow:var(--sh)}.tbl.stack td{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border:0;text-align:end;position:static!important;box-shadow:none!important;background:none!important;min-width:0}
 .tbl.stack td:before{content:attr(data-label);color:var(--mu);font-size:12px;text-align:start;flex:none;max-width:40%}.tbl.stack td.sc1{display:block;font-size:16px;font-weight:700;text-align:start}.tbl.stack td.sc1:before{display:none}.tbl.stack td.sc0{display:block;text-align:start}.tbl.stack td.acol{justify-content:flex-end}}
+#qm{position:fixed;bottom:84px;inset-inline-end:18px;z-index:26;background:var(--sf);border:1px solid var(--bd);border-radius:18px;box-shadow:0 20px 50px -12px rgba(0,0,0,.4);padding:8px;min-width:240px;animation:mp .15s ease-out}#qm button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:transparent;justify-content:flex-start;padding:11px 12px;border-radius:12px;font-weight:500}#qm button:hover{background:var(--prs)}#qa{transition:transform .15s}#qa.open{transform:rotate(45deg)}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>window.CRM_BUILD="20261212-010525";</script>
@@ -725,7 +726,7 @@ C.validateLead=d=>{
 
 /* ---------- page ---------- */
 C.pages.leads={can:()=>C.can("leads","view"),render(el){
-  el.innerHTML=`<div class="ph"><div><h1>Leads</h1><div class="mu">Leads you own and leads inside your management scope</div></div><div class="row" style="gap:8px">${C.can("leads","create")?`<button id="imp">${C.ico("upload")}Import</button><button class="p" id="nl">${C.ico("plus")}New lead</button>`:""}</div></div><div id="lk"></div><div id="cap"></div><div id="qf" class="chips"></div><div id="lt"><div class="box mu">Loading leads…</div></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Leads</h1><div class="mu">Leads you own and leads inside your management scope</div></div><div class="row" style="gap:8px">${C.can("leads","create")?`<button id="imp">${C.ico("upload")}Import</button>`:""}</div></div><div id="lk"></div><div id="cap"></div><div id="qf" class="chips"></div><div id="lt"><div class="box mu">Loading leads…</div></div>`;
   const ib=$("#imp",el);if(ib)ib.onclick=()=>C.importLeads();
   let T=null;const live=()=>(C.cache.leads||[]);
   const rows=()=>{const a=(T&&T.f.archived)||"active";return live().filter(r=>a==="all"?true:a==="archived"?isArch(r):!isArch(r))};
@@ -1315,7 +1316,7 @@ C.pages.activities={can:()=>C.can("activities","view"),render(el){
 
 /* ---------- Tasks page ---------- */
 C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
-  el.innerHTML=`<div class="ph"><div><h1>Tasks &amp; Follow-ups</h1><div class="mu">Follow-ups on leads in your scope</div></div>${C.can("tasks","create")?`<button class="p" id="nt">${C.ico("plus")}New task</button>`:""}</div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Tasks &amp; Follow-ups</h1><div class="mu">Follow-ups on leads in your scope</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button id="rsch">${C.ico("calendar")}Reschedule overdue</button>${C.can("tasks","create")?`<button class="p" id="nt">${C.ico("plus")}New task</button>`:""}</div></div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
   let T=null;const rows=()=>C.flatTasks(C.cache.leads,C.today());
   const kp=()=>{const a=rows(),n=s=>a.filter(r=>r.state===s).length,w=C.addDays(C.today(),7);
     $("#tk",el).innerHTML=C.kpiHtml([{id:"overdue",label:"Overdue",value:n("overdue")},{id:"today",label:"Due today",value:n("today")},{id:"week",label:"Next 7 days",value:a.filter(r=>!r.done&&r.due>=C.today()&&r.due<=w).length},{id:"open",label:"All open",value:a.filter(r=>!r.done).length},{id:"done",label:"Done",value:n("done")}])};
@@ -1330,7 +1331,7 @@ C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
     T.f={state:"open"};T.fopen=true;T.mount($("#tt",el))};
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};
     if(k==="week"){T.f.due={from:C.today(),to:C.addDays(C.today(),7)};T.f.state="open"}else T.f.state=k;T.page=1;T.fopen=true;T.mountTools();T.body()});
-  const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();
+  const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();const rsc0=$("#rsch",el);if(rsc0)rsc0.onclick=()=>C.rescheduleDialog();
   C.ensureLeads(()=>{kp();if(!T)mk();else T.body()});if(C.cache.leads){kp();mk()}
 }};
 })();
@@ -1904,10 +1905,8 @@ C.dataIssues=leads=>{const L=(leads||[]).filter(l=>!l.archived),o=[],nm={},ph={}
   L.forEach(l=>{const cs=l.contacts||[],k=nk(l);
     if(!cs.length)add(l,"nocontact","No contact person");else if(!cs.some(c=>C.phoneKey(c.phone)))add(l,"nophone","No valid phone number");
     if(!l.category)add(l,"nocat","No business category");if(!l.size)add(l,"nosize","No business size");if(!l.source)add(l,"nosource","No lead source");
-    if(l.branches===""||l.branches==null)add(l,"nobranch","Number of branches missing");
-    if(k&&nm[k].length>1)add(l,"dupname","Same brand name on "+nm[k].length+" leads");
-    if(cs.some(c=>{const p=C.phoneKey(c.phone);return p&&ph[p].size>1}))add(l,"dupphone","Phone number shared with another lead")});return o};
-const IL={nocontact:"No contact",nophone:"No phone",nocat:"No category",nosize:"No size",nosource:"No source",nobranch:"No branches",dupname:"Duplicate name",dupphone:"Shared phone"};
+    if(l.branches===""||l.branches==null)add(l,"nobranch","Number of branches missing");});return o};
+const IL={nocontact:"No contact",nophone:"No phone",nocat:"No category",nosize:"No size",nosource:"No source",nobranch:"No branches"};
 
 /* ---------- Quick add ---------- */
 C.quickAdd=()=>{
@@ -1927,7 +1926,7 @@ C.quickAdd=()=>{
     catch(e){$("#qv").disabled=false;$("#qe").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check your profile hierarchy).":(e.message||e))}};
 };
 const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);
-  if(!document.getElementById("qa")&&C.can("leads","create")){const b=document.createElement("button");b.id="qa";b.className="p";b.title="Quick add lead";b.innerHTML=C.ico("plus");b.onclick=C.quickAdd;document.body.appendChild(b)}};
+  if(!document.getElementById("qa")&&C.can("leads","create")){const b=document.createElement("button");b.id="qa";b.className="p";b.title="Create";b.innerHTML=C.ico("plus");b.onclick=e=>{e.stopPropagation();C.toggleCreate(b)};document.body.appendChild(b)}};
 
 /* ---------- delegated actions ---------- */
 if(!C._x2){C._x2=true;
@@ -2317,7 +2316,7 @@ C.activityForm=(leadId,back,preType)=>{
 /* ---------- Call today ---------- */
 C.pages.calltoday={can:()=>C.can("leads","view"),render(el){
   let scope="mine";const team=C.P.role!=="acq";
-  el.innerHTML=`<div class="ph"><div><h1>Call today</h1><div class="mu">Leads whose next follow-up is today or overdue (Won and Lost leads are left out).</div></div>${team?'<select id="cs" style="width:auto"><option value="mine">My leads</option><option value="scope">My whole scope</option></select>':""}</div><div id="ck"></div><div id="cl"></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Call today</h1><div class="mu">Leads whose next follow-up is today or overdue (Won and Lost leads are left out).</div></div><div class="row" style="gap:8px;flex-wrap:wrap">${team?'<select id="cs" style="width:auto"><option value="mine">My leads</option><option value="scope">My whole scope</option></select>':""}<button id="rsc">Reschedule overdue</button></div></div><div id="ck"></div><div id="cl"></div>`;
   const draw=()=>{const today=C.today(),L=(C.cache.leads||[]).filter(r=>!r.archived&&!((C.stage(r.stage)||{}).terminal)&&r.nextFollowUp&&r.nextFollowUp<=today&&(scope==="scope"||r.ownerId===C.P.id)).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp)||String(a.name).localeCompare(b.name));
     const od=L.filter(r=>r.nextFollowUp<today).length;$("#ck",el).innerHTML=C.kpiHtml([{id:"",label:"Overdue",value:od},{id:"",label:"Due today",value:L.length-od}]);
     $("#cl",el).innerHTML=L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">${L.map(r=>{const kp=C.keyPerson(r),late=r.nextFollowUp<today,days=Math.round((Date.parse(today+"T12:00:00")-Date.parse(r.nextFollowUp+"T12:00:00"))/DAY),can=C.canEdit("leads",r);
@@ -2327,7 +2326,7 @@ C.pages.calltoday={can:()=>C.can("leads","view"),render(el){
       ${can?`<div class="row" style="justify-content:flex-start;margin-top:10px"><button class="p" data-log="${esc(r.id)}">${C.ico("phone")}Log call</button></div>`:""}</div>`}).join("")}</div>`:`<div class="box mu" style="text-align:center">${C.cache.leads?"Nothing to call today.":"Loading…"}</div>`};
   C.on(el,"click","[data-log]",(e,t)=>{e.stopPropagation();C.activityForm(t.dataset.log,false,"Call")});
   C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("a,button,select"))return;C.leadDetail(t.dataset.lead)});
-  const cs=$("#cs",el);if(cs)cs.onchange=()=>{scope=cs.value;draw()};
+  const cs=$("#cs",el);if(cs)cs.onchange=()=>{scope=cs.value;draw()};const rsb=$("#rsc",el);if(rsb)rsb.onclick=()=>C.rescheduleDialog();
   C.ensureLeads(draw);draw();
 }};
 
@@ -2528,10 +2527,10 @@ const compose=(id,views)=>{P[id]={can:()=>views.some(okv),render(el){
   el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(cur)}}};
 compose("leads",[{k:"list",label:"List",page:O.leads},{k:"board",label:"Board",page:O.pipeline}]);
 compose("tasks",[{k:"list",label:"All tasks",page:O.tasks},{k:"today",label:"Call today",page:O.calltoday},{k:"cal",label:"Calendar",page:O.calendar},{k:"activities",label:"Activities",page:O.activities},{k:"silent",label:"Not contacted",page:O.silent}]);
-compose("data",[{k:"contacts",label:"Contacts",page:O.contacts},{k:"competitors",label:"Competitors",page:O.competitors},{k:"quality",label:"Data quality",page:O.quality},{k:"archive",label:"Archive",page:O.archive}]);
+compose("data",[{k:"contacts",label:"Contacts",page:O.contacts},{k:"competitors",label:"Competitors",page:O.competitors},{k:"quality",label:"Data quality",page:O.quality},{k:"dups",label:"Duplicates",page:{can:()=>C.can("leads","view"),render(el){C._dupRender(el)}}},{k:"archive",label:"Archive",page:O.archive}]);
 compose("reports",[{k:"reports",label:"Reports",page:O.reports},{k:"team",label:"Team performance",page:O.team}]);
 compose("config",[{k:"config",label:"Configuration",page:O.config},{k:"backup",label:"Backup & Restore",page:O.backup}]);
-C.ALIAS={pipeline:["leads","board"],activities:["tasks","activities"],calltoday:["tasks","today"],calendar:["tasks","cal"],silent:["tasks","silent"],quality:["data","quality"],archive:["data","archive"],contacts:["data","contacts"],competitors:["data","competitors"],team:["reports","team"],backup:["config","backup"]};
+C.ALIAS={pipeline:["leads","board"],activities:["tasks","activities"],calltoday:["tasks","today"],calendar:["tasks","cal"],silent:["tasks","silent"],quality:["data","quality"],archive:["data","archive"],contacts:["data","contacts"],competitors:["data","competitors"],team:["reports","team"],backup:["config","backup"],duplicates:["data","dups"]};
 })();
 
 /* ===== extras10.js ===== */
@@ -2561,7 +2560,7 @@ C.dashStats=o=>{
   return{open:open.length,total:L.length,merchants:M.length,newThis:L.filter(l=>ms(l.createdAt)>=w0).length,newPrev:L.filter(l=>{const t=ms(l.createdAt);return t>=w1&&t<w0}).length,
     wonMonth:M.filter(m=>ms(m.wonAt)>=mS).length,wonPrev:M.filter(m=>{const t=ms(m.wonAt);return t>=pS&&t<mS}).length,won,lost,winRate:won+lost?Math.round(won/(won+lost)*100):null,
     overdue:T.filter(t=>t.state==="overdue").length,dueToday:T.filter(t=>t.state==="today").length,calls:open.filter(l=>l.nextFollowUp&&l.nextFollowUp<=today).length,noFollow:open.filter(l=>!l.nextFollowUp).length,
-    silent7:open.filter(l=>{const x=C.silentInfo(l,now);return x.days!=null&&x.days>=7}).length,hot:mix.Hot,mix,wc:open.filter(l=>l.needsWC).length,
+    silent7:open.filter(l=>{const x=C.silentInfo(l,now);return x.days!=null&&x.days>=7}).length,hot:mix.Hot,mix,wc:open.filter(l=>l.needsWC).length,dups:C.duplicateGroups?C.duplicateGroups(L).length:0,
     removed:open.filter(l=>!stages.some(s=>s.id===l.stage&&s.active!==false)).length,handoverWait:M.filter(m=>C.merchantState(m)==="under_acq"&&C.merchantAge(m,now)>=30).length,
     mer:{under:mst("under_acq"),handed:mst("handed_over"),churned:mst("churned")},weekly,daily,sources,funnel,
     agenda:[...T].sort((a,b)=>String(a.due).localeCompare(String(b.due))).slice(0,7),
@@ -2571,7 +2570,7 @@ C.dashStats=o=>{
 C.pages.dashboard={can:()=>true,render(el){
   const team0=C.P.role!=="acq";let team=team0&&(()=>{try{return localStorage.getItem("crm_dash_team")!=="0"}catch(e){return true}})();
   const hr=new Date().getHours(),greet=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening",first=String(C.P.name||C.P.email||"").split(/[ @]/)[0],can=C.can("leads","create");
-  el.innerHTML=`<div class="dh"><div><h1>${greet}, ${esc(first)}</h1><div class="mu" id="dsub"></div></div><div class="row" style="gap:8px;flex-wrap:wrap">${team0?'<div class="seg"><button data-sc="0">Me</button><button data-sc="1">Team</button></div>':""}${can?`<button id="dq">${C.ico("plus")}Quick add</button><button class="p" id="dn">${C.ico("leads")}New lead</button>`:""}</div></div><div id="dbody"><div class="box mu">Loading…</div></div>`;
+  el.innerHTML=`<div class="dh"><div><h1>${greet}, ${esc(first)}</h1><div class="mu" id="dsub"></div></div><div class="row" style="gap:8px;flex-wrap:wrap">${team0?'<div class="seg"><button data-sc="0">Me</button><button data-sc="1">Team</button></div>':""}</div></div><div id="dbody"><div class="box mu">Loading…</div></div>`;
   const body=$("#dbody",el),go=h=>{if(h==="calltoday"||h==="calendar")C.openTasksView(h==="calendar"?"cal":"today");else location.hash="#/"+h};
   const d=(a,b,l)=>{const x=a-b;return x>0?`<span class="dk-d up">▲ ${x} ${l}</span>`:x<0?`<span class="dk-d down">▼ ${-x} ${l}</span>`:`<span class="dk-d">— same ${l}</span>`};
   const draw=()=>{if(!document.body.contains(el))return;
@@ -2581,10 +2580,10 @@ C.pages.dashboard={can:()=>true,render(el){
     if(!C.cache.leads){body.innerHTML='<div class="box mu">Loading…</div>';return}
     if(!st.total&&!st.merchants){body.innerHTML=`<div class="dcard" style="text-align:center;padding:40px 20px"><div class="dk-i" style="margin:0 auto 12px;width:54px;height:54px">${C.ico("leads")}</div><h2>Welcome to your CRM</h2><p class="mu" style="max-width:420px;margin:8px auto 16px">Nothing here yet. Add your first lead, or import a list from Excel.</p>${can?`<div class="row" style="justify-content:center;gap:8px"><button class="p" data-act3="new">${C.ico("plus")}New lead</button><button data-act3="imp">${C.ico("upload")}Import leads</button></div>`:""}</div>`;return}
     const k=(l,v,i,go2,tone,sub)=>`<button class="dk" data-go="${go2}"><span class="dk-i ${tone||""}">${C.ico(i)}</span><span class="dk-l">${l}</span><b class="dk-v">${v}</b>${sub}</button>`;
-    const att=[[st.overdue,"Overdue tasks","tasks","bad"],[st.noFollow,"Open leads with no next follow-up","leads","warn"],[st.silent7,"Leads with no activity for 7+ days","silent","warn"],[st.handoverWait,"Merchants waiting for handover 30+ days","merchants","warn"],[st.removed,"Leads in a removed stage: move them","pipeline","bad"]].filter(x=>x[0]>0);
+    const att=[[st.noFollow,"Open leads with no next follow-up","leads","warn"],[st.silent7,"Leads with no activity for 7+ days","silent","warn"],[st.handoverWait,"Merchants waiting for handover 30+ days","merchants","warn"],[st.removed,"Leads in a removed stage: move them","pipeline","bad"],[st.dups,"Possible duplicate leads","duplicates","warn"]].filter(x=>x[0]>0);
     const fm=Math.max(1,st.funnel[0]?st.funnel[0].n:1),mixT=Math.max(1,st.mix.Hot+st.mix.Warm+st.mix.Cold);
-    body.innerHTML=`<div class="dks">${k("Open leads",st.open,"leads","leads","",`<span class="dk-d">${st.total} in total</span>`)}${k("New this week",st.newThis,"plus","leads","",d(st.newThis,st.newPrev,"vs last week"))}${k("Calls due",st.calls,"phone","calltoday",st.calls?"warn":"",'<span class="dk-d">today and overdue</span>')}${k("Overdue tasks",st.overdue,"pulse","tasks",st.overdue?"bad":"ok",`<span class="dk-d">${st.dueToday} due today</span>`)}
-      ${k("Won this month",st.wonMonth,"store","merchants","ok",d(st.wonMonth,st.wonPrev,"vs last month"))}${k("Win rate",st.winRate==null?"—":st.winRate+"%","chart","reports","",`<span class="dk-d">${st.won} won · ${st.lost} lost</span>`)}${k("Hot leads",st.hot,"target","leads","",`<span class="dk-d">of ${st.open} open</span>`)}${k("Working capital",st.wc,"archive","leads","",'<span class="dk-d">flagged leads</span>')}</div>
+    body.innerHTML=`<div class="dks">${k("Open leads",st.open,"leads","leads","",`<span class="dk-d">${st.total} in total</span>`)}${k("New this week",st.newThis,"plus","leads","",d(st.newThis,st.newPrev,"vs last week"))}${k("Follow-ups due",st.overdue+st.dueToday,"phone","calltoday",st.overdue?"bad":st.dueToday?"warn":"ok",`<span class="dk-d">${st.overdue} overdue · ${st.dueToday} due today</span>`)}
+      ${k("Won this month",st.wonMonth,"store","merchants","ok",d(st.wonMonth,st.wonPrev,"vs last month"))}${k("Win rate",st.winRate==null?"—":st.winRate+"%","chart","reports","",`<span class="dk-d">${st.won} won · ${st.lost} lost</span>`)}${k("Working capital",st.wc,"archive","leads","",'<span class="dk-d">flagged leads</span>')}</div>
     <div class="dg"><div class="dcard c4"><h3>Today<a data-go="calltoday">View all</a></h3>${st.agenda.map(t=>{const l=lead(t.leadId)||{},ph=(C.keyPerson(l)||{}).phone;return`<div class="ag" data-lead="${esc(t.leadId)}"><input type="checkbox" data-agd="${esc(t.leadId)}|${esc(t.tid)}" title="Mark as done" style="width:auto;min-height:0"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)}</div></span><span class="tag ${t.state==="overdue"?"bad":t.state==="today"?"wr":""}">${t.state==="overdue"?"Overdue":t.state==="today"?"Today":esc(t.due)}</span>${ph?C.phoneLinks(ph):""}</div>`}).join("")||'<div class="mu" style="padding:14px 0">Nothing due. Enjoy the quiet.</div>'}</div>
     <div class="dcard c4"><h3>Pipeline funnel<a data-go="pipeline">Open board</a></h3>${st.funnel.map(f=>`<div class="fn"><span class="nm">${esc(f.label)}</span><span class="bar"><i style="width:${f.n/fm*100}%;background:${C.stageColor(f.id)}"></i></span><b>${f.n} · ${Math.round(f.n/fm*100)}%</b></div>`).join("")||'<div class="mu">No stages.</div>'}<div class="mu" style="margin-top:8px">Leads that reached each stage. Lost leads are left out.</div></div>
     <div class="dcard c4"><h3>Needs attention</h3>${att.map(a=>`<div class="att" data-go="${a[2]}"><span class="n ${a[3]}">${a[0]}</span><span style="flex:1">${a[1]}</span><span class="mu">›</span></div>`).join("")||`<div style="padding:14px 0;color:var(--ok);font-weight:600">${C.ico("check")} All clear</div>`}</div>
@@ -2600,7 +2599,7 @@ C.pages.dashboard={can:()=>true,render(el){
   C.on(el,"click","[data-act3]",(e,t)=>{t.dataset.act3==="imp"?C.importLeads():C.leadForm()});
   el.addEventListener("change",e=>{const x=e.target.closest("[data-agd]");if(!x)return;const[l,id]=x.dataset.agd.split("|");x.checked=false;C.taskToggle(l,id,true)});
   el.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{team=b.dataset.sc==="1";try{localStorage.setItem("crm_dash_team",team?"1":"0")}catch(e){}draw()});
-  const dq=$("#dq",el),dn=$("#dn",el);if(dq)dq.onclick=C.quickAdd;if(dn)dn.onclick=()=>C.leadForm();
+  
   C._mW=new Set();C.ensureLeads(draw);C.ensureMerchants(draw);draw();
 }};
 
@@ -2657,6 +2656,96 @@ const handover=m=>{
         timeline:firebase.firestore.FieldValue.arrayUnion({id:C.id(),at:Date.now(),type:"handover",by:C.P.id,byName:C.P.name||C.P.email,text:"To "+to+(n?"\n"+n:"")+(pend.length?"\nPending: "+pend.join(", "):"")})});
       await C.audit({action:"merchant.handover",recType:"merchants",recId:m.id,section:"portfolio",before:{state:"under_acq"},after:{handoverTo:to,pending:pend.length},rec:m});C.toast("Handed over","ok");C.merchantDetail(m.id)}
     catch(e){$("#dy").disabled=false;$("#de").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
+};
+})();
+
+/* ===== extras11.js ===== */
+/* One create menu, Duplicates (detect + merge), bulk reschedule of overdue tasks */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+const lead=id=>(C.cache.leads||[]).find(x=>x.id===id),term=l=>((C.stage(l.stage)||{}).terminal)||"";
+/* ---------- the single "create" menu (floating +) ---------- */
+C.toggleCreate=btn=>{
+  let m=document.getElementById("qm");if(m){m.remove();btn.classList.remove("open");return}
+  const items=[];
+  if(C.can("leads","create"))items.push(["Quick add lead","plus",()=>C.quickAdd()],["New lead (full form)","leads",()=>C.leadForm()]);
+  if(C.can("tasks","create"))items.push(["New task","tasks",()=>C.taskForm()]);
+  if(C.can("activities","create"))items.push(["Log activity","pulse",()=>C.activityForm()]);
+  if(!items.length)return;
+  m=document.createElement("div");m.id="qm";m.innerHTML=items.map((it,i)=>`<button data-qi="${i}">${C.ico(it[1])}<span>${it[0]}</span></button>`).join("");document.body.appendChild(m);btn.classList.add("open");
+  const close=()=>{m.remove();btn.classList.remove("open");document.removeEventListener("click",off);document.removeEventListener("keydown",esc2)},
+    off=e=>{if(!m.contains(e.target))close()},esc2=e=>{if(e.key==="Escape")close()};
+  m.onclick=e=>{const b=e.target.closest("[data-qi]");if(!b)return;close();items[+b.dataset.qi][2]()};
+  setTimeout(()=>{document.addEventListener("click",off);document.addEventListener("keydown",esc2)},0);
+};
+
+/* ---------- Duplicates ---------- */
+const nname=s=>String(s||"").toLowerCase().replace(/[\u064b-\u065f]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\s\-_.,'"’()&/\\]+/g,"");
+C.duplicateGroups=leads=>{
+  const L=(leads||[]).filter(l=>!l.archived),par={},f=x=>par[x]===x?x:(par[x]=f(par[x])),u=(a,b)=>{par[f(a)]=f(b)},by={},reason={};
+  L.forEach(l=>{par[l.id]=l.id;const nk=nname(l.name);if(nk)(by["n:"+nk]=by["n:"+nk]||[]).push(l.id);(l.contacts||[]).forEach(c=>{const p=C.phoneKey(c.phone);if(p)(by["p:"+p]=by["p:"+p]||[]).push(l.id)})});
+  Object.entries(by).forEach(([k,ids])=>{const q=[...new Set(ids)];if(q.length>1){q.slice(1).forEach(x=>u(q[0],x));q.forEach(x=>(reason[x]=reason[x]||new Set()).add(k[0]==="p"?"Same phone number":"Same name"))}});
+  const g={};L.forEach(l=>{(g[f(l.id)]=g[f(l.id)]||[]).push(l)});
+  return Object.values(g).filter(x=>x.length>1).map(x=>({id:x.map(l=>l.id).sort().join("+"),leads:x,reasons:[...new Set(x.flatMap(l=>[...(reason[l.id]||[])]))]})).sort((a,b)=>b.leads.length-a.leads.length||a.id.localeCompare(b.id))};
+const weight=l=>(l.activities||[]).length+(l.tasks||[]).length+(l.pnotes||[]).length+(l.contacts||[]).length;
+C.pickPrimary=g=>[...g.leads].sort((a,b)=>weight(b)-weight(a)||(C.ms(a.createdAt)||0)-(C.ms(b.createdAt)||0))[0];
+C.canMergeGroup=g=>{if(g.leads.some(l=>term(l)==="won"))return{ok:false,why:"A Won lead already has a merchant record, so it can’t be merged."};
+  if(g.leads.some(l=>!C.canEdit("leads",l)))return{ok:false,why:"Some of these leads belong to other owners. Only an owner can merge their own leads."};return{ok:true}};
+C.mergeLeads=(p,others)=>{
+  const all=[p,...others],uq=(a,k)=>{const s=new Set();return a.filter(x=>{const y=k(x);if(!y||s.has(y))return false;s.add(y);return true})},low=a=>uq(a,x=>String(x).toLowerCase());
+  const contacts=uq(all.flatMap(l=>l.contacts||[]).filter(c=>c.name||c.phone),c=>C.phoneKey(c.phone)||"n:"+String(c.name||"").toLowerCase()),
+    activities=uq(all.flatMap(l=>l.activities||[]),a=>a.id),tasks=uq(all.flatMap(l=>l.tasks||[]),t=>t.done?"d:"+t.id:"o:"+String(t.title).toLowerCase()+"|"+t.due);
+  const pnotes=[...all.flatMap(l=>l.pnotes||[])];others.forEach(o=>{if(o.notes)pnotes.push({id:"m"+o.id,text:"From merged lead “"+o.name+"”: "+o.notes,by:"",byName:"Merge",at:Date.now()})});
+  const first=k=>{for(const l of all){const v=l[k];if(v!==undefined&&v!==null&&v!=="")return v}return p[k]===undefined?"":p[k]};
+  const lcd=all.filter(l=>l.lastContactDate).sort((a,b)=>String(b.lastContactDate).localeCompare(a.lastContactDate))[0];
+  const patch={contacts,competitors:low(all.flatMap(l=>l.competitors||[]).filter(Boolean)),products:[...new Set(all.flatMap(l=>l.products||[]))],tags:low(all.flatMap(l=>l.tags||[]).filter(Boolean)).slice(0,10),activities,tasks,pnotes,
+    category:first("category"),size:first("size"),source:first("source"),sourceDetail:first("sourceDetail"),branches:first("branches"),cashier:first("cashier"),groupBrands:first("groupBrands"),inMall:first("inMall"),
+    nextFollowUp:C.nextDue(tasks),nextStep:C.nextTitle(tasks),needsWC:all.some(l=>l.needsWC),wcNote:[...new Set(all.map(l=>l.wcNote).filter(Boolean))].join(" | "),
+    lastContactDate:lcd?lcd.lastContactDate:null,lastCallOutcome:lcd?(lcd.lastCallOutcome||""):(p.lastCallOutcome||""),lastCallNote:lcd?(lcd.lastCallNote||""):(p.lastCallNote||"")};
+  const dsc=all.find(l=>l.discovery&&Object.keys(l.discovery).length),rsc=all.find(l=>l.research&&Object.keys(l.research).length);if(dsc)patch.discovery=dsc.discovery;if(rsc)patch.research=rsc.research;
+  const cu=Object.assign({},...[...others].reverse().map(l=>l.custom||{}),p.custom||{});if(Object.keys(cu).length)patch.custom=cu;
+  return patch};
+C._dupRender=el=>{
+  const key="crm_dupign_"+C.P.id,ign=()=>{try{return new Set(JSON.parse(localStorage.getItem(key)||"[]"))}catch(e){return new Set()}};
+  el.innerHTML='<div class="ph"><div><h1>Duplicates</h1><div class="mu">Leads that share a phone number or a name. Merge them into one, or mark them as not duplicates.</div></div></div><div id="dl"><div class="box mu">Loading…</div></div>';
+  const draw=()=>{if(!document.body.contains(el))return;const box=$("#dl",el),ig=ign(),gs=C.duplicateGroups(C.cache.leads).filter(g=>!ig.has(g.id));
+    if(!C.cache.leads){box.innerHTML='<div class="box mu">Loading…</div>';return}
+    box.innerHTML=gs.map(g=>{const pr=C.pickPrimary(g),ok=C.canMergeGroup(g);
+      return`<div class="dcard" data-g="${esc(g.id)}" style="margin-bottom:12px"><h3>${g.leads.length} leads · ${esc(g.reasons.join(" · "))}</h3>
+      ${g.leads.map(l=>`<label class="li" style="cursor:pointer;align-items:flex-start"><input type="radio" name="k-${esc(g.id)}" value="${esc(l.id)}" ${l.id===pr.id?"checked":""} style="width:auto;min-height:0;margin-top:4px"><span style="flex:1;min-width:0"><b>${esc(l.name)}</b> <span class="tag">${esc((C.stage(l.stage)||{}).label||"")}</span><div class="mu">${esc(l.ownerName||C.uname(l.ownerId))} · added ${esc(C.fmtDate(l.createdAt))} · ${(l.contacts||[]).length} contacts · ${(l.activities||[]).length} activities · ${(l.tasks||[]).length} tasks</div></span><a class="g" data-open="${esc(l.id)}">Open</a></label>`).join("")}
+      <div class="mu" style="margin:8px 0">${ok.ok?"The selected lead is kept. The others are archived and their contacts, activities, tasks and notes are moved into it.":esc(ok.why)}</div>
+      <div class="row" style="justify-content:flex-start;gap:8px"><button class="p" data-merge ${ok.ok?"":"disabled"}>Merge into the selected lead</button><button data-ignore>Not duplicates</button></div></div>`}).join("")||'<div class="box" style="text-align:center;color:var(--ok)">No duplicates found.</div>'};
+  C.on(el,"click","[data-open]",(e,t)=>{e.preventDefault();C.leadDetail(t.dataset.open)});
+  C.on(el,"click","[data-ignore]",(e,t)=>{const id=t.closest("[data-g]").dataset.g,s=ign();s.add(id);try{localStorage.setItem(key,JSON.stringify([...s]))}catch(x){}draw()});
+  C.on(el,"click","[data-merge]",async(e,t)=>{const card=t.closest("[data-g]"),g=C.duplicateGroups(C.cache.leads).find(x=>x.id===card.dataset.g);if(!g)return;const ok=C.canMergeGroup(g);if(!ok.ok)return C.toast(ok.why,"bad");
+    const keep=card.querySelector("input[type=radio]:checked"),p=g.leads.find(l=>l.id===(keep&&keep.value)),others=g.leads.filter(l=>l!==p);if(!p)return;
+    if(!(await C.confirm("Merge "+g.leads.length+" leads?","“"+p.name+"” is kept. "+others.map(o=>"“"+o.name+"”").join(", ")+" will be archived after their data is moved into it.","Merge",true)))return;
+    t.disabled=true;
+    try{const patch=C.mergeLeads(p,others),b=C.db.batch(),col=C.db.collection(C.COL.leads);
+      b.update(col.doc(p.id),{...patch,mergedFrom:others.map(o=>o.id),updatedAt:C.TS()});others.forEach(o=>b.update(col.doc(o.id),{archived:true,archivedAt:C.TS(),archivedBy:C.P.id,mergedInto:p.id,updatedAt:C.TS()}));await b.commit();
+      await C.audit({action:"lead.merge",recType:"leads",recId:p.id,section:"duplicates",after:{kept:p.id,archived:others.map(o=>o.id)},rec:p});C.toast("Merged "+g.leads.length+" leads into “"+p.name+"”","ok")}
+    catch(er){t.disabled=false;C.toast("Could not merge: "+(er.code==="permission-denied"?"permission denied (check the Firestore rules).":(er.message||er)),"bad")}});
+  C.ensureLeads(draw);draw();
+};
+
+/* ---------- bulk reschedule of overdue tasks ---------- */
+C.reschedulePlan=(tasks,start,spread)=>{const n=Math.max(1,spread||1),dates=[start];for(let i=1;i<n;i++)dates.push(C.nextWorkDay(dates[i-1]));return tasks.map((t,i)=>({...t,newDue:dates[i%n]}))};
+C.overdueMine=()=>C.flatTasks((C.cache.leads||[]).filter(l=>term(l)===""&&C.canEdit("leads",l)),C.today()).filter(t=>t.state==="overdue").sort((a,b)=>String(a.due).localeCompare(b.due));
+C.rescheduleDialog=()=>{
+  const list=C.overdueMine(),today=C.today();if(!list.length)return C.toast("You have no overdue tasks on active leads.","ok");
+  const late=t=>Math.round((Date.parse(today+"T12:00:00")-Date.parse(t.due+"T12:00:00"))/864e5);
+  C.modal(`<div class="row"><h3>Reschedule overdue tasks (${list.length})</h3><button class="g" id="cx">${C.ico("x")}</button></div>
+  <div class="g2" style="margin-top:10px"><div><label class="lb">Move them to</label><input id="rd" type="date" min="${today}" value="${C.nextWorkDay(today)}"></div><label class="li" style="cursor:pointer;align-self:end"><input type="checkbox" id="rsp" style="width:auto;min-height:0"><span>Spread over the next 3 working days</span></label></div>
+  <div style="max-height:46vh;overflow:auto;margin-top:10px">${list.map((t,i)=>`<label class="li" style="cursor:pointer"><input type="checkbox" data-rt="${i}" checked style="width:auto;min-height:0"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)} · was due ${esc(t.due)} (${late(t)} day${late(t)===1?"":"s"} late)</div></span></label>`).join("")}</div>
+  <div class="err" id="re"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="rc">Cancel</button><button class="p" id="rg">Reschedule</button></div>`,"lg");
+  $("#cx").onclick=$("#rc").onclick=C.closeModal;
+  $("#rg").onclick=async()=>{const d=$("#rd").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<today)return $("#re").textContent="Choose today or a later date.";
+    const sel=[...document.querySelectorAll("[data-rt]")].filter(x=>x.checked).map(x=>list[+x.dataset.rt]);if(!sel.length)return $("#re").textContent="Select at least one task.";
+    const plan=C.reschedulePlan(sel,d,$("#rsp").checked?3:1),byLead={};plan.forEach(t=>{(byLead[t.leadId]=byLead[t.leadId]||{})[t.tid]=t.newDue});
+    $("#rg").disabled=true;let done=0;const ids=Object.keys(byLead);
+    try{for(let i=0;i<ids.length;i+=4){await Promise.all(ids.slice(i,i+4).map(id=>C.taskUpdate(id,ts=>ts.map(t=>byLead[id][t.id]?{...t,due:byLead[id][t.id]}:t))));done=Math.min(ids.length,i+4);$("#rg").textContent="Saving "+done+" / "+ids.length+"…"}
+      await C.audit({action:"task.bulk_reschedule",recType:"leads",recId:"bulk",section:"tasks",after:{tasks:plan.length,leads:ids.length,from:d}});C.toast("Rescheduled "+plan.length+" task"+(plan.length===1?"":"s"),"ok");C.closeModal()}
+    catch(e){$("#rg").disabled=false;$("#rg").textContent="Reschedule";$("#re").textContent="Stopped after "+done+" of "+ids.length+" leads: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
 };
 })();
 
