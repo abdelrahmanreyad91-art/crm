@@ -179,6 +179,11 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
 .tbl.stack tr.r{background:var(--sf);border:1px solid var(--bd);border-radius:16px;margin-bottom:10px;padding:8px 14px;box-shadow:var(--sh)}.tbl.stack td{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border:0;text-align:end;position:static!important;box-shadow:none!important;background:none!important;min-width:0}
 .tbl.stack td:before{content:attr(data-label);color:var(--mu);font-size:12px;text-align:start;flex:none;max-width:40%}.tbl.stack td.sc1{display:block;font-size:16px;font-weight:700;text-align:start}.tbl.stack td.sc1:before{display:none}.tbl.stack td.sc0{display:block;text-align:start}.tbl.stack td.acol{justify-content:flex-end}}
 #qm{position:fixed;bottom:84px;inset-inline-end:18px;z-index:26;background:var(--sf);border:1px solid var(--bd);border-radius:18px;box-shadow:0 20px 50px -12px rgba(0,0,0,.4);padding:8px;min-width:240px;animation:mp .15s ease-out}#qm button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:transparent;justify-content:flex-start;padding:11px 12px;border-radius:12px;font-weight:500}#qm button:hover{background:var(--prs)}#qa{transition:transform .15s}#qa.open{transform:rotate(45deg)}
+.wsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}.wsum .bar,.wb .bar{height:8px;background:var(--sf2);border-radius:99px;overflow:hidden}.wsum .bar i,.wb .bar i{display:block;height:100%;border-radius:99px}
+.wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}@media(max-width:1280px){.wk{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:860px){.wk{grid-template-columns:1fr}}
+.wd.today{outline:2px solid var(--pr)}.wb{background:var(--sf2);border-radius:12px;padding:10px 12px;margin-bottom:8px}.wb .row b{display:flex;align-items:center;gap:6px}.wb .row .g{padding:4px}
+#cpr{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;background:var(--tx);color:var(--bg);border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.5);max-width:94vw;display:flex;flex-direction:column;gap:8px}#cpr .row{flex-wrap:wrap;gap:6px;justify-content:flex-start}#cpr button{min-height:0;padding:7px 12px;border-radius:10px}#cpr select{color:var(--tx)}
+#rm{position:fixed;top:12px;inset-inline-end:12px;z-index:75;display:flex;flex-direction:column;gap:8px;max-width:min(380px,92vw)}.rmi{background:var(--sf);border:1px solid var(--bd);border-inline-start:4px solid var(--wr);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}.rmi button{min-height:0;padding:6px 10px}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>window.CRM_BUILD="20261212-010525";</script>
@@ -1195,7 +1200,7 @@ C.leadDetail=(id,t0)=>{
       return`<div class="g2">${val("Brand",esc(r.name))}${val("Stage",C.stagePill(r.stage))}${val("Business category",esc(C.lbl("businessCategories",r.category)))}${val("Business size",esc(C.lbl("businessSizes",r.size)))}
       ${val("Branches",esc(r.branches))}${val("Priority",C.prioTag(r.priority))}${val("Source",esc([C.lbl("sources",r.source),r.sourceDetail].filter(Boolean).join(" · "))+(r.sourceDetail?` <a class="g" href="${C.mapsUrl(r)}" target="_blank" rel="noopener" title="Open in Google Maps">${C.ico("pin")}</a>`:""))}${val("In a mall?",esc(r.inMall))}
       ${val("Cashier system",esc(r.cashier))}${val("Paymob integration",esc(r.paymobStatus))}${val("Group / brands",esc(r.groupBrands))}${val("Owner",esc(r.ownerName||C.uname(r.ownerId)))}
-      <div class="fu">${val("Contacts",cs)}</div><div class="fu">${C.tagsHtml(r)}</div><div class="fu">${C.followSummaryHtml(r)}</div>${val("Competitors",esc((r.competitors||[]).join(", ")))}${val("Wants to work with",esc((r.products||[]).map(p=>C.lbl("payProducts",p)).join(", ")))}</div>
+      <div class="fu">${val("Contacts",cs)}</div><div class="fu">${C.tagsHtml(r)}</div><div class="fu">${C.followSummaryHtml(r)}</div><div class="fu">${C.geoHtml(r)}</div>${val("Competitors",esc((r.competitors||[]).join(", ")))}${val("Wants to work with",esc((r.products||[]).map(p=>C.lbl("payProducts",p)).join(", ")))}</div>
       <div class="row" style="justify-content:flex-start;margin-top:14px;flex-wrap:wrap">${C.leadActions(r)}${C.canEdit("leads",r)?`<button id="oe">${C.ico("edit")}Edit lead data</button><button id="os">${C.ico("kanban")}Change stage</button>`:""}</div>`}
     const qualHtml=()=>{const q=r.qual||{};
       return`<div class="g2">${Object.keys(C.QUAL).map(k=>`<div><label class="lb">${C.QUAL[k][0]}</label><select data-q="${k}"><option value="">Select…</option>${C.QUAL[k][1].map(o=>`<option ${q[k]===o[0]?"selected":""}>${o[0]}</option>`).join("")}</select></div>`).join("")}
@@ -1206,8 +1211,8 @@ C.leadDetail=(id,t0)=>{
       <div class="tbl"><table><tr><th>Criterion</th><th style="width:90px">Points</th></tr>${C.leadScoreParts(r).map(p=>`<tr><td>${esc(p[0])}</td><td>${p[1]} / ${p[2]}</td></tr>`).join("")}</table></div><div class="mu" style="margin-top:8px">Hot is ${C.SW.hot} or more, Warm is ${C.SW.warm} or more. The lead score updates itself as you complete the lead data.</div><h3 style="margin:18px 0 8px">Qualification</h3>${qualHtml()}`}
     if(tab==="activity"){const a=[...(r.activities||[])].sort((x,y)=>y.at-x.at);
       return`${ro?"":`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="p" id="aa">${C.ico("plus")}Log activity</button></div>`}${a.map(x=>`<div class="box" style="padding:10px"><div class="mu">${esc(x.date)} · ${esc(x.type)}${x.outcome?" · "+esc(x.outcome):""} · ${esc(x.byName||"")}</div><div style="white-space:pre-wrap">${esc(x.notes)}</div>${C.linkedTask(r,x)}</div>`).join("")||'<div class="mu">No activities yet.</div>'}`}
-    if(tab==="tasks"){const td=C.today(),a=[...(r.tasks||[])].sort((x,y)=>(x.done-y.done)||String(x.due).localeCompare(y.due));
-      return`${ro?"":`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="p" id="at">${C.ico("plus")}New task</button></div>`}${a.map(x=>{const s=C.taskState(x,td);return`<div class="li box" style="padding:8px 10px"><input type="checkbox" data-td="${esc(x.id)}" ${x.done?"checked":""} ${ro?"disabled":""}><span style="flex:1;${x.done?"text-decoration:line-through;opacity:.6":""}"><b>${esc(x.title)}</b><div class="mu">${esc(x.type)} · due ${esc(x.due)}</div>${C.linkedAct(r,x)}</span><span class="tag ${s==="overdue"?"bad":s==="today"?"wr":s==="done"?"ok":""}">${s}</span>${ro||x.done?"":`<select data-pp="${esc(r.id)}|${esc(x.id)}" style="width:auto;min-height:0;padding:3px 8px;font-size:12px"><option value="">Postpone…</option><option value="1">Tomorrow</option><option value="3">In 3 days</option><option value="7">In a week</option></select>`}${ro?"":`<button class="g d" data-tdel="${esc(r.id)}|${esc(x.id)}" title="Delete task">${C.ico("trash")}</button>`}</div>`}).join("")||'<div class="mu">No tasks yet.</div>'}`}
+    if(tab==="tasks"){const td=C.today(),a=[...(r.tasks||[])].sort((x,y)=>(x.done-y.done)||String(x.due).localeCompare(y.due)||String(x.time||"99:99").localeCompare(String(y.time||"99:99")));
+      return`${ro?"":`<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="p" id="at">${C.ico("plus")}New task</button></div>`}${a.map(x=>{const s=C.taskState(x,td);return`<div class="li box" style="padding:8px 10px"><input type="checkbox" data-td="${esc(x.id)}" ${x.done?"checked":""} ${ro?"disabled":""}><span style="flex:1;${x.done?"text-decoration:line-through;opacity:.6":""}"><b>${esc(x.title)}</b><div class="mu">${esc(x.type)} · due ${esc(x.due)}${x.time?" · "+esc(C.fmtTime(x.time)):""}</div>${C.linkedAct(r,x)}</span><span class="tag ${s==="overdue"?"bad":s==="today"?"wr":s==="done"?"ok":""}">${s}</span>${ro||x.done?"":`<select data-pp="${esc(r.id)}|${esc(x.id)}" style="width:auto;min-height:0;padding:3px 8px;font-size:12px"><option value="">Postpone…</option><option value="1">Tomorrow</option><option value="3">In 3 days</option><option value="7">In a week</option></select>`}${ro?"":`<button class="g d" data-tdel="${esc(r.id)}|${esc(x.id)}" title="Delete task">${C.ico("trash")}</button>`}</div>`}).join("")||'<div class="mu">No tasks yet.</div>'}`}
     if(tab==="notes"){const ns=[...(r.notes?[{text:r.notes,byName:"Lead entry",at:C.ms(r.createdAt)}]:[]),...(r.pnotes||[])].sort((a,b)=>b.at-a.at);
       return`${ro?"":`<textarea id="nt" rows="3" placeholder="Write a note…"></textarea><div class="row" style="justify-content:flex-end;margin:8px 0 12px"><button class="p" id="an">${C.ico("plus")}Add note</button></div>`}${ns.map(n=>`<div class="box" style="padding:10px"><div class="mu">${esc(n.byName||"")} · ${esc(C.fmtDT(n.at))}</div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join("")||'<div class="mu">No notes yet.</div>'}`}
     if(tab==="history"){if(!hist)return'<div class="mu">Loading…</div>';
@@ -1282,13 +1287,13 @@ C.activityForm=(leadId,back)=>{
 C.taskForm=(leadId,back)=>{
   if(leadId&&!C.canEdit("leads",lead(leadId)||{}))return C.toast("You can add tasks only on your own active leads.","bad");
   C.modal(`<div class="row" style="margin-bottom:10px"><h2>New task / follow-up</h2><button class="g" id="cx">${C.ico("x")}</button></div>${leadPick(leadId)}
-  <div class="g2" style="margin-top:8px"><div class="fu"><label class="lb">Task *</label><input id="tt" placeholder="e.g. Call back about the quotation"></div><div><label class="lb">Type</label><select id="ty">${opts(C.TASK_TYPES)}</select></div><div><label class="lb">Due date *</label><input id="td" type="date"></div></div>
+  <div class="g2" style="margin-top:8px"><div class="fu"><label class="lb">Task *</label><input id="tt" placeholder="e.g. Call back about the quotation"></div><div><label class="lb">Type</label><select id="ty">${opts(C.TASK_TYPES)}</select></div><div><label class="lb">Due date *</label><input id="td" type="date"></div><div><label class="lb">Time (optional)</label><input id="tm" type="time"></div></div>
   <div class="err" id="ae"></div><div class="row" style="justify-content:flex-end;gap:8px"><button id="ac">Cancel</button><button class="p" id="as">${C.ico("save")}Save</button></div>`,"sm");
   const done=()=>back?C.leadDetail(leadId):C.closeModal();
   $("#cx").onclick=$("#ac").onclick=done;
   $("#as").onclick=async()=>{const id=leadId||$("#fl").value,l=lead(id),title=$("#tt").value.trim(),due=$("#td").value;
     if(!l)return $("#ae").textContent="Choose a lead.";if(!title)return $("#ae").textContent="Task title is required.";if(!due)return $("#ae").textContent="Due date is required.";
-    const t={id:C.id(),title:title.slice(0,200),type:$("#ty").value,due,done:false,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
+    const t={id:C.id(),title:title.slice(0,200),type:$("#ty").value,due,time:$("#tm").value||"",done:false,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
     try{await C.taskUpdate(id,a=>[...a,t]);
       await C.audit({action:"task.create",recType:"leads",recId:id,section:"tasks",after:{title,due},rec:l});C.toast("Task saved","ok");done()}
     catch(e){$("#ae").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
@@ -1316,13 +1321,13 @@ C.pages.activities={can:()=>C.can("activities","view"),render(el){
 
 /* ---------- Tasks page ---------- */
 C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
-  el.innerHTML=`<div class="ph"><div><h1>Tasks &amp; Follow-ups</h1><div class="mu">Follow-ups on leads in your scope</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button id="rsch">${C.ico("calendar")}Reschedule overdue</button>${C.can("tasks","create")?`<button class="p" id="nt">${C.ico("plus")}New task</button>`:""}</div></div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Tasks &amp; Follow-ups</h1><div class="mu">Follow-ups on leads in your scope</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button id="rmd">${C.ico("bell")}Reminders</button><button id="rsch">${C.ico("calendar")}Reschedule overdue</button>${C.can("tasks","create")?`<button class="p" id="nt">${C.ico("plus")}New task</button>`:""}</div></div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
   let T=null;const rows=()=>C.flatTasks(C.cache.leads,C.today());
   const kp=()=>{const a=rows(),n=s=>a.filter(r=>r.state===s).length,w=C.addDays(C.today(),7);
     $("#tk",el).innerHTML=C.kpiHtml([{id:"overdue",label:"Overdue",value:n("overdue")},{id:"today",label:"Due today",value:n("today")},{id:"week",label:"Next 7 days",value:a.filter(r=>!r.done&&r.due>=C.today()&&r.due<=w).length},{id:"open",label:"All open",value:a.filter(r=>!r.done).length},{id:"done",label:"Done",value:n("done")}])};
   const mk=()=>{T=new C.Table({key:"tasks",exportName:"tasks",searchHint:"Search task, brand…",rowId:r=>r.id,rows,sort:{k:"due",dir:"asc"},empty:"No tasks match.",
     search:r=>[r.title,r.brand,r.ownerName,r.type].join(" "),
-    cols:[{k:"title",label:"Task",w:260,get:r=>r.title||"",html:r=>`<b>${esc(r.title)}</b>`},{k:"brand",label:"Brand",w:180,get:r=>r.brand||""},{k:"type",label:"Type",w:130,get:r=>r.type||""},{k:"due",label:"Due",w:110,get:r=>r.due||""},{k:"state",label:"Status",w:110,get:r=>r.state,html:r=>stTag(r.state)},{k:"src",label:"From activity",w:180,get:r=>r.src||""},{k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||""}],
+    cols:[{k:"title",label:"Task",w:260,get:r=>r.title||"",html:r=>`<b>${esc(r.title)}</b>`},{k:"brand",label:"Brand",w:180,get:r=>r.brand||""},{k:"type",label:"Type",w:130,get:r=>r.type||""},{k:"due",label:"Due",w:150,get:r=>(r.due||"")+(r.time?" "+r.time:""),html:r=>esc(r.due||"")+(r.time?" "+esc(C.fmtTime(r.time)):""),csv:r=>(r.due||"")+(r.time?" "+r.time:"")},{k:"state",label:"Status",w:110,get:r=>r.state,html:r=>stTag(r.state)},{k:"src",label:"From activity",w:180,get:r=>r.src||""},{k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||""}],
     filters:[{k:"state",label:"Status",type:"select",allLabel:"All",opts:()=>[{v:"open",l:"Open"},{v:"overdue",l:"Overdue"},{v:"today",l:"Due today"},{v:"upcoming",l:"Upcoming"},{v:"done",l:"Done"}],test:(r,v)=>v==="open"?!r.done:r.state===v},
       {k:"owner",label:"Lead owner",type:"select",opts:own,test:(r,v)=>r.ownerId===v},{k:"type",label:"Type",type:"select",opts:()=>C.TASK_TYPES.map(x=>({v:x,l:x})),test:(r,v)=>r.type===v},{k:"due",label:"Due date",type:"date",test:(r,v)=>(!v.from||r.due>=v.from)&&(!v.to||r.due<=v.to)}],
     rowActions:r=>C.canEdit("leads",lead(r.leadId)||{})?`<button class="g" data-ra="${r.done?"reopen":"done"}" data-id="${esc(r.id)}" title="${r.done?"Reopen":"Mark done"}">${C.ico("check")}</button><button class="g d" data-ra="delete" data-id="${esc(r.id)}" title="Delete task">${C.ico("trash")}</button>`:"",
@@ -1331,7 +1336,7 @@ C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
     T.f={state:"open"};T.fopen=true;T.mount($("#tt",el))};
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};
     if(k==="week"){T.f.due={from:C.today(),to:C.addDays(C.today(),7)};T.f.state="open"}else T.f.state=k;T.page=1;T.fopen=true;T.mountTools();T.body()});
-  const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();const rsc0=$("#rsch",el);if(rsc0)rsc0.onclick=()=>C.rescheduleDialog();
+  const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();const rsc0=$("#rsch",el);if(rsc0)rsc0.onclick=()=>C.rescheduleDialog();const rmd0=$("#rmd",el);if(rmd0)rmd0.onclick=()=>C.reminderSettings();
   C.ensureLeads(()=>{kp();if(!T)mk();else T.body()});if(C.cache.leads){kp();mk()}
 }};
 })();
@@ -1845,10 +1850,10 @@ C.pages.calendar={can:()=>C.can("tasks","view"),render(el){
   let ws=C.weekStart(C.today(),0);const dn=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
   el.innerHTML=`<div class="ph"><div><h1>Follow-up Calendar</h1><div class="mu">Tasks by due date. Weeks start on Sunday (Friday and Saturday are the weekend).</div></div><div class="row" style="gap:8px"><button id="cp" title="Previous week">${C.ico("l")}</button><button id="ct">This week</button><button id="cn" title="Next week">${C.ico("r")}</button></div></div><div id="co"></div><div id="cw"></div>`;
   const item=t=>{const can=C.canEdit("leads",(C.cache.leads||[]).find(l=>l.id===t.leadId)||{});
-    return`<div class="box" data-lead="${esc(t.leadId)}" style="padding:8px 10px;margin-bottom:6px;cursor:pointer"><div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-td="${esc(t.leadId)}|${esc(t.tid)}" ${t.done?"checked":""} ${can?"":"disabled"} style="width:auto;min-height:0;margin-top:3px"><span style="flex:1;min-width:0;${t.done?"text-decoration:line-through;opacity:.6":""}"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)} · ${esc(t.type||"")}</div></span><a class="g" href="${C.gcalUrl(t)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Add to Google Calendar">${C.ico("calendar")}</a>${can?`<button class="g d" data-tdel="${esc(t.leadId)}|${esc(t.tid)}" title="Delete task">${C.ico("trash")}</button>`:""}</div></div>`};
+    return`<div class="box" data-lead="${esc(t.leadId)}" style="padding:8px 10px;margin-bottom:6px;cursor:pointer"><div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-td="${esc(t.leadId)}|${esc(t.tid)}" ${t.done?"checked":""} ${can?"":"disabled"} style="width:auto;min-height:0;margin-top:3px"><span style="flex:1;min-width:0;${t.done?"text-decoration:line-through;opacity:.6":""}">${t.time?`<span class="tag">${esc(C.fmtTime(t.time))}</span> `:""}<b>${esc(t.title)}</b><div class="mu">${esc(t.brand)} · ${esc(t.type||"")}</div></span><a class="g" href="${C.gcalUrl(t)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Add to Google Calendar">${C.ico("calendar")}</a>${can?`<button class="g d" data-tdel="${esc(t.leadId)}|${esc(t.tid)}" title="Delete task">${C.ico("trash")}</button>`:""}</div></div>`};
   const draw=()=>{const today=C.today(),T=C.flatTasks(C.cache.leads,today),od=T.filter(t=>t.state==="overdue");
     $("#co",el).innerHTML=od.length?`<div class="box" style="border-color:var(--bad)"><h3 style="margin-bottom:8px;color:var(--bad)">Overdue (${od.length})</h3>${od.sort((a,b)=>a.due.localeCompare(b.due)).map(item).join("")}</div>`:"";
-    $("#cw",el).innerHTML=`<div class="mu" style="margin:6px 0">${esc(dn(ws))} – ${esc(dn(C.addDays(ws,6)))}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${Array.from({length:7},(_,i)=>{const d=C.addDays(ws,i),ts=T.filter(t=>t.due===d);
+    $("#cw",el).innerHTML=`<div class="mu" style="margin:6px 0">${esc(dn(ws))} – ${esc(dn(C.addDays(ws,6)))}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${Array.from({length:7},(_,i)=>{const d=C.addDays(ws,i),ts=T.filter(t=>t.due===d).sort((a,b)=>String(a.time||"99:99").localeCompare(String(b.time||"99:99")));
       return`<div class="kc" style="flex:none;${d===today?"outline:2px solid var(--pr)":""}"><div class="row" style="margin-bottom:6px"><b>${esc(dn(d))}</b><span class="mu">${ts.length}</span></div>${ts.map(item).join("")||'<div class="mu">—</div>'}</div>`}).join("")}</div>`};
   $("#cp",el).onclick=()=>{ws=C.addDays(ws,-7);draw()};$("#cn",el).onclick=()=>{ws=C.addDays(ws,7);draw()};$("#ct",el).onclick=()=>{ws=C.weekStart(C.today(),0);draw()};
   C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("input,a,button"))return;C.leadDetail(t.dataset.lead)});
@@ -2253,7 +2258,7 @@ const lead=id=>(C.cache.leads||[]).find(x=>x.id===id);
 const tmap=t=>t==="Call"||t==="WhatsApp"?"Call":t==="Visit"?"Visit":t==="Meeting"?"Meeting":"Other";
 /* ---------- pure logic ---------- */
 C.nextDue=ts=>{const d=(ts||[]).filter(t=>!t.done&&t.due).map(t=>t.due).sort();return d[0]||null};
-C.nextTitle=ts=>{const o=(ts||[]).filter(t=>!t.done&&t.due).sort((a,b)=>String(a.due).localeCompare(String(b.due))||(a.at||0)-(b.at||0));return o[0]?(o[0].title||""):""};
+C.nextTitle=ts=>{const o=(ts||[]).filter(t=>!t.done&&t.due).sort((a,b)=>String(a.due).localeCompare(String(b.due))||String(a.time||"99:99").localeCompare(String(b.time||"99:99"))||(a.at||0)-(b.at||0));return o[0]?(o[0].title||""):""};
 C.applyActivity=(d,act,task,x)=>{const ts=[...(d.tasks||[])],a={...act};let t=null;
   if(task&&dstr(task.due)){const dup=ts.find(y=>!y.done&&y.due===task.due&&y.title===task.title);if(dup)a.taskId=dup.id;else{t={...task,fromActivity:a.id};a.taskId=t.id;ts.push(t)}}
   return{activities:[...(d.activities||[]),a],tasks:ts,nextFollowUp:C.nextDue(ts),lastContactDate:a.date||null,...(a.outcome?{lastCallOutcome:a.outcome}:{}),...(a.notes?{lastCallNote:a.notes}:{}),nextStep:C.nextTitle(ts)}};
@@ -2295,18 +2300,18 @@ C.followupAsk=(leadId,actId)=>{const l=lead(leadId);if(!l||!C.canEdit("leads",l)
   $("#fv").onclick=async()=>{const d=$("#fd").value,s=$("#fs").value.trim().slice(0,200);if(!d)return back();
     try{await C.taskUpdate(leadId,(ts,doc)=>{const dup=ts.find(x=>!x.done&&x.due===d&&x.title===(s||"Follow up"));return dup?ts:[...ts,{id:C.id(),title:s||"Follow up",type:"Call",due:d,done:false,fromActivity:actId,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()}]},(ts,doc)=>({...(s?{nextStep:s}:{}),activities:(doc.activities||[]).map(a=>a.id===actId?{...a,taskId:(ts.find(x=>x.fromActivity===actId)||{}).id||a.taskId}:a)}));
       C.toast("Follow-up saved","ok");back()}catch(e){$("#fe").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied":e.message||e)}}};
-C.activityForm=(leadId,back,preType)=>{
+C.activityForm=(leadId,back,preType,preOut)=>{
   if(leadId&&!C.canEdit("leads",lead(leadId)||{}))return C.toast("You can log activities only on your own active leads.","bad");
   const mine=(C.cache.leads||[]).filter(r=>!r.archived&&C.canEdit("leads",r)).sort((a,b)=>String(a.name).localeCompare(String(b.name))),op=(a,c)=>a.map(x=>`<option ${x===c?"selected":""}>${x}</option>`).join("");
   C.modal(`<div class="row" style="margin-bottom:10px"><h2>Log activity</h2><button class="g" id="cx">${C.ico("x")}</button></div>${leadId?`<div class="mu" style="margin-bottom:8px">${esc((lead(leadId)||{}).name)}</div>`:`<label class="lb">Lead</label><select id="fl"><option value="">Select…</option>${mine.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select>`}
   <div class="g2" style="margin-top:8px"><div><label class="lb">Type</label><select id="at">${op(C.ACT_TYPES,preType||"Call")}</select></div><div><label class="lb">Date</label><input id="ad" type="date" value="${C.today()}"></div>
-  <div class="fu"><label class="lb">Outcome</label><select id="ao"><option value="">—</option>${op(C.CALL_OUT)}</select></div><div class="fu"><label class="lb">Notes</label><textarea id="an" rows="3"></textarea></div></div>
-  <h4 style="margin:12px 0 6px">Next follow-up (optional)</h4><div class="g2"><div><label class="lb">Follow-up date</label><input id="nd" type="date"></div><div><label class="lb">Next step</label><input id="ns2" placeholder="e.g. Send the quotation"></div></div>
+  <div class="fu"><label class="lb">Outcome</label><select id="ao"><option value="">—</option>${op(C.CALL_OUT,preOut)}</select></div><div class="fu"><label class="lb">Notes</label><textarea id="an" rows="3"></textarea></div></div>
+  <h4 style="margin:12px 0 6px">Next follow-up (optional)</h4><div class="g2"><div><label class="lb">Follow-up date</label><input id="nd" type="date"></div><div><label class="lb">Next step</label><input id="ns2" placeholder="e.g. Send the quotation"></div><div><label class="lb">Time (optional)</label><input id="ntm" type="time"></div></div>
   <div class="err" id="ae"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button id="ac">Cancel</button><button class="p" id="as">${C.ico("save")}Save</button></div>`,"sm");
   const done=()=>back&&leadId?C.leadDetail(leadId):C.closeModal();$("#cx").onclick=$("#ac").onclick=done;
   $("#as").onclick=async()=>{const id=leadId||$("#fl").value,l=lead(id);if(!l)return $("#ae").textContent="Choose a lead.";
     const type=$("#at").value,nd=$("#nd").value,ns=$("#ns2").value.trim().slice(0,200),a={id:C.id(),type,date:$("#ad").value||C.today(),outcome:$("#ao").value,notes:$("#an").value.trim().slice(0,2000),by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
-    const task=nd?{id:C.id(),title:ns||"Follow up: "+type,type:tmap(type),due:nd,done:false,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()}:null;
+    const task=nd?{id:C.id(),title:ns||"Follow up: "+type,type:tmap(type),due:nd,time:$("#ntm").value||"",done:false,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()}:null;
     $("#as").disabled=true;
     try{await run(id,d=>({patch:{...C.applyActivity(d,a,task,{nextStep:ns}),lastActivityAt:C.TS()}}));
       await C.audit({action:"activity.create",recType:"leads",recId:id,section:"activity",after:{type,outcome:a.outcome,followUp:nd||null},rec:l});C.toast(nd?"Activity and follow-up saved":"Activity saved","ok");done()}
@@ -2317,10 +2322,10 @@ C.activityForm=(leadId,back,preType)=>{
 C.pages.calltoday={can:()=>C.can("leads","view"),render(el){
   let scope="mine";const team=C.P.role!=="acq";
   el.innerHTML=`<div class="ph"><div><h1>Call today</h1><div class="mu">Leads whose next follow-up is today or overdue (Won and Lost leads are left out).</div></div><div class="row" style="gap:8px;flex-wrap:wrap">${team?'<select id="cs" style="width:auto"><option value="mine">My leads</option><option value="scope">My whole scope</option></select>':""}<button id="rsc">Reschedule overdue</button></div></div><div id="ck"></div><div id="cl"></div>`;
-  const draw=()=>{const today=C.today(),L=(C.cache.leads||[]).filter(r=>!r.archived&&!((C.stage(r.stage)||{}).terminal)&&r.nextFollowUp&&r.nextFollowUp<=today&&(scope==="scope"||r.ownerId===C.P.id)).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp)||String(a.name).localeCompare(b.name));
+  const draw=()=>{const today=C.today(),L=(C.cache.leads||[]).filter(r=>!r.archived&&!((C.stage(r.stage)||{}).terminal)&&r.nextFollowUp&&r.nextFollowUp<=today&&(scope==="scope"||r.ownerId===C.P.id)).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp)||C.taskTimeKey(a).localeCompare(C.taskTimeKey(b))||String(a.name).localeCompare(b.name));
     const od=L.filter(r=>r.nextFollowUp<today).length;$("#ck",el).innerHTML=C.kpiHtml([{id:"",label:"Overdue",value:od},{id:"",label:"Due today",value:L.length-od}]);
     $("#cl",el).innerHTML=L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">${L.map(r=>{const kp=C.keyPerson(r),late=r.nextFollowUp<today,days=Math.round((Date.parse(today+"T12:00:00")-Date.parse(r.nextFollowUp+"T12:00:00"))/DAY),can=C.canEdit("leads",r);
-      return`<div class="box" data-lead="${esc(r.id)}" style="cursor:pointer"><div class="row"><b>${esc(r.name)}</b><span class="tag ${late?"bad":"wr"}">${late?days+"d overdue":"Today"}</span></div>
+      return`<div class="box" data-lead="${esc(r.id)}" style="cursor:pointer"><div class="row"><b>${esc(r.name)}</b><span class="tag ${late?"bad":"wr"}">${late?days+"d overdue":"Today"+C.todayTimeLabel(r)}</span></div>
       <div style="margin:6px 0">${esc(kp.name||"—")}${kp.role?` <span class="mu">· ${esc(kp.role)}</span>`:""}</div><div class="row" style="justify-content:flex-start;gap:6px">${kp.phone?`<span>${esc(kp.phone)}</span>${C.phoneLinks(kp.phone)}`:'<span class="mu">No phone</span>'}</div>
       <div class="mu" style="margin-top:8px">Last call: ${r.lastCallOutcome?`<b>${esc(r.lastCallOutcome)}</b>`:"—"}${r.lastCallNote?" — "+esc(String(r.lastCallNote).slice(0,120)):""}</div>${r.nextStep?`<div style="margin-top:4px">Next: ${esc(r.nextStep)}</div>`:""}
       ${can?`<div class="row" style="justify-content:flex-start;margin-top:10px"><button class="p" data-log="${esc(r.id)}">${C.ico("phone")}Log call</button></div>`:""}</div>`}).join("")}</div>`:`<div class="box mu" style="text-align:center">${C.cache.leads?"Nothing to call today.":"Loading…"}</div>`};
@@ -2380,12 +2385,12 @@ C.taskToggle=async(leadId,tid,done)=>{if(!done)return tt0(leadId,tid,done);const
 C.newTaskWindow=(leadId,actId,onDone)=>{
   const l=lead(leadId);if(!l)return onDone();
   C.modal(`<div class="row"><h3>New task</h3><button class="g" id="cx">${C.ico("x")}</button></div><div class="mu" style="margin:4px 0 10px">${esc(l.name)}</div>
-  <div class="g2"><div class="fu"><label class="lb">Task *</label><input id="ntt" value="Call"></div><div><label class="lb">Type</label><select id="nty">${C.TASK_TYPES.map(x=>`<option ${x==="Call"?"selected":""}>${x}</option>`).join("")}</select></div><div><label class="lb">Due date *</label><input id="ntd" type="date" value="${C.nextWorkDay(C.today())}"></div></div>
+  <div class="g2"><div class="fu"><label class="lb">Task *</label><input id="ntt" value="Call"></div><div><label class="lb">Type</label><select id="nty">${C.TASK_TYPES.map(x=>`<option ${x==="Call"?"selected":""}>${x}</option>`).join("")}</select></div><div><label class="lb">Due date *</label><input id="ntd" type="date" value="${C.nextWorkDay(C.today())}"></div><div><label class="lb">Time (optional)</label><input id="ntm2" type="time"></div></div>
   <div class="err" id="ce"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="sk">Skip</button><button class="p" id="sv">${C.ico("save")}Save task</button></div>`,"sm");
   $("#cx").onclick=$("#sk").onclick=()=>onDone();
   $("#sv").onclick=async()=>{const title=$("#ntt").value.trim().slice(0,200),due=$("#ntd").value;if(!title)return $("#ce").textContent="Write the task.";if(!ISO.test(due))return $("#ce").textContent="Choose a due date.";
     $("#sv").disabled=true;
-    try{const nt={id:C.id(),title,type:$("#nty").value,due,done:false,fromActivity:actId,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
+    try{const nt={id:C.id(),title,type:$("#nty").value,due,time:$("#ntm2").value||"",done:false,fromActivity:actId,by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
       await C.taskUpdate(leadId,ts=>ts.some(x=>!x.done&&x.due===due&&x.title===title)?ts:[...ts,nt],(ts,d)=>({activities:(d.activities||[]).map(a=>a.id===actId?{...a,taskId:(ts.find(x=>x.fromActivity===actId)||ts.find(x=>!x.done&&x.due===due&&x.title===title)||{}).id||a.taskId}:a)}));
       C.toast("Task created","ok");onDone()}
     catch(e){$("#sv").disabled=false;$("#ce").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
@@ -2436,7 +2441,7 @@ const lead=id=>(C.cache.leads||[]).find(x=>x.id===id);
 C.followSummaryHtml=r=>{const nt=(r.tasks||[]).filter(t=>!t.done&&t.due).sort((a,b)=>String(a.due).localeCompare(b.due))[0],can=C.canEdit("leads",r),
   v=(l,x)=>`<div><label class="lb">${l}</label><div>${x||'<span class="mu">—</span>'}</div></div>`;
   return`<div class="box" style="padding:12px"><h4 style="margin-bottom:8px">Sales follow-up <span class="mu" style="font-weight:400">(updates itself from activities and tasks)</span></h4>
-  <div class="g2">${v("Last call outcome",r.lastCallOutcome?`<span class="tag">${esc(r.lastCallOutcome)}</span>`:"")}${v("Last contact date",esc(r.lastContactDate))}${v("Last call note",esc(r.lastCallNote))}${v("Next step",esc(nt?nt.title:r.nextStep))}${v("Next follow-up",esc(nt?nt.due:r.nextFollowUp))}</div>
+  <div class="g2">${v("Last call outcome",r.lastCallOutcome?`<span class="tag">${esc(r.lastCallOutcome)}</span>`:"")}${v("Last contact date",esc(r.lastContactDate))}${v("Last call note",esc(r.lastCallNote))}${v("Next step",esc(nt?nt.title:r.nextStep))}${v("Next follow-up",esc(nt?nt.due+(nt.time?" "+C.fmtTime(nt.time):""):r.nextFollowUp))}</div>
   <div data-wcbox="${esc(r.id)}" style="margin-top:10px"><label class="li" style="cursor:pointer"><input type="checkbox" data-wcc ${r.needsWC?"checked":""} ${can?"":"disabled"} style="width:auto;min-height:0"><span>Needs working capital</span></label>
   <textarea data-wcn rows="2" placeholder="Working capital note (optional)" ${can?"":"disabled"} style="margin-top:6px">${esc(r.wcNote)}</textarea></div></div>`};
 if(!C._x8){C._x8=true;
@@ -2525,12 +2530,12 @@ const compose=(id,views)=>{P[id]={can:()=>views.some(okv),render(el){
     v.page.render.call(v.page,sub);
     const ph=sub.querySelector(".ph");if(ph){if(ph.children.length>1)ph.firstElementChild.style.display="none";else ph.style.display="none"}};
   el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(cur)}}};
-compose("leads",[{k:"list",label:"List",page:O.leads},{k:"board",label:"Board",page:O.pipeline}]);
-compose("tasks",[{k:"list",label:"All tasks",page:O.tasks},{k:"today",label:"Call today",page:O.calltoday},{k:"cal",label:"Calendar",page:O.calendar},{k:"activities",label:"Activities",page:O.activities},{k:"silent",label:"Not contacted",page:O.silent}]);
+compose("leads",[{k:"list",label:"List",page:O.leads},{k:"board",label:"Board",page:O.pipeline},{k:"field",label:"Field mode",page:{can:()=>C.can("leads","view"),render(el){C._fieldRender(el)}}}]);
+compose("tasks",[{k:"list",label:"All tasks",page:O.tasks},{k:"week",label:"Weekly plan",page:{can:()=>C.can("tasks","view"),render(el){C._weekRender(el)}}},{k:"today",label:"Call today",page:O.calltoday},{k:"cal",label:"Calendar",page:O.calendar},{k:"activities",label:"Activities",page:O.activities},{k:"silent",label:"Not contacted",page:O.silent}]);
 compose("data",[{k:"contacts",label:"Contacts",page:O.contacts},{k:"competitors",label:"Competitors",page:O.competitors},{k:"quality",label:"Data quality",page:O.quality},{k:"dups",label:"Duplicates",page:{can:()=>C.can("leads","view"),render(el){C._dupRender(el)}}},{k:"archive",label:"Archive",page:O.archive}]);
 compose("reports",[{k:"reports",label:"Reports",page:O.reports},{k:"team",label:"Team performance",page:O.team}]);
 compose("config",[{k:"config",label:"Configuration",page:O.config},{k:"backup",label:"Backup & Restore",page:O.backup}]);
-C.ALIAS={pipeline:["leads","board"],activities:["tasks","activities"],calltoday:["tasks","today"],calendar:["tasks","cal"],silent:["tasks","silent"],quality:["data","quality"],archive:["data","archive"],contacts:["data","contacts"],competitors:["data","competitors"],team:["reports","team"],backup:["config","backup"],duplicates:["data","dups"]};
+C.ALIAS={pipeline:["leads","board"],activities:["tasks","activities"],calltoday:["tasks","today"],calendar:["tasks","cal"],silent:["tasks","silent"],quality:["data","quality"],archive:["data","archive"],contacts:["data","contacts"],competitors:["data","competitors"],team:["reports","team"],backup:["config","backup"],duplicates:["data","dups"],weekplan:["tasks","week"],field:["leads","field"]};
 })();
 
 /* ===== extras10.js ===== */
@@ -2563,7 +2568,7 @@ C.dashStats=o=>{
     silent7:open.filter(l=>{const x=C.silentInfo(l,now);return x.days!=null&&x.days>=7}).length,hot:mix.Hot,mix,wc:open.filter(l=>l.needsWC).length,dups:C.duplicateGroups?C.duplicateGroups(L).length:0,
     removed:open.filter(l=>!stages.some(s=>s.id===l.stage&&s.active!==false)).length,handoverWait:M.filter(m=>C.merchantState(m)==="under_acq"&&C.merchantAge(m,now)>=30).length,
     mer:{under:mst("under_acq"),handed:mst("handed_over"),churned:mst("churned")},weekly,daily,sources,funnel,
-    agenda:[...T].sort((a,b)=>String(a.due).localeCompare(String(b.due))).slice(0,7),
+    agenda:[...T].sort((a,b)=>String(a.due).localeCompare(String(b.due))||String(a.time||"99:99").localeCompare(String(b.time||"99:99"))).slice(0,7),
     board:Object.values(owners).filter(x=>x.open||x.won||x.acts||x.overdue).sort((a,b)=>b.won-a.won||b.acts-a.acts||b.open-a.open).slice(0,5)}};
 
 /* ---------- Dashboard page ---------- */
@@ -2584,7 +2589,7 @@ C.pages.dashboard={can:()=>true,render(el){
     const fm=Math.max(1,st.funnel[0]?st.funnel[0].n:1),mixT=Math.max(1,st.mix.Hot+st.mix.Warm+st.mix.Cold);
     body.innerHTML=`<div class="dks">${k("Open leads",st.open,"leads","leads","",`<span class="dk-d">${st.total} in total</span>`)}${k("New this week",st.newThis,"plus","leads","",d(st.newThis,st.newPrev,"vs last week"))}${k("Follow-ups due",st.overdue+st.dueToday,"phone","calltoday",st.overdue?"bad":st.dueToday?"warn":"ok",`<span class="dk-d">${st.overdue} overdue · ${st.dueToday} due today</span>`)}
       ${k("Won this month",st.wonMonth,"store","merchants","ok",d(st.wonMonth,st.wonPrev,"vs last month"))}${k("Win rate",st.winRate==null?"—":st.winRate+"%","chart","reports","",`<span class="dk-d">${st.won} won · ${st.lost} lost</span>`)}${k("Working capital",st.wc,"archive","leads","",'<span class="dk-d">flagged leads</span>')}</div>
-    <div class="dg"><div class="dcard c4"><h3>Today<a data-go="calltoday">View all</a></h3>${st.agenda.map(t=>{const l=lead(t.leadId)||{},ph=(C.keyPerson(l)||{}).phone;return`<div class="ag" data-lead="${esc(t.leadId)}"><input type="checkbox" data-agd="${esc(t.leadId)}|${esc(t.tid)}" title="Mark as done" style="width:auto;min-height:0"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)}</div></span><span class="tag ${t.state==="overdue"?"bad":t.state==="today"?"wr":""}">${t.state==="overdue"?"Overdue":t.state==="today"?"Today":esc(t.due)}</span>${ph?C.phoneLinks(ph):""}</div>`}).join("")||'<div class="mu" style="padding:14px 0">Nothing due. Enjoy the quiet.</div>'}</div>
+    <div class="dg"><div class="dcard c4"><h3>Today<a data-go="calltoday">View all</a></h3>${st.agenda.map(t=>{const l=lead(t.leadId)||{},ph=(C.keyPerson(l)||{}).phone;return`<div class="ag" data-lead="${esc(t.leadId)}"><input type="checkbox" data-agd="${esc(t.leadId)}|${esc(t.tid)}" title="Mark as done" style="width:auto;min-height:0"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)}${t.time?" · "+esc(C.fmtTime(t.time)):""}</div></span><span class="tag ${t.state==="overdue"?"bad":t.state==="today"?"wr":""}">${t.state==="overdue"?"Overdue":t.state==="today"?"Today":esc(t.due)}</span>${ph?C.phoneLinks(ph):""}</div>`}).join("")||'<div class="mu" style="padding:14px 0">Nothing due. Enjoy the quiet.</div>'}</div>
     <div class="dcard c4"><h3>Pipeline funnel<a data-go="pipeline">Open board</a></h3>${st.funnel.map(f=>`<div class="fn"><span class="nm">${esc(f.label)}</span><span class="bar"><i style="width:${f.n/fm*100}%;background:${C.stageColor(f.id)}"></i></span><b>${f.n} · ${Math.round(f.n/fm*100)}%</b></div>`).join("")||'<div class="mu">No stages.</div>'}<div class="mu" style="margin-top:8px">Leads that reached each stage. Lost leads are left out.</div></div>
     <div class="dcard c4"><h3>Needs attention</h3>${att.map(a=>`<div class="att" data-go="${a[2]}"><span class="n ${a[3]}">${a[0]}</span><span style="flex:1">${a[1]}</span><span class="mu">›</span></div>`).join("")||`<div style="padding:14px 0;color:var(--ok);font-weight:600">${C.ico("check")} All clear</div>`}</div>
     <div class="dcard c4"><h3>New leads per week</h3>${C.chartSvg("column",st.weekly)||""}</div>
@@ -2747,6 +2752,239 @@ C.rescheduleDialog=()=>{
       await C.audit({action:"task.bulk_reschedule",recType:"leads",recId:"bulk",section:"tasks",after:{tasks:plan.length,leads:ids.length,from:d}});C.toast("Rescheduled "+plan.length+" task"+(plan.length===1?"":"s"),"ok");C.closeModal()}
     catch(e){$("#rg").disabled=false;$("#rg").textContent="Reschedule";$("#re").textContent="Stopped after "+done+" of "+ids.length+" leads: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
 };
+})();
+
+/* ===== extras12.js ===== */
+/* Weekly plan (one plan per user per working week, planned in blocks per day) + the fuller Quick add form */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+/* ---------- pure logic ---------- */
+C.PLAN_TYPES={calls:{label:"Calls",unit:"calls",icon:"phone",color:"var(--pr)",count:true},meeting:{label:"Meetings",unit:"meetings",icon:"contacts",color:"#c026d3",count:true},
+  scan:{label:"Scanning / Prospecting",unit:"new leads",icon:"target",color:"var(--ok)",count:true,area:true},admin:{label:"Admin work",unit:"",icon:"tasks",color:"var(--mu)",count:false}};
+C.planStartFor=iso=>{const dow=new Date(iso+"T12:00:00").getDay(),ws=C.weekStart(iso,0);return dow===5||dow===6?C.addDays(ws,7):ws};
+C.planDays=ws=>[0,1,2,3,4].map(i=>C.addDays(ws,i));
+C.dayActuals=(leads,uid,iso)=>{let calls=0,meetings=0,scan=0;
+  (leads||[]).forEach(l=>{if(l.archived)return;(l.activities||[]).forEach(a=>{if(a.date!==iso||(a.by&&a.by!==uid))return;if(a.type==="Call")calls++;else if(a.type==="Meeting"||a.type==="Visit")meetings++});
+    if(l.ownerId===uid&&l.createdAt&&C.fmtDate(C.ms(l.createdAt))===iso)scan++});return{calls,meetings,scan}};
+C.daySched=(leads,uid,iso)=>{let calls=0,meetings=0;(leads||[]).forEach(l=>{if(l.archived||l.ownerId!==uid)return;(l.tasks||[]).forEach(t=>{if(t.due!==iso)return;if(t.type==="Call")calls++;else if(t.type==="Meeting"||t.type==="Visit")meetings++})});return{calls,meetings}};
+C.allocate=(blocks,act)=>{const rem={calls:act.calls,meeting:act.meetings,scan:act.scan};
+  return(blocks||[]).map(b=>{if(b.type==="admin")return{...b,max:1,done:b.checked?1:0};const max=+b.count||0,avail=rem[b.type]||0,use=Math.min(avail,max);rem[b.type]=avail-use;return{...b,max,done:b.checked?max:use}})};
+C.planSummary=(plan,leads,uid,ws)=>{const tot={calls:[0,0],meeting:[0,0],scan:[0,0],admin:[0,0]};let planned=0,done=0;
+  const per=C.planDays(ws).map(day=>{const blocks=(plan&&plan.days&&plan.days[day]&&plan.days[day].blocks)||[],act=C.dayActuals(leads,uid,day),al=C.allocate(blocks,act);
+    al.forEach(b=>{if(!tot[b.type])return;const d=Math.min(b.done,b.max);tot[b.type][0]+=b.max;tot[b.type][1]+=d;planned+=b.max;done+=d});return{day,blocks:al,act}});
+  return{per,tot,planned,done,pct:planned?Math.round(done/planned*100):null}};
+
+/* ---------- Weekly plan page ---------- */
+const COL=()=>(C.COL&&C.COL.plans)||"crm_plans";
+C._weekRender=el=>{
+  let ws=C.planStartFor(C.today()),plan=null,loaded=false,perr=null;
+  const ref=w=>C.db.collection(COL()).doc(C.P.id+"_"+w),fd=(iso,o)=>new Date(iso+"T12:00:00").toLocaleDateString("en-GB",o||{weekday:"short",day:"numeric",month:"short"}),T=C.PLAN_TYPES;
+  const listen=()=>{if(C._planUn){try{C._planUn()}catch(e){}}loaded=false;perr=null;
+    C._planUn=ref(ws).onSnapshot(d=>{plan=d.exists?d.data({serverTimestamps:"estimate"}):null;loaded=true;draw()},e=>{perr=e;loaded=true;draw()});C._unsubs.push(C._planUn)};
+  const cur=()=>JSON.parse(JSON.stringify({days:(plan&&plan.days)||{},focus:(plan&&plan.focus)||"",review:(plan&&plan.review)||{}}));
+  const fail=e=>C.toast(e.code==="permission-denied"?"Could not save the plan: permission denied. The Firestore rules need the crm_plans block (ask the admin).":"Could not save the plan: "+(e.message||e),"bad");
+  const save=async mut=>{const c=cur();mut(c);try{if(plan)await ref(ws).update({days:c.days,focus:c.focus,review:c.review,updatedAt:C.TS()});else await ref(ws).set(C.stamp({week:ws,days:c.days,focus:c.focus,review:c.review}));return true}catch(e){fail(e);return false}};
+  const copyWeek=async(from,to)=>{const dst=ref(to);let src,ex;if(from===ws)src=plan;else{try{const s0=await ref(from).get();src=s0.exists?s0.data():null}catch(e){src=null}}
+    try{const s=await dst.get();ex=s.exists?s.data():null}catch(e){ex=null}
+    const sd=(src&&src.days)||{};if(!Object.values(sd).some(d=>d.blocks&&d.blocks.length))return C.toast("The source week has no blocks to copy.","bad");
+    if(ex&&Object.values(ex.days||{}).some(d=>d.blocks&&d.blocks.length)&&!(await C.confirm("Replace the plan of that week?","It already has blocks. They will be replaced.","Replace",true)))return false;
+    const days={},shift=Math.round((Date.parse(to+"T12:00:00")-Date.parse(from+"T12:00:00"))/864e5);Object.keys(sd).forEach(d=>{days[C.addDays(d,shift)]={blocks:(sd[d].blocks||[]).map(b=>({...b,id:C.id(),checked:false}))}});
+    try{if(ex)await dst.update({days,updatedAt:C.TS()});else await dst.set(C.stamp({week:to,days,focus:"",review:{}}));C.toast("Plan copied","ok");return true}catch(e){fail(e);return false}};
+  el.innerHTML='<div class="wkh"></div><div class="wkb"></div>';
+  const blockDialog=(day,b)=>{const nb=!b;b=b||{type:"calls",count:"",area:"",note:""};
+    const areas=[...new Set((C.cache.leads||[]).map(l=>l.sourceDetail).filter(Boolean))].slice(0,40);
+    C.modal(`<div class="row"><h3>${nb?"Add a block":"Edit block"} · ${esc(fd(day))}</h3><button class="g" id="cx">${C.ico("x")}</button></div>
+    <div class="g2" style="margin-top:10px"><div><label class="lb">Type</label><select id="bt">${Object.keys(T).map(k=>`<option value="${k}" ${k===b.type?"selected":""}>${T[k].label}</option>`).join("")}</select></div><div id="bcw"><label class="lb" id="bcl">Target</label><input id="bc" type="number" min="1" max="500" value="${esc(b.count)}"></div>
+    <div class="fu" id="baw"><label class="lb">Area / place</label><input id="ba" list="bal" value="${esc(b.area)}" placeholder="e.g. Nasr City, City Stars mall"><datalist id="bal">${areas.map(a=>`<option value="${esc(a)}">`).join("")}</datalist></div>
+    <div class="fu"><label class="lb">Note (optional)</label><input id="bn" value="${esc(b.note)}" placeholder="e.g. follow up on the quotations"></div></div>
+    <datalist id="bz"></datalist><div class="err" id="be"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="bx">Cancel</button><button class="p" id="bs">${C.ico("save")}Save</button></div>`,"sm");
+    const sync=()=>{const t=T[$("#bt").value];$("#bcw").style.display=t.count?"":"none";$("#baw").style.display=t.area?"":"none";$("#bcl").textContent="Target ("+t.unit+")"};sync();$("#bt").onchange=sync;
+    $("#cx").onclick=$("#bx").onclick=C.closeModal;
+    $("#bs").onclick=async()=>{const type=$("#bt").value,t=T[type],cnt=parseInt($("#bc").value,10);if(t.count&&!(cnt>=1&&cnt<=500))return $("#be").textContent="Write a target between 1 and 500.";
+      const nbk={id:b.id||C.id(),type,count:t.count?cnt:0,area:t.area?$("#ba").value.trim().slice(0,120):"",note:$("#bn").value.trim().slice(0,200),checked:!!b.checked};
+      if(await save(c=>{const d=c.days[day]=c.days[day]||{blocks:[]};d.blocks=d.blocks||[];const i=d.blocks.findIndex(x=>x.id===nbk.id);if(i>=0)d.blocks[i]=nbk;else d.blocks.push(nbk)}))C.closeModal()};
+  };
+  const draw=()=>{if(!document.body.contains(el))return;const today=C.today(),days=C.planDays(ws),S=C.planSummary(plan,C.cache.leads,C.P.id,ws);
+    const hd=el.querySelector(".wkh");
+    hd.innerHTML=`<div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:12px"><div><h3 style="margin:0">${esc(fd(days[0]))} – ${esc(fd(days[4],{weekday:"short",day:"numeric",month:"short",year:"numeric"}))}</h3><div class="mu">${ws===C.planStartFor(today)?"This week":ws<C.planStartFor(today)?"Past week":"Upcoming week"} · work days Sunday to Thursday</div></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button id="wp" title="Previous week">${C.ico("l")}</button><button id="wt">This week</button><button id="wn" title="Next week">${C.ico("r")}</button><button id="wcp">Copy last week here</button><button id="wcn">Copy to next week</button></div></div>
+      <div class="wsum">${Object.keys(T).map(k=>{const [p,d]=S.tot[k];return`<div class="dcard"><div class="mu">${T[k].label}</div><b style="font-size:22px">${k==="admin"?d+" / "+p+" done":d+" / "+p}</b>${k!=="admin"?`<span class="mu"> ${T[k].unit}</span>`:""}<div class="bar" style="margin-top:8px"><i style="width:${p?Math.min(100,d/p*100):0}%;background:${T[k].color}"></i></div></div>`}).join("")}<div class="dcard"><div class="mu">Week completion</div><b style="font-size:22px">${S.pct==null?"—":S.pct+"%"}</b><div class="bar" style="margin-top:8px"><i style="width:${S.pct||0}%;background:var(--pr)"></i></div></div></div>
+      ${perr?`<div class="box" style="border-color:var(--bad);margin-bottom:12px">${perr.code==="permission-denied"?"The weekly plan needs a Firestore rules update (the crm_plans block). Ask the System Admin to publish the latest firestore.rules.":"Could not load the plan: "+esc(perr.message||perr.code)}</div>`:""}
+      <div class="dcard" style="margin-bottom:12px"><label class="lb">Focus of the week</label><input id="wf" value="${esc(plan&&plan.focus)}" placeholder="e.g. Close the 5 quotations and open 10 new cafes in Nasr City"></div>`;
+    el.querySelector(".wkb").innerHTML=`<div class="wk">${S.per.map(p=>{const sc=C.daySched(C.cache.leads,C.P.id,p.day),isT=p.day===today,past=p.day<today,tp=p.blocks.reduce((a,b)=>a+b.max,0),td=p.blocks.reduce((a,b)=>a+Math.min(b.done,b.max),0);
+      return`<div class="dcard wd ${isT?"today":""}" data-day="${p.day}"><h3>${esc(fd(p.day))} ${isT?'<span class="tag ok">Today</span>':""}<span class="mu" style="font-weight:400">${tp?Math.round(td/tp*100)+"%":""}</span></h3>
+      ${p.blocks.map(b=>{const t=T[b.type]||T.admin;return`<div class="wb" style="border-inline-start:4px solid ${t.color}"><div class="row"><b>${C.ico(t.icon)} ${esc(t.label)}</b><span><button class="g" data-edit="${p.day}|${esc(b.id)}" title="Edit">${C.ico("edit")}</button><button class="g d" data-del="${p.day}|${esc(b.id)}" title="Delete">${C.ico("trash")}</button></span></div>
+        ${b.area?`<div class="mu">${C.ico("target")} ${esc(b.area)}</div>`:""}${b.note?`<div class="mu">${esc(b.note)}</div>`:""}
+        ${t.count?`<div class="bar" style="margin:6px 0 2px"><i style="width:${b.max?Math.min(100,b.done/b.max*100):0}%;background:${t.color}"></i></div><div class="mu">${Math.min(b.done,b.max)} / ${b.max} ${t.unit}${b.done>b.max?` · +${b.done-b.max} extra`:""}</div>`:""}
+        <label class="li" style="cursor:pointer;margin-top:4px"><input type="checkbox" data-chk="${p.day}|${esc(b.id)}" ${b.checked?"checked":""} style="width:auto;min-height:0"><span class="mu">${t.count?"Mark as complete":"Done"}</span></label></div>`}).join("")||`<div class="mu" style="padding:10px 0">${past?"Nothing was planned.":"Nothing planned yet."}</div>`}
+      ${sc.calls||sc.meetings?`<div class="mu" style="margin:8px 0">Scheduled in your tasks: ${sc.calls} call${sc.calls===1?"":"s"}, ${sc.meetings} meeting${sc.meetings===1?"":"s"} <a data-use="${p.day}">Use these numbers</a></div>`:""}
+      <div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><button data-add="${p.day}">${C.ico("plus")}Add block</button>${p.day!==days[0]?`<button class="g" data-prev="${p.day}">Copy previous day</button>`:""}</div></div>`}).join("")}</div>
+      <div class="dcard" style="margin-top:12px"><h3>Review of the week</h3><div class="g2"><div><label class="lb">What worked</label><textarea id="rw" rows="3">${esc(plan&&plan.review&&plan.review.wins)}</textarea></div><div><label class="lb">What got in the way / carry over</label><textarea id="rb" rows="3">${esc(plan&&plan.review&&plan.review.blockers)}</textarea></div></div></div>`;
+    if(!loaded)hd.querySelector(".wsum").style.opacity=".5"};
+  C.on(el,"click","#wp",()=>{ws=C.addDays(ws,-7);listen()});C.on(el,"click","#wn",()=>{ws=C.addDays(ws,7);listen()});C.on(el,"click","#wt",()=>{ws=C.planStartFor(C.today());listen()});
+  C.on(el,"click","#wcp",async()=>{await copyWeek(C.addDays(ws,-7),ws)});C.on(el,"click","#wcn",async()=>{if(await copyWeek(ws,C.addDays(ws,7))){ws=C.addDays(ws,7);listen()}});
+  C.on(el,"click","[data-add]",(e,t)=>blockDialog(t.dataset.add));
+  C.on(el,"click","[data-edit]",(e,t)=>{const[d,id]=t.dataset.edit.split("|"),b=(((plan&&plan.days&&plan.days[d])||{}).blocks||[]).find(x=>x.id===id);if(b)blockDialog(d,b)});
+  C.on(el,"click","[data-del]",async(e,t)=>{const[d,id]=t.dataset.del.split("|");if(!(await C.confirm("Delete this block?","It is removed from the plan. Your logged calls and tasks are not affected.","Delete",true)))return;await save(c=>{const x=c.days[d];if(x)x.blocks=(x.blocks||[]).filter(b=>b.id!==id)})});
+  C.on(el,"click","[data-prev]",async(e,t)=>{const d=t.dataset.prev,pd=C.addDays(d,-1),src=((plan&&plan.days&&plan.days[pd])||{}).blocks||[];if(!src.length)return C.toast("The previous day has no blocks.","bad");
+    await save(c=>{const x=c.days[d]=c.days[d]||{blocks:[]};x.blocks=[...(x.blocks||[]),...src.map(b=>({...b,id:C.id(),checked:false}))]})});
+  C.on(el,"click","[data-use]",async(e,t)=>{e.preventDefault();const d=t.dataset.use,sc=C.daySched(C.cache.leads,C.P.id,d);
+    await save(c=>{const x=c.days[d]=c.days[d]||{blocks:[]};x.blocks=x.blocks||[];[["calls",sc.calls],["meeting",sc.meetings]].forEach(([ty,n])=>{if(!n)return;const b=x.blocks.find(y=>y.type===ty);if(b)b.count=n;else x.blocks.push({id:C.id(),type:ty,count:n,area:"",note:"",checked:false})})})});
+  el.addEventListener("change",async e=>{const k=e.target.closest("[data-chk]");if(k){const[d,id]=k.dataset.chk.split("|");await save(c=>{const b=(((c.days[d]||{}).blocks)||[]).find(x=>x.id===id);if(b)b.checked=k.checked});return}
+    if(e.target.id==="wf")await save(c=>{c.focus=e.target.value.trim().slice(0,300)});if(e.target.id==="rw"||e.target.id==="rb")await save(c=>{c.review=c.review||{};c.review[e.target.id==="rw"?"wins":"blockers"]=e.target.value.trim().slice(0,1000)})});
+  listen();C.ensureLeads(draw);draw();
+};
+
+/* ---------- Quick add: the full field set for fast entry ---------- */
+C.quickAdd=()=>{
+  if(!C.can("leads","create"))return C.toast("You do not have permission to create leads.","bad");
+  const roles=C.opts("contactRoles"),opt=(l,sel)=>l.map(o=>`<option value="${esc(o.id)}" ${o.id===sel?"selected":""}>${esc(o.label)}</option>`).join(""),
+    comps=[...new Set((C.cache.leads||[]).flatMap(l=>l.competitors||[]).filter(Boolean))].sort();
+  C.modal(`<div class="row" style="margin-bottom:8px"><h2>Quick add lead</h2><button class="g" id="cx">${C.ico("x")}</button></div>
+  <div class="g2"><div class="fu"><label class="lb">Merchant name *</label><input id="qn"></div><div><label class="lb">Industry *</label><select id="qk"><option value="">Select…</option>${opt(C.opts("businessCategories"))}</select></div><div><label class="lb">Contact name</label><input id="qc"></div>
+  <div><label class="lb">Phone</label><input id="qp" type="tel"></div><div><label class="lb">Role</label><select id="qrl"><option value="">—</option>${roles.map(r=>`<option value="${esc(r.label)}">${esc(r.label)}</option>`).join("")}<option value="__other">Other…</option></select><input id="qro" placeholder="Type the role" style="margin-top:6px;display:none"></div>
+  <div><label class="lb">Competitor</label><input id="qcp" list="qcl" placeholder="Current provider"><datalist id="qcl">${comps.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></div><div><label class="lb">Cashier system</label><input id="qcs"></div><div></div>
+  <div class="fu"><label class="lb">Note</label><textarea id="qnt" rows="2"></textarea></div></div>
+  <details style="margin-top:8px"><summary class="mu" style="cursor:pointer">More (size, source, location)</summary><div class="g2" style="margin-top:8px"><div><label class="lb">Size</label><select id="qs"><option value="">—</option>${opt(C.opts("businessSizes"))}</select></div><div><label class="lb">Source</label><select id="qr"><option value="">—</option>${opt(C.opts("sources"))}</select></div><div class="fu"><label class="lb">Location / area</label><input id="qd" placeholder="Area, street or mall"></div></div></details>
+  <div class="err" id="qe"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button id="qx">Cancel</button><button class="p" id="qv">${C.ico("save")}Save</button></div>`,"sm");
+  $("#cx").onclick=$("#qx").onclick=C.closeModal;$("#qrl").onchange=e=>{$("#qro").style.display=e.target.value==="__other"?"":"none"};
+  $("#qv").onclick=async()=>{const cn=$("#qc").value.trim(),cp=$("#qp").value.trim(),rl=$("#qrl").value==="__other"?$("#qro").value.trim():$("#qrl").value,cmp=$("#qcp").value.trim(),
+      f={name:$("#qn").value.trim(),category:$("#qk").value,size:$("#qs").value,source:$("#qr").value,priority:"normal",sourceDetail:$("#qd").value.trim(),inMall:"",cashier:$("#qcs").value.trim(),paymobStatus:"Unknown",branches:"",groupBrands:"",notes:$("#qnt").value.trim(),products:[],competitors:cmp?[cmp]:[],contacts:cn||cp||rl?[{id:C.id(),name:cn,phone:cp,role:rl}]:[]};
+    const er=C.validateLead(f).filter(e=>!(e==="Business size is required."&&!f.size)&&!(e==="Lead source is required."&&!f.source));if(er.length)return $("#qe").textContent=er.map(e=>e.replace("Brand name","Merchant name").replace("Business category","Industry")).join(" ");
+    const L=C.cache.leads||[],dn=L.find(x=>!x.archived&&String(x.name||"").trim().toLowerCase()===f.name.toLowerCase()),dp=C.findPhoneDup(f.contacts,L),d=dn||dp;
+    if(d&&!(await C.confirm("Possible duplicate","A lead “"+d.name+"” already has this "+(dn?"name":"phone number")+". Save anyway?","Save anyway")))return;
+    const st=C.firstStage();if(!st)return $("#qe").textContent="No pipeline stage is configured.";$("#qv").disabled=true;
+    try{const doc=C.stamp({...f,stage:st.id,status:st.status,lastActivityAt:null,...C.newLeadTask()}),ref=await C.db.collection(C.COL.leads).add(doc);
+      await C.audit({action:"lead.create",recType:"leads",recId:ref.id,section:"entry",after:{name:f.name,quick:true},rec:doc});C.toast("Lead added","ok");C.closeModal()}
+    catch(e){$("#qv").disabled=false;$("#qe").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check your profile hierarchy).":(e.message||e))}};
+};
+})();
+
+/* ===== extras13.js ===== */
+/* Field work: call-log prompt, task times + reminders, GPS (Quick add, Field mode), offline-safe Quick add */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+const lead=id=>(C.cache.leads||[]).find(x=>x.id===id),term=l=>((C.stage(l.stage)||{}).terminal)||"";
+/* ---------- pure helpers ---------- */
+C.fmtTime=t=>{if(!t||!/^\d{1,2}:\d{2}$/.test(t))return"";const[h,m]=t.split(":").map(Number);return((h%12)||12)+":"+String(m).padStart(2,"0")+" "+(h<12?"AM":"PM")};
+C.matchLeadsByPhone=(leads,href)=>{const k=C.phoneKey(String(href||"").replace(/^tel:/i,""));if(!k)return[];return(leads||[]).filter(l=>!l.archived&&(l.contacts||[]).some(c=>C.phoneKey(c.phone)===k))};
+C.dueReminders=o=>{const out=[],win=(o.min||0)*60000;if(!win)return out;
+  (o.leads||[]).forEach(l=>{if(l.archived||l.ownerId!==o.uid||term(l))return;(l.tasks||[]).forEach(t=>{if(t.done||!t.time||!t.due)return;const at=new Date(t.due+"T"+t.time+":00").getTime();if(!Number.isFinite(at))return;
+    const key=l.id+"|"+t.id+"|"+t.due+"|"+t.time,until=at-o.now;if(until>win||until<-3600000)return;if(o.fired&&o.fired.has(key))return;if(o.snooze&&o.snooze[key]>o.now)return;
+    out.push({key,leadId:l.id,tid:t.id,title:t.title,type:t.type,brand:l.name,time:t.time,at,msUntil:until})})});
+  return out.sort((a,b)=>a.at-b.at)};
+C.haversine=(a,b,c,d)=>{const R=6371000,rad=x=>x*Math.PI/180,dl=rad(c-a),dg=rad(d-b),h=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dg/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+C.fmtDist=m=>m<1000?m+" m":(m/1000).toFixed(m<10000?1:0)+" km";
+C.nearLeads=(leads,pos,radius)=>{const act=(leads||[]).filter(l=>!l.archived&&!term(l)),withGeo=act.filter(l=>l.geo&&Number.isFinite(+l.geo.lat)&&Number.isFinite(+l.geo.lng));
+  const list=withGeo.map(l=>({l,d:C.haversine(pos.lat,pos.lng,+l.geo.lat,+l.geo.lng)})).filter(x=>!radius||x.d<=radius).sort((a,b)=>a.d-b.d);return{list,noGeo:act.length-withGeo.length}};
+C.taskTimeKey=l=>{const t=(l.tasks||[]).filter(x=>!x.done&&x.due===l.nextFollowUp).sort((a,b)=>String(a.time||"99:99").localeCompare(String(b.time||"99:99")))[0];return String(t&&t.time||"99:99")};
+C.todayTimeLabel=l=>{const k=C.taskTimeKey(l);return k==="99:99"?"":" "+C.fmtTime(k)};
+C.gcalUrl=t=>{const a=String(t.due).replace(/-/g,""),b=C.addDays(t.due,1).replace(/-/g,"");let dates=a+"/"+b;
+  if(t.time&&/^\d{1,2}:\d{2}$/.test(t.time)){const[h,m]=t.time.split(":").map(Number),p=n=>String(n).padStart(2,"0");dates=a+"T"+p(h)+p(m)+"00/"+a+"T"+p(Math.min(23,h+1))+p(h===23?59:m)+"00"}
+  return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(t.title+" – "+t.brand)+"&dates="+dates+"&details="+encodeURIComponent((t.type||"")+" · "+t.brand)};
+
+/* ---------- 1) call-log prompt ---------- */
+C.logQuickCall=async(leadId,outcome)=>{const a={id:C.id(),type:"Call",date:C.today(),outcome,notes:"",by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
+  await C._run(leadId,d=>({patch:{...C.applyActivity(d,a,null,{}),lastActivityAt:C.TS()}}));await C.audit({action:"activity.create",recType:"leads",recId:leadId,section:"activity",after:{type:"Call",outcome,quick:true},rec:lead(leadId)})};
+const netMsg=e=>/offline|unavailable|network/i.test(e&&(e.message||e.code)||"")?"No connection. Try again when you are back online.":(e.code==="permission-denied"?"Permission denied (check the Firestore rules).":(e.message||String(e)));
+let pend=null,away=false,pTimer=null;
+const hidePrompt=()=>{const p=document.getElementById("cpr");if(p)p.remove()};
+const showPrompt=()=>{if(!pend)return;const p=pend;pend=null;clearTimeout(pTimer);const ls=p.ids.map(lead).filter(Boolean);
+  if(ls.some(l=>(l.activities||[]).some(a=>a.type==="Call"&&a.by===C.P.id&&a.at>=p.at-1000)))return;
+  hidePrompt();const box=document.createElement("div");box.id="cpr";
+  const who=ls.length===1?`<b>${esc(ls[0].name)}</b>`:ls.length>1?'<span>this number</span>':"<span>this call</span>";
+  box.innerHTML=`<div>Did you reach ${who}?</div>${ls.length>1?`<select id="cps">${ls.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>`:""}<div class="row"><button data-oc="Answered" class="p">Answered</button><button data-oc="No answer">No answer</button><button data-oc="Busy">Busy</button><button data-oc="">Later</button></div>`;
+  document.body.appendChild(box);const auto=setTimeout(hidePrompt,90000);
+  box.onclick=async e=>{const b=e.target.closest("[data-oc]");if(!b)return;clearTimeout(auto);const oc=b.dataset.oc,id=ls.length>1?box.querySelector("#cps").value:(ls[0]&&ls[0].id);hidePrompt();if(!oc)return;
+    if(oc==="Answered"){C.activityForm(id,false,"Call","Answered");return}
+    if(!id){C.activityForm(undefined,false,"Call",oc);return}
+    try{await C.logQuickCall(id,oc);C.toast("Call logged: "+oc,"ok")}catch(er){C.toast(netMsg(er),"bad")}}};
+if(!C._x13){C._x13=true;
+  document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="tel:"]');if(!a||!C.P||!C.can("activities","create"))return;
+    const m=C.matchLeadsByPhone(C.cache.leads,a.getAttribute("href")).filter(l=>C.canEdit("leads",l));pend={at:Date.now(),ids:m.map(l=>l.id)};away=false;clearTimeout(pTimer);pTimer=setTimeout(()=>{if(pend&&!document.hidden&&!away)showPrompt()},6000)},true);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(pend)away=true}else if(pend&&away)setTimeout(showPrompt,400)});
+}
+
+/* ---------- 2) reminders for timed tasks ---------- */
+const RK="crm_remind";
+C.remindCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(RK)||"{}")}catch(e){}return{min:c.min==null?15:+c.min,notify:!!c.notify}};
+const fired=new Set(),snooze={};
+const showReminder=r=>{fired.add(r.key);let box=document.getElementById("rm");if(!box){box=document.createElement("div");box.id="rm";document.body.appendChild(box)}
+  const mins=Math.ceil(r.msUntil/60000),when=r.msUntil>60000?"in "+mins+" min":r.msUntil>-60000?"now":Math.abs(Math.round(r.msUntil/60000))+" min ago",it=document.createElement("div");it.className="rmi";it.dataset.k=r.key;
+  it.innerHTML=`<div><b>${esc(r.title)}</b> <span class="tag wr">${esc(C.fmtTime(r.time))} · ${when}</span></div><div class="mu">${esc(r.brand)}${r.type?" · "+esc(r.type):""}</div><div class="row" style="justify-content:flex-start;gap:6px;margin-top:8px;flex-wrap:wrap"><button data-r="open">Open</button><button data-r="done" class="p">Done</button><button data-r="snz">Snooze 10 min</button><button data-r="x" class="g">Dismiss</button></div>`;
+  it.onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const k=b.dataset.r;it.remove();if(!box.children.length)box.remove();
+    if(k==="snz"){fired.delete(r.key);snooze[r.key]=Date.now()+600000}else if(k==="open")C.leadDetail(r.leadId,"tasks");else if(k==="done")C.taskToggle(r.leadId,r.tid,true)};
+  box.appendChild(it);
+  const cfg=C.remindCfg();if(cfg.notify&&typeof Notification!=="undefined"&&Notification.permission==="granted"){try{const n=new Notification(r.title+" · "+C.fmtTime(r.time),{body:r.brand+" ("+when+")",tag:r.key});n.onclick=()=>{window.focus();C.leadDetail(r.leadId,"tasks")}}catch(e){}}};
+C._remTick=()=>{if(!C.P||!C.cache.leads)return;const cfg=C.remindCfg();if(!cfg.min)return;C.dueReminders({leads:C.cache.leads,uid:C.P.id,now:Date.now(),min:cfg.min,fired,snooze}).forEach(showReminder)};
+C.reminderSettings=()=>{const cfg=C.remindCfg(),perm=typeof Notification!=="undefined"?Notification.permission:"unsupported";
+  C.modal(`<div class="row"><h3>Task reminders</h3><button class="g" id="cx">${C.ico("x")}</button></div><div class="mu" style="margin:6px 0 10px">Tasks with a time show a reminder before they start. Reminders work while the CRM is open in a browser tab or as an installed app.</div>
+  <label class="lb">Remind me</label><select id="rmn">${[[0,"Never"],[5,"5 minutes before"],[10,"10 minutes before"],[15,"15 minutes before"],[30,"30 minutes before"],[60,"1 hour before"]].map(o=>`<option value="${o[0]}" ${o[0]===cfg.min?"selected":""}>${o[1]}</option>`).join("")}</select>
+  <label class="li" style="cursor:pointer;margin-top:10px"><input type="checkbox" id="rnt" ${cfg.notify?"checked":""} ${perm==="unsupported"?"disabled":""} style="width:auto;min-height:0"><span>Also show a system notification</span></label>
+  <div class="mu" id="rnn" style="margin-top:4px">${perm==="denied"?"Notifications are blocked for this site in your browser settings.":perm==="unsupported"?"This browser does not support notifications.":""}</div>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="rc">Cancel</button><button class="p" id="rs">Save</button></div>`,"sm");
+  $("#cx").onclick=$("#rc").onclick=C.closeModal;
+  $("#rs").onclick=async()=>{let notify=$("#rnt").checked;if(notify&&typeof Notification!=="undefined"&&Notification.permission==="default"){try{notify=(await Notification.requestPermission())==="granted"}catch(e){notify=false}}
+    try{localStorage.setItem(RK,JSON.stringify({min:+$("#rmn").value,notify}))}catch(e){}C.toast("Reminder settings saved","ok");C.closeModal()}};
+const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);if(!C._remTimer&&C.P){C._remTimer=setInterval(C._remTick,30000);C.ensureLeads(()=>{});setTimeout(C._remTick,3000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)C._remTick()})}};
+
+/* ---------- 3) field mode: GPS, Quick add, nearby leads ---------- */
+C.getPosition=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error("This device does not support location."));
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0),at:Date.now()}),
+    e=>no(new Error(e.code===1?"Location permission was denied. Allow it in the browser settings.":e.code===3?"Could not get your location in time. Try again outdoors.":"Could not get your location.")),{enableHighAccuracy:true,timeout:12000,maximumAge:15000})});
+C.mapsUrl=l=>l.geo&&l.geo.lat!=null?"https://www.google.com/maps/search/?api=1&query="+l.geo.lat+","+l.geo.lng:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([l.name,l.sourceDetail].filter(Boolean).join(" "));
+C.dirUrl=l=>"https://www.google.com/maps/dir/?api=1&destination="+l.geo.lat+","+l.geo.lng;
+C.geoHtml=r=>{const can=C.canEdit("leads",r);return`<div class="box" style="padding:12px"><h4 style="margin-bottom:6px">Location</h4><div class="mu">${esc(r.sourceDetail||"No area written")}</div>
+  ${r.geo?`<div style="margin:6px 0"><a class="g" href="${C.mapsUrl(r)}" target="_blank" rel="noopener">${C.ico("pin")} Open in Maps</a> <a class="g" href="${C.dirUrl(r)}" target="_blank" rel="noopener">Directions</a> <span class="mu">saved ${esc(C.fmtDate(r.geo.at))} · ±${esc(r.geo.acc)} m</span></div>`:'<div class="mu" style="margin:6px 0">No GPS location saved.</div>'}
+  ${can?`<button data-geo="${esc(r.id)}">${C.ico("pin")}${r.geo?"Update":"Save"} my current location</button>`:""}</div>`};
+if(!C._x13g){C._x13g=true;document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-geo]");if(!b)return;const l=lead(b.dataset.geo);if(!l||!C.canEdit("leads",l))return;b.disabled=true;
+  try{const g=await C.getPosition();await C.db.collection(C.COL.leads).doc(l.id).update({geo:g,updatedAt:C.TS()});await C.audit({action:"lead.geo",recType:"leads",recId:l.id,section:"location",after:{acc:g.acc},rec:l});C.toast("Location saved","ok");C.leadDetail(l.id)}
+  catch(er){b.disabled=false;C.toast(netMsg(er),"bad")}})}
+C._qaWait=4000;
+C.quickAdd=(opts)=>{
+  if(!C.can("leads","create"))return C.toast("You do not have permission to create leads.","bad");
+  const roles=C.opts("contactRoles"),opt=(l,sel)=>l.map(o=>`<option value="${esc(o.id)}" ${o.id===sel?"selected":""}>${esc(o.label)}</option>`).join(""),comps=[...new Set((C.cache.leads||[]).flatMap(l=>l.competitors||[]).filter(Boolean))].sort();
+  let geo=null;const autoK="crm_autogeo",auto=(()=>{try{return localStorage.getItem(autoK)==="1"}catch(e){return false}})();
+  C.modal(`<div class="row" style="margin-bottom:8px"><h2>Quick add lead</h2><button class="g" id="cx">${C.ico("x")}</button></div>
+  <div class="g2"><div class="fu"><label class="lb">Merchant name *</label><input id="qn"></div><div><label class="lb">Industry *</label><select id="qk"><option value="">Select…</option>${opt(C.opts("businessCategories"))}</select></div><div><label class="lb">Contact name</label><input id="qc"></div>
+  <div><label class="lb">Phone</label><input id="qp" type="tel"></div><div><label class="lb">Role</label><select id="qrl"><option value="">—</option>${roles.map(r=>`<option value="${esc(r.label)}">${esc(r.label)}</option>`).join("")}<option value="__other">Other…</option></select><input id="qro" placeholder="Type the role" style="margin-top:6px;display:none"></div>
+  <div><label class="lb">Competitor</label><input id="qcp" list="qcl" placeholder="Current provider"><datalist id="qcl">${comps.map(x=>`<option value="${esc(x)}">`).join("")}</datalist></div><div><label class="lb">Cashier system</label><input id="qcs"></div><div></div>
+  <div class="fu"><label class="lb">Note</label><textarea id="qnt" rows="2"></textarea></div>
+  <div class="fu"><label class="lb">Location / area</label><div class="row" style="gap:6px"><input id="qd" placeholder="Area, street or mall" style="flex:1"><button id="qg" type="button">${C.ico("pin")}Use my location</button></div><div class="mu" id="qgs" style="margin-top:4px"></div>
+  <label class="li" style="cursor:pointer"><input type="checkbox" id="qga" ${auto?"checked":""} style="width:auto;min-height:0"><span class="mu">Capture my location automatically when I open this form</span></label></div></div>
+  <details style="margin-top:6px"><summary class="mu" style="cursor:pointer">More (size, source)</summary><div class="g2" style="margin-top:8px"><div><label class="lb">Size</label><select id="qs"><option value="">—</option>${opt(C.opts("businessSizes"))}</select></div><div><label class="lb">Source</label><select id="qr"><option value="">—</option>${opt(C.opts("sources"))}</select></div></div></details>
+  <div class="err" id="qe"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button id="qx">Cancel</button><button class="p" id="qv">${C.ico("save")}Save</button></div>`,"sm");
+  $("#cx").onclick=$("#qx").onclick=C.closeModal;$("#qrl").onchange=e=>{$("#qro").style.display=e.target.value==="__other"?"":"none"};
+  const grab=async()=>{$("#qgs").textContent="Getting your location…";try{geo=await C.getPosition();$("#qgs").innerHTML=`${C.ico("pin")} Location saved (±${geo.acc} m)`}catch(e){geo=null;$("#qgs").textContent=e.message}};
+  $("#qg").onclick=grab;$("#qga").onchange=e=>{try{localStorage.setItem(autoK,e.target.checked?"1":"0")}catch(x){}};if(auto||(opts&&opts.geo))grab();
+  $("#qv").onclick=async()=>{const cn=$("#qc").value.trim(),cp=$("#qp").value.trim(),rl=$("#qrl").value==="__other"?$("#qro").value.trim():$("#qrl").value,cmp=$("#qcp").value.trim(),
+      f={name:$("#qn").value.trim(),category:$("#qk").value,size:$("#qs").value,source:$("#qr").value,priority:"normal",sourceDetail:$("#qd").value.trim(),inMall:"",cashier:$("#qcs").value.trim(),paymobStatus:"Unknown",branches:"",groupBrands:"",notes:$("#qnt").value.trim(),products:[],competitors:cmp?[cmp]:[],contacts:cn||cp||rl?[{id:C.id(),name:cn,phone:cp,role:rl}]:[]};
+    const er=C.validateLead(f).filter(e=>!(e==="Business size is required."&&!f.size)&&!(e==="Lead source is required."&&!f.source));if(er.length)return $("#qe").textContent=er.map(e=>e.replace("Brand name","Merchant name").replace("Business category","Industry")).join(" ");
+    const L=C.cache.leads||[],dn=L.find(x=>!x.archived&&String(x.name||"").trim().toLowerCase()===f.name.toLowerCase()),dp=C.findPhoneDup(f.contacts,L),d=dn||dp;
+    if(d&&!(await C.confirm("Possible duplicate","A lead “"+d.name+"” already has this "+(dn?"name":"phone number")+". Save anyway?","Save anyway")))return;
+    const st=C.firstStage();if(!st)return $("#qe").textContent="No pipeline stage is configured.";$("#qv").disabled=true;
+    const doc=C.stamp({...f,...(geo?{geo}:{}),stage:st.id,status:st.status,lastActivityAt:null,...C.newLeadTask()}),ref=C.db.collection(C.COL.leads).doc(),p=ref.set(doc);
+    const res=await Promise.race([p.then(()=>"ok",e=>({err:e})),new Promise(r=>setTimeout(()=>r("slow"),C._qaWait))]);
+    if(res&&res.err){$("#qv").disabled=false;return $("#qe").textContent="Could not save: "+(res.err.code==="permission-denied"?"permission denied (check your profile hierarchy).":(res.err.message||res.err))}
+    const audit=()=>C.audit({action:"lead.create",recType:"leads",recId:ref.id,section:"entry",after:{name:f.name,quick:true,geo:!!geo},rec:doc});
+    if(res==="slow"){C.toast("Saved on this device. It uploads when the connection is back.","ok");C.closeModal();p.then(()=>{C.toast("“"+f.name+"” uploaded","ok");audit()},e=>C.toast("Could not upload “"+f.name+"”: "+netMsg(e),"bad"))}
+    else{await audit();C.toast("Lead added","ok");C.closeModal()}};
+};
+/* Field mode page */
+C._fieldRender=el=>{let pos=null,radius=1000,msg="";
+  el.innerHTML=`<div class="ph"><div><h1>Field mode</h1><div class="mu">For scanning and prospecting: add leads where you stand and see the leads around you.</div></div></div><div id="fb"></div>`;
+  const draw=()=>{if(!document.body.contains(el))return;const today=C.dayActuals(C.cache.leads,C.P.id,C.today()).scan,nl=pos?C.nearLeads(C.cache.leads,pos,radius):null,all=(C.cache.leads||[]).filter(l=>!l.archived&&!term(l)),withGeo=all.filter(l=>l.geo).length;
+    $("#fb",el).innerHTML=`<div class="dcard" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:12px"><div><div class="mu">Scanned today</div><b style="font-size:30px">${today}</b> <span class="mu">new lead${today===1?"":"s"}</span></div><button class="p" id="fa" style="padding:14px 22px;font-size:16px">${C.ico("plus")}Add lead here</button></div></div>
+    <div class="dcard"><div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><h3 style="margin:0">Leads near me</h3><div class="row" style="gap:8px"><select id="fr" style="width:auto">${[[500,"500 m"],[1000,"1 km"],[3000,"3 km"],[10000,"10 km"],[0,"Any distance"]].map(o=>`<option value="${o[0]}" ${o[0]===radius?"selected":""}>${o[1]}</option>`).join("")}</select><button id="ff">${C.ico("pin")}${pos?"Refresh":"Find leads near me"}</button></div></div>
+      <div class="mu" style="margin-bottom:8px">${esc(msg)||(pos?"Your location was updated "+Math.max(0,Math.round((Date.now()-pos.at)/1000))+" s ago (±"+pos.acc+" m).":"Tap the button to use your location.")} ${withGeo}/${all.length} active leads have a saved location.</div>
+      ${nl?(nl.list.map(x=>`<div class="li" data-lead="${esc(x.l.id)}" style="cursor:pointer;align-items:flex-start"><span class="tag ok" style="min-width:64px;text-align:center">${C.fmtDist(x.d)}</span><span style="flex:1;min-width:0"><b>${esc(x.l.name)}</b> <span class="tag">${esc((C.stage(x.l.stage)||{}).label||"")}</span><div class="mu">${esc(x.l.sourceDetail||"")}${x.l.nextFollowUp?" · follow-up "+esc(x.l.nextFollowUp):""}</div></span>${C.phoneLinks((C.keyPerson(x.l)||{}).phone)}<a class="g" href="${C.dirUrl(x.l)}" target="_blank" rel="noopener" title="Directions">${C.ico("pin")}</a>${C.canEdit("leads",x.l)?`<button class="g" data-visit="${esc(x.l.id)}" title="Log a visit">${C.ico("contacts")}</button>`:""}</div>`).join("")||'<div class="mu" style="padding:12px 0">No leads with a saved location in this distance.</div>')+(nl.noGeo?`<div class="mu" style="margin-top:8px">${nl.noGeo} active lead${nl.noGeo===1?" has":"s have"} no saved location. Open a lead and tap “Save my current location” when you are there.</div>`:""):""}</div>`};
+  const find=async()=>{msg="Getting your location…";draw();try{pos=await C.getPosition();msg=""}catch(e){msg=e.message}draw()};
+  C.on(el,"click","#ff",find);C.on(el,"click","#fa",()=>C.quickAdd({geo:true}));C.on(el,"change","#fr",(e,t)=>{radius=+t.value;draw()});
+  C.on(el,"click","[data-visit]",(e,t)=>{e.stopPropagation();C.activityForm(t.dataset.visit,false,"Visit")});
+  C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("a,button"))return;C.leadDetail(t.dataset.lead)});
+  C.ensureLeads(draw);draw()};
+/* coverage by area in Reports */
+try{C.RB.ds.leads.dims.area={label:"Location / area",get:r=>r.sourceDetail||""}}catch(e){}
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
