@@ -184,6 +184,43 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
 .wd.today{outline:2px solid var(--pr)}.wb{background:var(--sf2);border-radius:12px;padding:10px 12px;margin-bottom:8px}.wb .row b{display:flex;align-items:center;gap:6px}.wb .row .g{padding:4px}
 #cpr{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;background:var(--tx);color:var(--bg);border-radius:18px;padding:12px 14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.5);max-width:94vw;display:flex;flex-direction:column;gap:8px}#cpr .row{flex-wrap:wrap;gap:6px;justify-content:flex-start}#cpr button{min-height:0;padding:7px 12px;border-radius:10px}#cpr select{color:var(--tx)}
 #rm{position:fixed;top:12px;inset-inline-end:12px;z-index:75;display:flex;flex-direction:column;gap:8px;max-width:min(380px,92vw)}.rmi{background:var(--sf);border:1px solid var(--bd);border-inline-start:4px solid var(--wr);border-radius:14px;padding:10px 12px;box-shadow:var(--sh)}.rmi button{min-height:0;padding:6px 10px}
+
+/* ===== mobile polish ===== */
+@media(max-width:860px){
+ body{overflow-x:clip}
+ .side{box-shadow:none}.shell.open .side{box-shadow:20px 0 60px -20px rgba(0,0,0,.5)}
+ .top{padding:8px 10px;gap:6px}.top .sp{display:none}.top>div:nth-child(2){flex:1 1 auto!important;max-width:none!important}#gs{width:100%;min-width:0}
+ #um{padding:8px}#um span{display:none}.menu{max-width:94vw}
+ input,select,textarea{max-width:100%;box-sizing:border-box}
+ .g2,.g3{grid-template-columns:1fr!important}
+ .tools>div[style*="flex:2"]{flex:1 1 100%!important;min-width:0!important}.tools input,.tools select{min-width:0}
+ .kpis{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:10px;padding:2px 12px 8px;margin:0 -12px 6px}.kpis .kpi{flex:0 0 138px;padding:10px 12px;scroll-snap-align:start}.kpis .kpi b{font-size:22px}
+ .tbl.stack table{display:block;width:100%}.tbl.stack td{white-space:normal!important;overflow-wrap:anywhere}
+ #qa{width:48px;height:48px;bottom:14px;inset-inline-end:14px}#qm{bottom:70px}
+ .ph>div:last-child:not(:first-child){display:flex;flex-wrap:wrap;gap:8px}.ph h1{font-size:21px}
+ .dk{padding:12px 14px}.dk-v{margin-top:4px}
+}
+
+/* ===== mobile polish, round 2 ===== */
+@media(max-width:860px){
+ .tbl.stack tr.r{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;position:relative;padding:12px 14px}
+ .tbl.stack td{display:block;padding:0;text-align:start;min-width:0;justify-content:flex-start}
+ .tbl.stack td:before{display:block;margin:0 0 1px;max-width:none;font-size:11px}
+ .tbl.stack td.sc1{grid-column:1/-1;padding-inline-end:30px}
+ .tbl.stack tr.r td.sc0{position:absolute!important;top:12px;inset-inline-end:12px;padding:0}
+ .tbl.stack td[data-label="Last activity"],.tbl.stack td[data-label="Next step"],.tbl.stack td[data-label="Last call note"],.tbl.stack td[data-label="Notes"],.tbl.stack td[data-label="Task"],.tbl.stack td[data-label="Issue"],.tbl.stack td[data-label="Created task"],.tbl.stack td[data-label="From activity"]{grid-column:1/-1}
+ .tbl.stack td.acol{grid-column:1/-1;display:flex;justify-content:flex-end;gap:4px}
+ .tools>input,.tools>select,.tools>label{flex:1 1 45%;min-width:0}.tools>input{flex-basis:100%}
+ .modal .tabs{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;position:sticky;top:-18px;background:var(--sf);z-index:3;margin-inline:-16px;padding-inline:16px}.modal .tabs button{flex:none}
+ .modal.sm .g2{grid-template-columns:1fr 1fr!important}.modal.sm .g2 .fu{grid-column:1/-1}
+}
+
+/* ===== mobile polish, round 3 ===== */
+@media(max-width:860px){
+ .tbl.stack tr.r td.sc0{inset-inline-start:auto!important;width:auto!important}
+ .kpis{scroll-snap-type:none}
+ .modal #tbody>.g2{grid-template-columns:1fr 1fr!important}.modal #tbody>.g2 .fu{grid-column:1/-1}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>window.CRM_BUILD="20261212-010525";</script>
@@ -1333,7 +1370,7 @@ C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
     rowActions:r=>C.canEdit("leads",lead(r.leadId)||{})?`<button class="g" data-ra="${r.done?"reopen":"done"}" data-id="${esc(r.id)}" title="${r.done?"Reopen":"Mark done"}">${C.ico("check")}</button><button class="g d" data-ra="delete" data-id="${esc(r.id)}" title="Delete task">${C.ico("trash")}</button>`:"",
     onAction:async(a,id)=>{const [lid,tid]=id.split(":");try{if(a==="delete")await C.deleteTask(lid,tid);else{await C.taskToggle(lid,tid,a==="done");if(a!=="done")C.toast("Reopened","ok")}}catch(e){C.toast(e.message||String(e),"bad")}},
     onOpen:id=>C.leadDetail(id.split(":")[0])});
-    T.f={state:"open"};T.fopen=true;T.mount($("#tt",el))};
+    T.f={state:"open"};T.fopen=!(window.matchMedia&&matchMedia("(max-width:860px)").matches);T.mount($("#tt",el))};
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};
     if(k==="week"){T.f.due={from:C.today(),to:C.addDays(C.today(),7)};T.f.state="open"}else T.f.state=k;T.page=1;T.fopen=true;T.mountTools();T.body()});
   const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();const rsc0=$("#rsch",el);if(rsc0)rsc0.onclick=()=>C.rescheduleDialog();const rmd0=$("#rmd",el);if(rmd0)rmd0.onclick=()=>C.reminderSettings();
@@ -2985,6 +3022,28 @@ C._fieldRender=el=>{let pos=null,radius=1000,msg="";
   C.ensureLeads(draw);draw()};
 /* coverage by area in Reports */
 try{C.RB.ds.leads.dims.area={label:"Location / area",get:r=>r.sourceDetail||""}}catch(e){}
+})();
+
+/* ===== extras14.js ===== */
+/* Charts that stay readable on a phone: narrower drawing area, fewer axis labels, donut legend below */
+(function(){
+const C=window.CRM,PAL=["#5046e5","#c026d3","#0e9f6e","#d97706","#0ea5e9","#e5484d","#64748b","#14b8a6"];
+C.chartW=()=>{try{return window.matchMedia&&matchMedia("(max-width:860px)").matches?360:720}catch(e){return 720}};
+C.chartSvg=(type,rows,o)=>{o=o||{};const W=o.w||C.chartW(),nw=W<500,fs=nw?11:12,R=(rows||[]).slice(0,type==="bar"?15:type==="donut"?8:24).map(r=>({k:String(r.key),v:Math.max(0,+r.value||0)}));if(!R.length)return"";
+  const fmt=v=>o.pct?v+"%":String(v),max=Math.max(1,...R.map(r=>r.v)),cut=(s,n)=>s.length>n?s.slice(0,n-1)+"…":s,E=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  if(type==="bar"){const LB=nw?112:190,H=R.length*(nw?32:30)+8;return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`+R.map((r,i)=>{const rh=nw?32:30,y=i*rh+4,w=Math.max(Math.round(r.v/max*(W-LB-(nw?56:110))),2);
+    return`<text x="0" y="${y+17}" font-size="${fs}" fill="currentColor">${E(cut(r.k,nw?17:26))}</text><rect x="${LB}" y="${y+3}" width="${w}" height="18" rx="5" fill="${PAL[i%8]}"/><text x="${LB+w+6}" y="${y+17}" font-size="${fs}" font-weight="600" fill="currentColor">${fmt(r.v)}</text>`}).join("")+"</svg>"}
+  if(type==="column"||type==="line"){const H=nw?230:260,L=nw?28:36,B=nw?54:60,pw=W-L-10,ph=H-B-14,n=R.length,st=pw/n,X=i=>L+st*i+st/2,Y=v=>14+ph-(v/max)*ph,skip=nw&&n>7?2:1;
+    let g=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-10}" y1="${Y(max*f)}" y2="${Y(max*f)}" stroke="currentColor" opacity=".12"/><text x="${L-5}" y="${Y(max*f)+4}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${Math.round(max*f)}</text>`).join("");
+    const lab=R.map((r,i)=>i%skip?"":`<text x="${X(i)}" y="${H-B+14}" font-size="10" fill="currentColor" text-anchor="${n>(nw?5:8)?"end":"middle"}"${n>(nw?5:8)?` transform="rotate(-35 ${X(i)} ${H-B+14})"`:""}>${E(cut(r.k,nw?9:12))}</text>`).join("");
+    if(type==="column")g+=R.map((r,i)=>{const bw=Math.min(nw?30:46,st*.7),h=Math.max(r.v/max*ph,1);return`<rect x="${X(i)-bw/2}" y="${14+ph-h}" width="${bw}" height="${h}" rx="5" fill="${PAL[0]}"/>${!nw||r.v?`<text x="${X(i)}" y="${14+ph-h-4}" font-size="10" text-anchor="middle" fill="currentColor">${fmt(r.v)}</text>`:""}`}).join("");
+    else g+=`<polyline fill="none" stroke="${PAL[0]}" stroke-width="2.5" points="${R.map((r,i)=>X(i)+","+Y(r.v)).join(" ")}"/>`+R.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.v)}" r="${nw?3:4}" fill="${PAL[0]}"/>${nw&&!r.v?"":`<text x="${X(i)}" y="${Y(r.v)-8}" font-size="10" text-anchor="middle" fill="currentColor">${fmt(r.v)}</text>`}`).join("");
+    return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${lab}</svg>`}
+  if(type==="donut"){const tot=R.reduce((a,r)=>a+r.v,0);if(!tot||o.pct)return"";let a0=-Math.PI/2;const cx=nw?W/2:110,cy=nw?105:110,r1=nw?92:100,r0=nw?56:60,p=(a,q)=>[cx+q*Math.cos(a),cy+q*Math.sin(a)].map(x=>x.toFixed(1)).join(" ");
+    const arcs=R.map((r,i)=>{if(!r.v)return"";const a1=a0+r.v/tot*2*Math.PI,lg=a1-a0>Math.PI?1:0,d=r.v/tot>=.9999?`M${cx} ${cy-r1}A${r1} ${r1} 0 1 1 ${cx-.01} ${cy-r1}L${cx-.01} ${cy-r0}A${r0} ${r0} 0 1 0 ${cx} ${cy-r0}Z`:`M${p(a0,r1)}A${r1} ${r1} 0 ${lg} 1 ${p(a1,r1)}L${p(a1,r0)}A${r0} ${r0} 0 ${lg} 0 ${p(a0,r0)}Z`;a0=a1;return`<path d="${d}" fill="${PAL[i%8]}"/>`}).join("");
+    const lx=nw?24:260,ly=nw?226:14,row=nw?22:24,H=nw?ly+R.length*row:220;
+    return`<svg viewBox="0 0 ${W} ${H}" width="100%" ${nw?"":'style="max-height:240px" '}role="img">${arcs}<text x="${cx}" y="${cy+7}" font-size="20" font-weight="700" text-anchor="middle" fill="currentColor">${tot}</text>${R.map((r,i)=>`<rect x="${lx}" y="${ly+i*row}" width="12" height="12" rx="3" fill="${PAL[i%8]}"/><text x="${lx+20}" y="${ly+11+i*row}" font-size="${fs}" fill="currentColor">${E(cut(r.k,nw?30:30))} · ${r.v} (${Math.round(r.v/tot*100)}%)</text>`).join("")}</svg>`}
+  return""};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
