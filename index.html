@@ -221,9 +221,21 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
  .kpis{scroll-snap-type:none}
  .modal #tbody>.g2{grid-template-columns:1fr 1fr!important}.modal #tbody>.g2 .fu{grid-column:1/-1}
 }
+/* ===== clean theme ===== */
+:root{--bg:#f7f8fa;--sf2:#f2f3f6;--bd:#e6e8ee;--sh:0 1px 2px rgba(16,24,40,.05);--rd:12px}
+:root[data-theme="dark"]{--bg:#0d0f15;--sf2:#1b1e29;--bd:#272b38}
+body{background-image:none}
+button.p,.brand .m{background:var(--pr);box-shadow:none}.kpi:before{display:none}.kpi:hover,.dk:hover,.kk:hover{transform:none}
+.nv.on{box-shadow:none}.box,.tbl,.dcard,.kpi,.dk{border-radius:12px}button,input,textarea{border-radius:9px}.modal{border-radius:16px}
+th{text-transform:none;letter-spacing:0;font-size:12.5px}h1{font-size:22px}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;border-radius:9px;padding-inline-end:32px!important;background-color:var(--sf);
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808797' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+ background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:14px!important}
+select:hover{border-color:var(--pr)}option{background:var(--sf);color:var(--tx)}
+select[data-stl]{border-radius:99px;font-weight:600;font-size:12.5px;height:30px;border-color:transparent;background-color:color-mix(in srgb,var(--c) 14%,var(--sf))}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261225-stage9";</script>
+<script>window.CRM_BUILD="20261225-clean10";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -2655,7 +2667,7 @@ const lead=id=>(C.cache.leads||[]).find(x=>x.id===id),term=l=>((C.stage(l.stage)
 C.toggleCreate=btn=>{
   let m=document.getElementById("qm");if(m){m.remove();btn.classList.remove("open");return}
   const items=[];
-  if(C.can("leads","create"))items.push(["New lead","plus",()=>C.quickAdd()]);
+  if(C.can("leads","create"))items.push(["New lead","plus",()=>C.quickAdd()],["Save a place","pin",()=>C.saveSpot()]);
   if(C.can("tasks","create"))items.push(["New task","tasks",()=>C.taskForm()]);
   if(C.can("activities","create"))items.push(["Log activity","pulse",()=>C.activityForm()]);
   if(!items.length)return;
@@ -3095,7 +3107,7 @@ const overview=C.pages.dashboard;
 compose("dashboard",[["today","Today",today],["cal","Upcoming",O.calendar],["all","All tasks",O.tasks],["week","Weekly plan",{render:el=>C._weekRender(el)}]]);
 C.pages.overview={can:()=>true,render(el){overview.render(el);const b=document.createElement("div");b.style.marginBottom="14px";el.insertBefore(b,el.querySelector("#dbody"));C.targetCard(b)}};
 compose("reports",[["reports","Reports",O.reports],["team","Team Performance",O.team],["activities","Activities",O.activities]]);
-compose("leads",[["list","List",O.leads],["board","Board",O.pipeline],["field","Field mode",{render:el=>C._fieldRender(el)}],["silent","Not contacted",O.silent]]);
+compose("leads",[["list","List",O.leads],["board","Board",O.pipeline],["field","Field mode",{render:el=>C._fieldRender(el)}],["silent","Not contacted",O.silent],["spots","Saved places",{render:el=>C.spotsPage.render(el)}]]);
 const L={dashboard:"Workspace",reports:"Reports",data:"Data Management",config:"Administration"};
 C.NAV=C.NAV.filter(n=>n.id!=="tasks").map(n=>({...n,label:L[n.id]||n.label,icon:n.id==="dashboard"?"tasks":n.icon}));
 C.NAV.splice(1,0,{id:"overview",label:"Dashboard",icon:"dash"});
@@ -3141,12 +3153,31 @@ document.addEventListener("change",async e=>{const w=e.target.closest&&e.target.
 
 /* stage dropdown in the leads list */
 (function(){const C=window.CRM,esc=C.esc,$=C.$;
-C.stageSelect=l=>!C.canEdit("leads",l)||(C.stage(l.stage)||{}).terminal==="won"?C.stagePill(l.stage):`<select data-stl="${esc(l.id)}" style="width:100%;min-height:0;padding:4px 8px">${C.opts("stages").concat(C.opts("stages",1).filter(x=>x.id===l.stage&&x.active===false)).map(x=>`<option value="${esc(x.id)}" ${x.id===l.stage?"selected":""}>${esc(x.label)}</option>`).join("")}</select>`;
+C.stageSelect=l=>!C.canEdit("leads",l)||(C.stage(l.stage)||{}).terminal==="won"?C.stagePill(l.stage):`<select data-stl="${esc(l.id)}" style="--c:${C.stageColor(l.stage)};width:100%;min-height:0;padding:4px 8px">${C.opts("stages").concat(C.opts("stages",1).filter(x=>x.id===l.stage&&x.active===false)).map(x=>`<option value="${esc(x.id)}" ${x.id===l.stage?"selected":""}>${esc(x.label)}</option>`).join("")}</select>`;
 document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.dataset.stl)return;const l=(C.cache.leads||[]).find(x=>x.id===t.dataset.stl),st=C.stage(t.value);if(!l||!st)return;
   if(st.terminal==="lost"){t.value=l.stage;C.stageDialog(l);$("#ns").value=st.id;$("#ns").onchange();return}
   try{if(st.terminal==="won"&&!(await C.confirm("Mark as Won?",l.name+" becomes a merchant.","Mark as Won"))){t.value=l.stage;return}
     await C.changeStage(l,st.id);C.toast("Moved to "+st.label,"ok")}catch(er){t.value=l.stage;C.toast(er.message||String(er),"bad")}});
 })();
+/* ===== saved places: names seen on social media, kept apart from leads (private, stored in crm_views) ===== */
+(function(){const C=window.CRM,esc=C.esc,$=C.$;
+const url=u=>{u=String(u||"").trim();return!u?"":/^https?:\/\//i.test(u)?u:"https://"+u};
+const form=()=>{C.modal(`<div class="row"><h3>Save a place</h3><button class="g" id="cx">${C.ico("x")}</button></div>
+  ${[["sn","Name *"],["sl","Link"],["so","Location (optional)"],["st","Note (optional)"]].map(f=>`<label class="lb" style="margin-top:8px">${f[1]}</label><input id="${f[0]}">`).join("")}<button class="p" id="sv" style="width:100%;margin-top:14px">Save</button>`,"sm");
+  $("#cx").onclick=C.closeModal;
+  $("#sv").onclick=()=>{const g=i=>$("#"+i).value.trim().slice(0,500),name=g("sn");if(!name)return C.toast("Write the name","bad");
+    C.db.collection(C.COL.views).add({uid:C.P.id,page:"spots",name,link:url(g("sl")),location:g("so"),note:g("st"),createdAt:C.TS()}).catch(e=>C.toast("Could not save: "+e.message,"bad"));C.toast("Saved","ok");C.closeModal()}};
+const toLead=x=>{C.quickAdd();$("#qn").value=x.name;$("#qd").value=x.location||"";$("#qnt").value=[x.note,x.link].filter(Boolean).join("\n");
+  const s=C.opts("sources").find(o=>/prospect/i.test(o.label));if(s)$("#qr").value=s.id};
+let list=null;
+const page={render(el){el.innerHTML=`<div class="row" style="margin-bottom:12px"><span class="mu">Places you want to come back to. They are not leads and do not count anywhere.</span><button class="p" id="add">${C.ico("plus")}Save a place</button></div><div id="pl"></div>`;
+  const draw=()=>{const box=$("#pl",el);if(!box)return;const names=new Set((C.cache.leads||[]).map(l=>String(l.name).trim().toLowerCase()));
+    box.innerHTML=(list||[]).map(x=>`<div class="box row" style="margin-bottom:8px"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b>${names.has(x.name.toLowerCase())?' <span class="tag ok">Added as lead</span>':""}<div class="mu">${esc([x.location,x.note].filter(Boolean).join(" · "))}</div></span><span>${/^https?:/i.test(x.link)?`<a class="g" href="${esc(x.link)}" target="_blank" rel="noopener">Open link</a>`:""}<button data-go="${x.id}">Add as lead</button><button class="g d" data-rm="${x.id}">${C.ico("trash")}</button></span></div>`).join("")||`<div class="box mu">${list?"Nothing saved yet.":"Loading…"}</div>`};
+  el.onclick=async e=>{const g=e.target.closest("[data-go]"),r=e.target.closest("[data-rm]");if(e.target.closest("#add"))return form();if(g)return toLead(list.find(x=>x.id===g.dataset.go));
+    if(r&&await C.confirm("Remove this place?","It is deleted from your saved places.","Remove",true))C.db.collection(C.COL.views).doc(r.dataset.rm).delete().catch(x=>C.toast(x.message,"bad"))};
+  if(C._spotUn)C._spotUn();list=null;draw();
+  C._spotUn=C.db.collection(C.COL.views).where("uid","==",C.P.id).onSnapshot(s=>{list=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})})).filter(x=>x.page==="spots").sort((a,b)=>C.ms(b.createdAt)-C.ms(a.createdAt));draw()},e=>C.toast("Could not load: "+e.message,"bad"));C._unsubs.push(C._spotUn);C.ensureLeads(draw)}};
+C.spotsPage=page;C.saveSpot=form;})();
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
 document.documentElement.dataset.theme=localStorage.getItem("crm_theme")||"light";
 CRM.init();
