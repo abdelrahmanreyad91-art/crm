@@ -235,7 +235,7 @@ select:hover{border-color:var(--pr)}option{background:var(--sf);color:var(--tx)}
 select[data-stl]{border-radius:99px;font-weight:600;font-size:12.5px;height:30px;border-color:transparent;background-color:color-mix(in srgb,var(--c) 14%,var(--sf))}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261225-sheet11";</script>
+<script>window.CRM_BUILD="20261225-brand12";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -978,13 +978,14 @@ const TABS=[
  {id:"req",label:"Required fields",ok:()=>C.can("config","view")},
  {id:"cf",label:"Custom fields",ok:()=>C.can("config","view")},
  {id:"wa",label:"WhatsApp templates",ok:()=>C.can("config","view")},
+ {id:"brand",label:"Branding & Layout",ok:()=>C.can("config","view")},
  {id:"targets",label:"Targets",ok:()=>C.can("config","view")},
  {id:"audit",label:"Audit log",ok:()=>C.can("audit","view")}
 ];
 C.pages.config={can:()=>TABS.some(t=>t.ok()),render(el){
   const tabs=TABS.filter(t=>t.ok());let cur=C._cfgTab&&tabs.some(t=>t.id===C._cfgTab)?C._cfgTab:tabs[0].id;
   el.innerHTML=`<div class="ph"><div><h1>Configuration</h1><div class="mu">Users, permissions, organization and system lists</div></div></div><div class="tabs">${tabs.map(t=>`<button data-tb="${t.id}" class="${t.id===cur?"on":""}">${t.label}</button>`).join("")}</div><div id="cb"></div>`;
-  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,score:b2=>C.scoreWeightsTab(b2),req:b3=>C.reqTab(b3),cf:b4=>C.cfTab(b4),wa:b5=>C.waTab(b5),audit:auditTab,targets:b6=>C.tgTab(b6)})[id](b)};
+  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,score:b2=>C.scoreWeightsTab(b2),req:b3=>C.reqTab(b3),cf:b4=>C.cfTab(b4),wa:b5=>C.waTab(b5),audit:auditTab,targets:b6=>C.tgTab(b6),brand:b7=>C.brandTab(b7)})[id](b)};
   C.on(el,"click","[data-tb]",(e,t)=>show(t.dataset.tb));C._cfgShow=show;show(cur);
 }};
 
@@ -3098,9 +3099,9 @@ const today={render(el){el.innerHTML='<div id="tg" class="box" style="cursor:poi
   el.onclick=e=>{const b=e.target.closest("[data-log]"),c=e.target.closest("[data-l]"),m=e.target.closest("[data-m]"),mo=e.target.closest("[data-more]");if(mo){lim[mo.dataset.more]=(lim[mo.dataset.more]||50)+50;return draw()}if(m)return C.merchantDetail(m.dataset.m);if(b)C.logScreen(b.dataset.log);else if(c&&!e.target.closest("a"))C.leadDetail(c.dataset.l)};
   C.ensureLeads(draw);draw()}};
 
-const O=C._O,compose=(id,V)=>{C.pages[id]={can:()=>true,render(el){const vis=V.filter(v=>!v[2].can||v[2].can());let k;try{k=localStorage.getItem("crm_v_"+id)}catch(e){}if(!vis.some(v=>v[0]===k))k=vis[0][0];
+const O=C._O,compose=(id,V)=>{C.pages[id]={can:()=>true,render(el){const vis=V.filter(v=>(!v[2].can||v[2].can())&&!C.hid(id+"."+v[0]));let k;try{k=localStorage.getItem("crm_v_"+id)}catch(e){}if(!vis.some(v=>v[0]===k))k=vis[0][0];
   try{history.replaceState(null,"","#/"+id)}catch(e){}
-  el.innerHTML=`<div class="tabs vtabs">${vis.map(v=>`<button data-vt="${v[0]}">${v[1]}</button>`).join("")}</div><div></div>`;
+  el.innerHTML=`<div class="tabs vtabs">${vis.map(v=>`<button data-vt="${v[0]}">${C.lb(id+"."+v[0],v[1])}</button>`).join("")}</div><div></div>`;
   const show=k=>{try{localStorage.setItem("crm_v_"+id,k)}catch(e){}el.querySelectorAll("[data-vt]").forEach(b=>b.classList.toggle("on",b.dataset.vt===k));const s=document.createElement("div");el.lastElementChild.replaceChildren(s);const v=vis.find(x=>x[0]===k)[2];v.render.call(v,s)};
   el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(k)}}};
 const overview=C.pages.dashboard;
@@ -3124,7 +3125,7 @@ const C=window.CRM,esc=C.esc,$=C.$;
 C.PIPE_HEAD=["COMPANY NAME","KEY PERSON","Phone Num","MCC","BRANCHES","LOCATION","STAGE","PROBABILITY","EXP VOL","RATES NEEDED","BNPL NEEDED (CF)","MIGS NEEDED","SOLFA NEEDED","competition","SOURCE","LAST CALL","SALES NAME","FEEDBACK"];
 C.pipelineRows=leads=>(leads||[]).filter(l=>!l.archived).map(l=>{const k=C.keyPerson(l),s=C.stage(l.stage)||{},label=s.label||"",v=(+l.expVpc||0)+(+l.expMix||0),
   stage=/^(new|contacted)$/i.test(label)?"Lead":label,
-  prob=s.terminal==="won"?"90% - 100%":s.terminal==="lost"?"0 - 10%":/^lead$/i.test(stage)?"10% - 20%":/proposal/i.test(label)?"30% - 40%":/negotiat/i.test(label)?"50% - 60%":"",
+  set=(C.PROBS||{})[l.stage],prob=s.terminal==="won"?"90% - 100%":s.terminal==="lost"?"0 - 10%":set!=null?Math.max(0,set-5)+"% - "+Math.min(100,set+5)+"%":/^lead$/i.test(stage)?"10% - 20%":/proposal/i.test(label)?"30% - 40%":/negotiat/i.test(label)?"50% - 60%":"",
   cat=C.lbl("businessCategories",l.category),mcc=/restaurant|food|caf/i.test(cat)?"F&B":/fashion/i.test(cat)?"Fashion":/electronic/i.test(cat)?"Electro":/beauty/i.test(cat)?"Cosmetics":cat,
   vol=!v?"":v>=1e6?String(+(v/1e6).toFixed(2)).replace(".",",")+"M":Math.round(v/1e3)+"K";
   return[l.name||"",k.name,k.phone,mcc,l.branches===""||l.branches==null?"":+l.branches,l.sourceDetail||((l.discovery||{}).locs||[]).filter(Boolean).join("; "),stage,prob,vol,
@@ -3215,6 +3216,40 @@ C.pace=(q,s,leads,today)=>{const y=+q.slice(0,4),n=+q.slice(6),end=Date.UTC(y,n*
   const weeks=Math.max(1,Math.ceil((end-now+864e5)/6048e5)),months=n*3-new Date(now).getUTCMonth(),needA=Math.max(0,s.tN-s.active),needV=Math.max(0,s.tTotal-s.total),P=C.forecastDefaults(C.opts("stages",1)),
     can=(leads||[]).filter(l=>l.ownerId===C.P.id&&!l.archived&&!((C.stage(l.stage)||{}).terminal)).reduce((a,l)=>a+((+l.expVpc||0)+(+l.expMix||0))*(P[l.stage]||0)/100,0)*months,f=v=>Math.round(v).toLocaleString("en-US");
   return`<div class="box" style="margin:10px 0 0"><b>${weeks} weeks left.</b> Per week: ${(needA/weeks).toFixed(1)} activations and ${f(needV/weeks)} volume.${needV?` <span class="tag ${can>=needV?"ok":"bad"}">Open leads could add up to about ${f(can)}: ${can>=needV?"enough":"not enough"}</span>`:""}</div>`};
+})();
+
+/* ===== branding & layout settings (crm_config/branding) ===== */
+(function(){const C=window.CRM,esc=C.esc,$=C.$;
+const cached=()=>{try{return JSON.parse(localStorage.getItem("crm_brand")||"{}")}catch(e){return{}}};
+C.BR=cached();C.PROBS={};
+C.lb=(k,d)=>esc(((C.BR.labels||{})[k])||d);
+C.hid=k=>(C.BR.hidden||[]).includes(k);
+const NAV=[["dashboard","Workspace"],["overview","Dashboard"],["leads","Leads"],["merchants","Merchants"],["data","Data Management"],["reports","Reports"],["config","Administration"]],
+ TABS=[["dashboard.today","Today"],["dashboard.cal","Upcoming"],["dashboard.all","All tasks"],["dashboard.week","Weekly plan"],["leads.list","List"],["leads.board","Board"],["leads.field","Field mode"],["leads.silent","Not contacted"],["leads.spots","Saved places"],["reports.reports","Reports"],["reports.team","Team Performance"],["reports.activities","Activities"]],
+ LOCK=["dashboard","config","dashboard.today","leads.list"];
+C.applyBrand=()=>{const B=C.BR;let st=document.getElementById("brcss");if(!st){st=document.createElement("style");st.id="brcss";document.head.appendChild(st)}
+  st.textContent=/^#[0-9a-f]{6}$/i.test(B.color||"")?`:root,:root[data-theme="dark"]{--pr:${B.color};--prs:color-mix(in srgb,${B.color} 14%,var(--sf))}`:"";
+  if(B.name){document.title=B.name;document.querySelectorAll(".brand b").forEach(x=>x.textContent=B.name)}
+  if(/^data:image\//.test(B.logo||""))document.querySelectorAll(".brand .m").forEach(x=>{x.innerHTML="";const i=new Image();i.src=B.logo;i.style.cssText="width:100%;height:100%;object-fit:contain;border-radius:inherit";x.style.background="none";x.appendChild(i)});
+  NAV.forEach(n=>{const b=document.querySelector('.side [data-nav="'+n[0]+'"]');if(!b)return;const l=(B.labels||{})[n[0]];if(l){b.title=l;b.querySelector("span").textContent=l}if(C.hid(n[0]))b.style.display="none"})};
+const lv=C.loginView;C.loginView=m=>{lv(m);C.applyBrand()};
+const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);C.applyBrand();
+  if(!C.cache._brOn&&C.P){C.cache._brOn=true;const ref=n=>C.db.collection(C.COL.cfg).doc(n);
+    C._unsubs.push(ref("branding").onSnapshot(d=>{const next=d.exists?d.data():{};delete next.updatedAt;const changed=JSON.stringify(next)!==JSON.stringify(C.BR);C.BR=next;try{localStorage.setItem("crm_brand",JSON.stringify(next))}catch(e){}if(changed){C.renderShell();C.route()}},()=>{}));
+    C._unsubs.push(ref("forecast").onSnapshot(d=>{C.PROBS=(d.exists&&d.data().probs)||{}},()=>{}))}};
+const fd=C.forecastDefaults;C.forecastDefaults=st=>({...fd(st),...C.PROBS});
+const small=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement("canvas"),k=Math.min(1,128/Math.max(i.width,i.height));c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/png"))};i.onerror=()=>no(new Error("This file is not an image."));i.src=u});
+C.brandTab=box=>{const can=C.can("config","edit"),B=C.BR,d=can?"":"disabled",stages=C.opts("stages").filter(s=>!s.terminal),P=C.forecastDefaults(C.opts("stages",1));let logo=B.logo||"";
+  const rows=L=>L.map(x=>`<div class="li"><span class="mu" style="flex:1">${x[1]}</span><input data-lbl="${x[0]}" placeholder="${x[1]}" value="${esc((B.labels||{})[x[0]]||"")}" ${d} style="flex:2">${LOCK.includes(x[0])?'<span style="width:70px"></span>':`<label class="mu" style="width:70px"><input type="checkbox" data-hide="${x[0]}" ${C.hid(x[0])?"checked":""} ${d}> Hide</label>`}</div>`).join("");
+  box.innerHTML=`<div class="box" style="max-width:720px"><h3>Branding</h3><div class="g2"><div><label class="lb">System name</label><input id="bn" value="${esc(B.name||"")}" placeholder="Merchant CRM" ${d}></div><div><label class="lb">Main colour</label><input id="bc" type="color" value="${B.color||"#5046e5"}" ${d} style="height:40px;padding:4px"></div><div class="fu"><label class="lb">Logo (square image)</label><input id="bl2" type="file" accept="image/*" ${d}><img id="bp" alt="" src="${esc(logo)}" style="height:48px;margin-top:8px;${logo?"":"display:none"}"></div></div></div>
+  <div class="box" style="max-width:720px"><h3>Menu</h3>${rows(NAV)}<h3 style="margin-top:14px">Tabs</h3>${rows(TABS)}</div>
+  <div class="box" style="max-width:720px"><h3>Stage probability (%)</h3><div class="g2">${stages.map(s=>`<div><label class="lb">${esc(s.label)}</label><input type="number" min="0" max="100" data-pb="${esc(s.id)}" value="${P[s.id]??""}" ${d}></div>`).join("")}</div></div>
+  ${can?'<button class="p" id="bsv">Save</button> <button id="brs">Reset branding</button>':""}`;
+  if(!can)return;$("#bl2",box).onchange=async e=>{try{logo=await small(e.target.files[0]);const p=$("#bp",box);p.src=logo;p.style.display=""}catch(x){C.toast(x.message,"bad")}};
+  const write=async(o,probs)=>{try{await C.db.collection(C.COL.cfg).doc("branding").set(o);if(probs)await C.db.collection(C.COL.cfg).doc("forecast").set({probs,updatedAt:C.TS(),updatedBy:C.P.id});await C.audit({action:"config.branding",recType:"config",recId:"branding",section:"branding",after:{name:o.name||""}});C.toast("Saved","ok")}catch(e){C.toast("Could not save: "+e.message,"bad")}};
+  $("#bsv",box).onclick=()=>{const labels={},probs={},col=$("#bc",box).value;box.querySelectorAll("[data-lbl]").forEach(i=>{const v=i.value.trim().slice(0,30);if(v)labels[i.dataset.lbl]=v});box.querySelectorAll("[data-pb]").forEach(i=>probs[i.dataset.pb]=Math.min(100,Math.max(0,+i.value||0)));
+    write({name:$("#bn",box).value.trim().slice(0,40),color:col==="#5046e5"?"":col,logo,labels,hidden:[...box.querySelectorAll("[data-hide]:checked")].map(x=>x.dataset.hide)},probs)};
+  $("#brs",box).onclick=async()=>{if(await C.confirm("Reset branding?","Name, logo, colour, labels and hidden items go back to default.","Reset",true))write({})}};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
