@@ -235,7 +235,7 @@ select:hover{border-color:var(--pr)}option{background:var(--sf);color:var(--tx)}
 select[data-stl]{border-radius:99px;font-weight:600;font-size:12.5px;height:30px;border-color:transparent;background-color:color-mix(in srgb,var(--c) 14%,var(--sf))}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261225-brand12";</script>
+<script>window.CRM_BUILD="20261225-final14";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -770,7 +770,7 @@ const withCur=(k,cur)=>{const a=C.opts(k);if(cur&&!a.some(i=>i.id===cur)){const 
 C.validateLead=d=>{
   const e=[];
   if(!String(d.name||"").trim())e.push("Brand name is required.");
-  if(!d.category)e.push("Business category is required.");
+  if(!d.category)e.push("Industry is required.");
   if(d.branches!==""&&d.branches!=null&&(!Number.isInteger(d.branches)||d.branches<0||d.branches>500))e.push("Number of branches must be a whole number between 0 and 500.");
   (d.contacts||[]).forEach((c,i)=>{const p=String(c.phone||"").replace(/[\s\-()]/g,"");if(p&&!/^\+?\d{7,15}$/.test(p))e.push("Contact "+(i+1)+": the phone number is not valid.")});
   return e;
@@ -800,7 +800,7 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
         {k:"nfu",label:"Next follow-up",w:130,get:r=>r.nextFollowUp||""},
         {k:"la",label:"Last activity",w:320,get:r=>{const a=C.lastActivity(r);return a?a.text:""},html:r=>{const a=C.lastActivity(r);return a?`<div>${esc(a.text||"Activity")}</div><div class="mu">${esc(C.fmtDate(a.at))}</div>`:""},csv:r=>{const a=C.lastActivity(r);return a?C.fmtDate(a.at)+" "+a.text:""}},
         {k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||C.uname(r.ownerId)},
-        {k:"category",label:"Business category",hide:1,w:170,get:r=>C.lbl("businessCategories",r.category)},
+        {k:"category",label:"Industry",hide:1,w:170,get:r=>C.lbl("businessCategories",r.category)},
         {k:"size",label:"Business size",hide:1,w:120,get:r=>C.lbl("businessSizes",r.size)},
         {k:"branches",label:"Branches",hide:1,w:100,get:r=>r.branches===""||r.branches==null?null:+r.branches},
         {k:"priority",label:"Priority",hide:1,w:110,get:r=>C.lbl("priorities",r.priority),html:r=>C.prioTag(r.priority)},
@@ -817,7 +817,7 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
       ],
       filters:[
         {k:"owner",label:"Lead owner",type:"select",opts:()=>own,test:(r,v)=>r.ownerId===v},
-        {k:"category",label:"Business category",type:"select",opts:()=>C.opts("businessCategories",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.category===v},
+        {k:"category",label:"Industry",type:"select",opts:()=>C.opts("businessCategories",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.category===v},
         {k:"size",label:"Business size",type:"select",opts:()=>C.opts("businessSizes",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.size===v},
         {k:"priority",label:"Lead priority",type:"select",opts:()=>C.opts("priorities",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.priority===v},
         {k:"stage",label:"Pipeline stage",type:"select",opts:()=>C.opts("stages",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.stage===v},
@@ -877,7 +877,7 @@ C.leadForm=id=>{
   C.modal(`<div class="row" style="margin-bottom:12px"><div><h2>${r?esc(r.name):"New lead"}</h2><div class="mu">${r?"Owner: "+esc(r.ownerName||C.uname(r.ownerId))+" · added "+esc(C.fmtDT(r.createdAt)):"The lead is saved to your own list"}</div></div><button class="g" id="cx">${C.ico("x")}</button></div>
   ${ro?`<div class="box mu" style="border-color:var(--wr)">Read-only: ${r.archived?"this lead is archived.":"you can edit only the leads you own."}</div>`:""}
   <div id="lf"><div class="g2"><div class="fu"><label class="lb">Brand name *</label><input data-f="name" value="${esc(d.name)}"></div>
-  <div><label class="lb">Business category *</label>${sel("category",withCur("businessCategories",d.category),d.category)}</div><div><label class="lb">Business size</label>${sel("size",withCur("businessSizes",d.size),d.size)}</div>
+  <div><label class="lb">Industry *</label>${sel("category",withCur("businessCategories",d.category),d.category)}</div><div><label class="lb">Business size</label>${sel("size",withCur("businessSizes",d.size),d.size)}</div>
   <div><label class="lb">Lead priority</label>${sel("priority",withCur("priorities",d.priority),d.priority)}</div><div><label class="lb">Number of branches</label><input data-f="branches" type="number" min="0" max="500" value="${esc(d.branches)}"></div>
   <div><label class="lb">Lead source</label>${sel("source",withCur("sources",d.source),d.source)}</div><div id="sx">${srcExtra(d.source,d.sourceDetail)}</div>
   <div><label class="lb">In a mall?</label><select data-f="inMall"><option value="">—</option><option ${d.inMall==="Yes"?"selected":""}>Yes</option><option ${d.inMall==="No"?"selected":""}>No</option></select></div>
@@ -948,7 +948,7 @@ C.bulkStage=(ids,done)=>{
 C.bulkEdit=(ids,done)=>{
   const{ok,skipped}=ownedOnly(ids);if(!ok.length)return C.toast("None of the selected leads can be edited by you.","bad");
   C.modal(`<h3>Edit fields for ${ok.length} lead(s)</h3>${skipped?`<div class="mu">${skipped} not owned by you will be skipped.</div>`:""}<div class="mu" style="margin:6px 0 10px">Leave a field empty to keep it unchanged.</div>
-  <div class="g2"><div><label class="lb">Priority</label>${sel("priority",C.opts("priorities"),"")}</div><div><label class="lb">Business size</label>${sel("size",C.opts("businessSizes"),"")}</div><div><label class="lb">Business category</label>${sel("category",C.opts("businessCategories"),"")}</div><div><label class="lb">Lead source</label>${sel("source",C.opts("sources"),"")}</div></div>
+  <div class="g2"><div><label class="lb">Priority</label>${sel("priority",C.opts("priorities"),"")}</div><div><label class="lb">Business size</label>${sel("size",C.opts("businessSizes"),"")}</div><div><label class="lb">Industry</label>${sel("category",C.opts("businessCategories"),"")}</div><div><label class="lb">Lead source</label>${sel("source",C.opts("sources"),"")}</div></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button id="ec">Cancel</button><button class="p" id="ey">Apply</button></div>`,"sm");
   $("#ec").onclick=C.closeModal;
   $("#ey").onclick=async()=>{const upd={};["priority","size","category","source"].forEach(k=>{const v=$(`[data-f="${k}"]`).value;if(v)upd[k]=v});
@@ -1098,7 +1098,7 @@ async function orgTab(box){
 }
 
 /* ================= LEAD ACQUISITION SETTINGS ================= */
-const LISTS=[["stages","Pipeline stages","Each stage maps to a lead status. A terminal stage (Won / Lost) sets that status automatically; Won also creates the merchant record."],["statuses","Lead statuses","The overall state of the opportunity (separate from the pipeline stage)."],["sources","Lead sources","“Prospect”, “Trade show” and “Social media” open an extra field in the lead form."],["socials","Social media platforms","Shown when the source is Social media."],["leadCategories","Lead categories",""],["businessCategories","Business categories",""],["businessSizes","Business sizes",""],["priorities","Lead priorities",""],["lostReasons","Lost reasons","Required when a lead moves to a Lost stage."],["payProducts","Payment products","Used by “Wants to work with”. Disabled products stay visible on old records."],["contactRoles","Contact roles",""]];
+const LISTS=[["stages","Pipeline stages","Each stage maps to a lead status. A terminal stage (Won / Lost) sets that status automatically; Won also creates the merchant record."],["statuses","Lead statuses","The overall state of the opportunity (separate from the pipeline stage)."],["sources","Lead sources","“Prospect”, “Trade show” and “Social media” open an extra field in the lead form."],["socials","Social media platforms","Shown when the source is Social media."],["leadCategories","Lead categories",""],["businessCategories","Industries",""],["businessSizes","Business sizes",""],["priorities","Lead priorities",""],["lostReasons","Lost reasons","Required when a lead moves to a Lost stage."],["payProducts","Payment products","Used by “Wants to work with”. Disabled products stay visible on old records."],["contactRoles","Contact roles",""]];
 function leadTab(box){
   const can=C.can("config","edit");let cg=C._cfgList||"stages";
   const L=JSON.parse(JSON.stringify(C.CFG));let dirty=false;
@@ -1149,7 +1149,7 @@ const DM=/decision|owner/i;
 C.leadScoreParts=l=>{
   l=l||{};const sz=String(C.lbl("businessSizes",l.size)||"").toLowerCase(),b=+l.branches||0,cs=l.contacts||[],pr=String(C.lbl("priorities",l.priority)||"").toLowerCase();
   return[
-    ["Business category set",l.category?10:0,10],
+    ["Industry set",l.category?10:0,10],
     ["Business size",/enterprise/.test(sz)?20:/large/.test(sz)?15:/medium/.test(sz)?10:l.size?5:0,20],
     ["Number of branches",b>=20?15:b>=5?10:b>=1?5:0,15],
     ["Reachable contact (phone)",cs.some(c=>c.phone)?10:0,10],
@@ -1228,7 +1228,7 @@ C.leadDetail=(id,t0)=>{
   const body=(r,ro)=>{
     if(tab==="discovery")return C.discoveryHtml();if(tab==="custom")return C.customHtml();if(tab==="timeline")return C.timelineHtml(r,hist);
     if(tab==="overview"){const cs=(r.contacts||[]).map(c=>esc([c.name,c.role,c.phone].filter(Boolean).join(" · "))+" "+C.phoneLinks(c.phone)+C.waTplSelect(c,r)).join("<br>");
-      return`<div class="g2">${val("Brand",esc(r.name))}${val("Stage",C.stagePill(r.stage))}${val("Business category",esc(C.lbl("businessCategories",r.category)))}${val("Business size",esc(C.lbl("businessSizes",r.size)))}
+      return`<div class="g2">${val("Brand",esc(r.name))}${val("Stage",C.stagePill(r.stage))}${val("Industry",esc(C.lbl("businessCategories",r.category)))}${val("Business size",esc(C.lbl("businessSizes",r.size)))}
       ${val("Branches",esc(r.branches))}${val("Priority",C.prioTag(r.priority))}${val("Source",esc([C.lbl("sources",r.source),r.sourceDetail].filter(Boolean).join(" · "))+(r.sourceDetail?` <a class="g" href="${C.mapsUrl(r)}" target="_blank" rel="noopener" title="Open in Google Maps">${C.ico("pin")}</a>`:""))}${val("In a mall?",esc(r.inMall))}
       ${val("Cashier system",esc(r.cashier))}${val("Paymob integration",esc(r.paymobStatus))}${val("Group / brands",esc(r.groupBrands))}${val("Owner",esc(r.ownerName||C.uname(r.ownerId)))}
       <div class="fu">${val("Contacts",cs)}</div><div class="fu">${C.tagsHtml(r)}</div><div class="fu">${C.followSummaryHtml(r)}</div><div class="fu">${C.geoHtml(r)}</div>${val("Competitors",esc((r.competitors||[]).join(", ")))}${val("Wants to work with",esc((r.products||[]).map(p=>C.lbl("payProducts",p)).join(", ")))}</div>
@@ -1407,7 +1407,7 @@ C.merchantDetail=id=>{
   const tl=[...(m.timeline||[]),{at:C.ms(m.wonAt),type:"won",byName:m.ownerName,text:"Lead marked Won, merchant created"}].sort((a,b)=>b.at-a.at);
   const ed=C.mCan.edit(m);
   C.modal(`<div class="row" style="margin-bottom:10px"><div><h2>${esc(m.name)}</h2><div class="mu">${tag(st)} · Won ${esc(C.fmtDate(m.wonAt))} · ${C.merchantAge(m)} days ago</div></div><button class="g" id="cx">${C.ico("x")}</button></div>
-  <div class="g2">${val("Business category",esc(C.lbl("businessCategories",m.category)))}${val("Business size",esc(C.lbl("businessSizes",m.size)))}${val("Owner (ACQ)",esc(m.ownerName||C.uname(m.ownerId)))}
+  <div class="g2">${val("Industry",esc(C.lbl("businessCategories",m.category)))}${val("Business size",esc(C.lbl("businessSizes",m.size)))}${val("Owner (ACQ)",esc(m.ownerName||C.uname(m.ownerId)))}
   ${ed?`<div><label class="lb">Branches</label><input data-m="branches" type="number" min="0" max="500" value="${esc(m.branches)}"></div><div><label class="lb">Cashier system</label><input data-m="cashier" value="${esc(m.cashier)}"></div>
   <div><label class="lb">Paymob integration</label><select data-m="paymobStatus">${C.INTEGRATION.map(x=>`<option ${(m.paymobStatus||"Unknown")===x?"selected":""}>${x}</option>`).join("")}</select></div><div class="fu"><label class="lb">Notes</label><textarea data-m="notes" rows="2">${esc(m.notes)}</textarea></div>`
   :`${val("Branches",esc(m.branches))}${val("Cashier system",esc(m.cashier))}${val("Paymob integration",esc(m.paymobStatus))}<div class="fu">${val("Notes",esc(m.notes))}</div>`}
@@ -1441,14 +1441,14 @@ C.pages.merchants={can:()=>C.can("merchants","view"),render(el){
     $("#mk",el).innerHTML=C.kpiHtml([{id:"",label:"Total merchants",value:a.length},{id:"under_acq",label:"With ACQ",value:n("under_acq")},{id:"handed_over",label:"Handed over",value:n("handed_over")},{id:"churned",label:"Churned",value:n("churned")}])};
   const mk=()=>{T=new C.Table({key:"merchants",exportName:"merchants",searchHint:"Search brand, owner, cashier…",rowId:m=>m.id,rows,sort:{k:"won",dir:"desc"},empty:"No merchants yet. Leads appear here when they are marked Won.",
     search:m=>[m.name,m.ownerName,m.cashier,m.handoverTo,m.churnReason].join(" "),
-    cols:[{k:"name",label:"Brand",w:200,get:m=>m.name||"",html:m=>`<b>${esc(m.name)}</b>`},{k:"category",label:"Business category",w:170,get:m=>C.lbl("businessCategories",m.category)},{k:"size",label:"Size",w:110,get:m=>C.lbl("businessSizes",m.size)},
+    cols:[{k:"name",label:"Brand",w:200,get:m=>m.name||"",html:m=>`<b>${esc(m.name)}</b>`},{k:"category",label:"Industry",w:170,get:m=>C.lbl("businessCategories",m.category)},{k:"size",label:"Size",w:110,get:m=>C.lbl("businessSizes",m.size)},
       {k:"branches",label:"Branches",w:100,get:m=>m.branches===""||m.branches==null?null:+m.branches},{k:"owner",label:"Owner",w:150,get:m=>m.ownerName||C.uname(m.ownerId)},
       {k:"state",label:"Status",w:130,get:m=>C.MSTATE[C.merchantState(m)],html:m=>tag(C.merchantState(m))},{k:"won",label:"Won date",w:120,get:m=>C.ms(m.wonAt)||null,html:m=>esc(C.fmtDate(m.wonAt)),csv:m=>C.fmtDate(m.wonAt)},
       {k:"paymob",label:"Paymob integration",w:150,get:m=>m.paymobStatus||""},{k:"cashier",label:"Cashier system",w:150,hide:1,get:m=>m.cashier||""},
       {k:"hto",label:"Handed over to",w:150,hide:1,get:m=>m.handoverTo||""},{k:"hat",label:"Handover date",w:120,hide:1,get:m=>C.ms(m.handedOverAt)||null,html:m=>esc(C.fmtDate(m.handedOverAt)),csv:m=>C.fmtDate(m.handedOverAt)},
       {k:"churn",label:"Churn reason",w:150,hide:1,get:m=>m.churnReason||""}],
     filters:[{k:"state",label:"Status",type:"select",opts:()=>Object.keys(C.MSTATE).map(k=>({v:k,l:C.MSTATE[k]})),test:(m,v)=>C.merchantState(m)===v},{k:"owner",label:"Owner",type:"select",opts:()=>own,test:(m,v)=>m.ownerId===v},
-      {k:"category",label:"Business category",type:"select",opts:()=>C.opts("businessCategories",1).map(i=>({v:i.id,l:i.label})),test:(m,v)=>m.category===v},{k:"size",label:"Business size",type:"select",opts:()=>C.opts("businessSizes",1).map(i=>({v:i.id,l:i.label})),test:(m,v)=>m.size===v},
+      {k:"category",label:"Industry",type:"select",opts:()=>C.opts("businessCategories",1).map(i=>({v:i.id,l:i.label})),test:(m,v)=>m.category===v},{k:"size",label:"Business size",type:"select",opts:()=>C.opts("businessSizes",1).map(i=>({v:i.id,l:i.label})),test:(m,v)=>m.size===v},
       {k:"paymob",label:"Paymob integration",type:"select",opts:()=>C.INTEGRATION.map(x=>({v:x,l:x})),test:(m,v)=>(m.paymobStatus||"Unknown")===v},{k:"won",label:"Won date",type:"date",test:(m,v)=>C.dateIn(m.wonAt,v)}],
     onOpen:id=>C.merchantDetail(id)});T.mount($("#mt",el))};
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};if(k)T.f.state=k;T.page=1;T.fopen=!!k;T.mountTools();T.body()});
@@ -1538,14 +1538,14 @@ const dimMonth=(l,f)=>({label:l,get:r=>month(f(r)),asc:1});
 C.RB={ds:{
   leads:{label:"Leads",rows:()=>(C.cache.leads||[]).filter(l=>!l.archived),date:r=>C.ms(r.createdAt),
     dims:{stage:{label:"Pipeline stage",get:r=>(C.stage(r.stage)||{}).label||"",order:()=>C.opts("stages",1).map(s=>s.label)},status:{label:"Status",get:r=>lab("statuses",r.status)},source:{label:"Lead source",get:r=>lab("sources",r.source)},
-      category:{label:"Business category",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},priority:{label:"Priority",get:r=>lab("priorities",r.priority)},
+      category:{label:"Industry",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},priority:{label:"Priority",get:r=>lab("priorities",r.priority)},
       owner:dimOwner,month:dimMonth("Month added",r=>C.ms(r.createdAt)),paymob:{label:"Paymob integration",get:r=>r.paymobStatus||"Unknown"},lostReason:{label:"Lost reason",get:r=>lab("lostReasons",r.lostReason)},
       tier:{label:"Lead score tier",get:r=>C.leadScore?C.leadTier(C.leadScore(r)):"",order:()=>["Hot","Warm","Cold"]}},
     measures:{count:{label:"Number of leads",fn:rs=>rs.length},won:{label:"Won",fn:rs=>rs.filter(r=>term(r)==="won").length},lost:{label:"Lost",fn:rs=>rs.filter(r=>term(r)==="lost").length},
       winrate:{label:"Win rate (won ÷ closed)",pct:1,fn:rs=>pct(rs.filter(r=>term(r)==="won").length,rs.filter(r=>term(r)==="won"||term(r)==="lost").length)},
       avgscore:{label:"Average lead score",fn:rs=>C.leadScore&&rs.length?Math.round(sum(rs,C.leadScore)/rs.length):0},branches:{label:"Total branches",fn:rs=>sum(rs,r=>r.branches)}}},
   merchants:{label:"Merchants",rows:()=>(C.cache.merchants||[]).filter(m=>!m.archived),date:r=>C.ms(r.wonAt),
-    dims:{state:{label:"Status",get:r=>C.MSTATE?C.MSTATE[C.merchantState(r)]:""},owner:dimOwner,category:{label:"Business category",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},
+    dims:{state:{label:"Status",get:r=>C.MSTATE?C.MSTATE[C.merchantState(r)]:""},owner:dimOwner,category:{label:"Industry",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},
       month:dimMonth("Month won",r=>C.ms(r.wonAt)),paymob:{label:"Paymob integration",get:r=>r.paymobStatus||"Unknown"},churn:{label:"Churn reason",get:r=>r.churnReason||""}},
     measures:{count:{label:"Number of merchants",fn:rs=>rs.length},branches:{label:"Total branches",fn:rs=>sum(rs,r=>r.branches)}}},
   activities:{label:"Activities",rows:()=>C.flatActs?C.flatActs(C.cache.leads):[],date:r=>Date.parse((r.date||"")+"T12:00:00")||r.at||0,
@@ -1759,7 +1759,7 @@ C.pages.backup={can:()=>C.P&&C.P.role==="admin",render(el){
 /* Import leads from Excel/CSV with column matching, validation, duplicate check and preview. */
 (function(){
 const C=window.CRM,esc=C.esc,$=C.$;
-C.IMPORT_FIELDS=[["name","Brand name",["brandname","brand","name","merchant","merchantname","leadname","اسم","البراند"]],["category","Business category",["businesscategory","category","industry","activity","نشاط"]],["size","Business size",["businesssize","size","brandsize"]],
+C.IMPORT_FIELDS=[["name","Brand name",["brandname","brand","name","merchant","merchantname","leadname","اسم","البراند"]],["category","Industry",["businesscategory","category","industry","activity","نشاط"]],["size","Business size",["businesssize","size","brandsize"]],
  ["source","Lead source",["leadsource","source"]],["sourceDetail","Source detail",["sourcedetail","sourcedetails","detail","location","mall"]],["priority","Priority",["priority"]],["branches","Branches",["branches","numberofbranches","branchescount","فروع"]],
  ["contactName","Contact name",["contactname","contact","contactperson","person"]],["contactPhone","Contact phone",["contactphone","phone","mobile","tel","telephone","تليفون","موبايل"]],["contactRole","Contact role",["contactrole","role","title","position"]],
  ["competitors","Competitors (; separated)",["competitors","competitor"]],["cashier","Cashier system",["cashier","cashiersystem","pos"]],["groupBrands","Group / brands",["groupbrands","group","brands","parentcompany"]],["notes","Notes",["notes","note","comment","comments"]],["products","Products (; separated)",["products","product","interestedin"]]];
@@ -1845,7 +1845,7 @@ C.phoneLinks=p=>{const n=C.waNumber(p);return n?`<a class="g" href="tel:+${n}" o
 /* ---------- lead score weights ---------- */
 C.SWDEF={weights:{category:10,size:20,branches:15,phone:10,dm:10,products:15,cashier:5,competitor:5,priority:10},hot:70,warm:40};
 C.SW=JSON.parse(JSON.stringify(C.SWDEF));
-const SWL={category:"Business category set",size:"Business size (enterprise = most)",branches:"Number of branches",phone:"Reachable contact (phone)",dm:"Decision maker / owner known",products:"Products they want",cashier:"Cashier system known",competitor:"Competitor known",priority:"Priority (urgent = most)"};
+const SWL={category:"Industry set",size:"Business size (enterprise = most)",branches:"Number of branches",phone:"Reachable contact (phone)",dm:"Decision maker / owner known",products:"Products they want",cashier:"Cashier system known",competitor:"Competitor known",priority:"Priority (urgent = most)"};
 C.swNorm=d=>{d=d||{};const o=JSON.parse(JSON.stringify(C.SWDEF));Object.keys(o.weights).forEach(k=>{const v=d.weights&&d.weights[k];if(v!==""&&v!=null&&Number.isFinite(+v)&&+v>=0&&+v<=100)o.weights[k]=+v});
   const h=+d.hot,w=+d.warm;if(h>0&&w>0&&h>w&&h<=100){o.hot=h;o.warm=w}return o};
 C.leadScoreParts=l=>{l=l||{};const W=C.SW.weights,sz=String(C.lbl("businessSizes",l.size)||"").toLowerCase(),b=+l.branches||0,cs=l.contacts||[],pr=String(C.lbl("priorities",l.priority)||"").toLowerCase();
@@ -2584,12 +2584,10 @@ C.pages.dashboard={can:()=>true,render(el){
     const fm=Math.max(1,st.funnel[0]?st.funnel[0].n:1),mixT=Math.max(1,st.mix.Hot+st.mix.Warm+st.mix.Cold);
     body.innerHTML=`<div class="dks">${k("Open leads",st.open,"leads","leads","",`<span class="dk-d">${st.total} in total</span>`)}${k("New this week",st.newThis,"plus","leads","",d(st.newThis,st.newPrev,"vs last week"))}${k("Follow-ups due",st.overdue+st.dueToday,"phone","calltoday",st.overdue?"bad":st.dueToday?"warn":"ok",`<span class="dk-d">${st.overdue} overdue · ${st.dueToday} due today</span>`)}
       ${k("Won this month",st.wonMonth,"store","merchants","ok",d(st.wonMonth,st.wonPrev,"vs last month"))}${k("Win rate",st.winRate==null?"—":st.winRate+"%","chart","reports","",`<span class="dk-d">${st.won} won · ${st.lost} lost</span>`)}${k("Working capital",st.wc,"archive","leads","",'<span class="dk-d">flagged leads</span>')}</div>
-    <div class="dg"><div class="dcard c4"><h3>Today<a data-go="calltoday">View all</a></h3>${st.agenda.map(t=>{const l=lead(t.leadId)||{},ph=(C.keyPerson(l)||{}).phone;return`<div class="ag" data-lead="${esc(t.leadId)}"><input type="checkbox" data-agd="${esc(t.leadId)}|${esc(t.tid)}" title="Mark as done" style="width:auto;min-height:0"><span style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mu">${esc(t.brand)}${t.time?" · "+esc(C.fmtTime(t.time)):""}</div></span><span class="tag ${t.state==="overdue"?"bad":t.state==="today"?"wr":""}">${t.state==="overdue"?"Overdue":t.state==="today"?"Today":esc(t.due)}</span>${ph?C.phoneLinks(ph):""}</div>`}).join("")||'<div class="mu" style="padding:14px 0">Nothing due. Enjoy the quiet.</div>'}</div>
-    <div class="dcard c4"><h3>Pipeline funnel<a data-go="pipeline">Open board</a></h3>${st.funnel.map(f=>`<div class="fn"><span class="nm">${esc(f.label)}</span><span class="bar"><i style="width:${f.n/fm*100}%;background:${C.stageColor(f.id)}"></i></span><b>${f.n} · ${Math.round(f.n/fm*100)}%</b></div>`).join("")||'<div class="mu">No stages.</div>'}<div class="mu" style="margin-top:8px">Leads that reached each stage. Lost leads are left out.</div></div>
-    <div class="dcard c4"><h3>Needs attention</h3>${att.map(a=>`<div class="att" data-go="${a[2]}"><span class="n ${a[3]}">${a[0]}</span><span style="flex:1">${a[1]}</span><span class="mu">›</span></div>`).join("")||`<div style="padding:14px 0;color:var(--ok);font-weight:600">${C.ico("check")} All clear</div>`}</div>
-    <div class="dcard c4"><h3>New leads per week</h3>${C.chartSvg("column",st.weekly)||""}</div>
-    <div class="dcard c4"><h3>Activity, last 14 days</h3>${C.chartSvg("line",st.daily)||""}</div>
-    <div class="dcard c4"><h3>Lead sources</h3>${C.chartSvg("donut",st.sources)||'<div class="mu">No data.</div>'}</div>
+    <div class="dg"><div class="dcard c6"><h3>Pipeline funnel<a data-go="pipeline">Open board</a></h3>${st.funnel.map(f=>`<div class="fn"><span class="nm">${esc(f.label)}</span><span class="bar"><i style="width:${f.n/fm*100}%;background:${C.stageColor(f.id)}"></i></span><b>${f.n} · ${Math.round(f.n/fm*100)}%</b></div>`).join("")||'<div class="mu">No stages.</div>'}<div class="mu" style="margin-top:8px">Leads that reached each stage. Lost leads are left out.</div></div>
+    <div class="dcard c6"><h3>New leads per week</h3>${C.chartSvg("column",st.weekly)||""}</div>
+    <div class="dcard c6"><h3>Activity, last 14 days</h3>${C.chartSvg("line",st.daily)||""}</div>
+    <div class="dcard c6"><h3>Lead sources</h3>${C.chartSvg("donut",st.sources)||'<div class="mu">No data.</div>'}</div>
     <div class="dcard c6"><h3>Lead quality</h3><div class="mix">${["Hot","Warm","Cold"].map((t,i)=>`<i style="width:${st.mix[t]/mixT*100}%;background:${["var(--ok)","var(--wr)","var(--mu)"][i]}"></i>`).join("")}</div><div class="row" style="justify-content:flex-start;gap:18px;margin-top:10px">${["Hot","Warm","Cold"].map((t,i)=>`<span><span style="color:${["var(--ok)","var(--wr)","var(--mu)"][i]}">●</span> ${t} <b>${st.mix[t]}</b></span>`).join("")}</div></div>
     <div class="dcard c6"><h3>Merchants<a data-go="merchants">Open</a></h3><div class="tile3"><div><b>${st.mer.under}</b><span class="mu">With ACQ</span></div><div><b>${st.mer.handed}</b><span class="mu">Handed over</span></div><div><b>${st.mer.churned}</b><span class="mu">Churned</span></div></div></div>
     ${team&&st.board.length?`<div class="dcard c12"><h3>Team leaderboard<a data-go="reports">Full report</a></h3><div class="tbl" style="box-shadow:none"><table><tr><th style="width:40px">#</th><th>ACQ</th><th>Won this month</th><th>Activities (14d)</th><th>Open leads</th><th>Overdue tasks</th></tr>${st.board.map((x,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><b>${esc(x.name||C.uname(x.id))}</b></td><td>${x.won}</td><td>${x.acts}</td><td>${x.open}</td><td>${x.overdue?`<span class="tag bad">${x.overdue}</span>`:0}</td></tr>`).join("")}</table></div></div>`:""}</div>
@@ -2929,7 +2927,7 @@ C.quickAdd=(opts)=>{
   $("#qg").onclick=grab;$("#qga").onchange=e=>{try{localStorage.setItem(autoK,e.target.checked?"1":"0")}catch(x){}};if(auto||(opts&&opts.geo))grab();
   $("#qv").onclick=async()=>{const cn=$("#qc").value.trim(),cp=$("#qp").value.trim(),rl=$("#qrl").value==="__other"?$("#qro").value.trim():$("#qrl").value,cmp=$("#qcp").value.trim(),
       f={name:$("#qn").value.trim(),category:$("#qk").value,size:$("#qs").value,source:$("#qr").value,priority:"normal",sourceDetail:$("#qd").value.trim(),inMall:"",cashier:$("#qcs").value.trim(),paymobStatus:"Unknown",branches:"",groupBrands:"",notes:$("#qnt").value.trim(),products:[],competitors:cmp?[cmp]:[],contacts:cn||cp||rl?[{id:C.id(),name:cn,phone:cp,role:rl}]:[]};
-    const er=C.validateLead(f).filter(e=>!(e==="Business size is required."&&!f.size)&&!(e==="Lead source is required."&&!f.source));if(er.length)return $("#qe").textContent=er.map(e=>e.replace("Brand name","Merchant name").replace("Business category","Industry")).join(" ");
+    const er=C.validateLead(f).filter(e=>!(e==="Business size is required."&&!f.size)&&!(e==="Lead source is required."&&!f.source));if(er.length)return $("#qe").textContent=er.map(e=>e.replace("Brand name","Merchant name").replace("Industry","Industry")).join(" ");
     const L=C.cache.leads||[],dn=L.find(x=>!x.archived&&String(x.name||"").trim().toLowerCase()===f.name.toLowerCase()),dp=C.findPhoneDup(f.contacts,L),d=dn||dp;
     if(d&&!(await C.confirm("Possible duplicate","A lead “"+d.name+"” already has this "+(dn?"name":"phone number")+". Save anyway?","Save anyway")))return;
     const st=C.firstStage();if(!st)return $("#qe").textContent="No pipeline stage is configured.";$("#qv").disabled=true;
@@ -3011,8 +3009,6 @@ C.targetCard=box=>{
     box.innerHTML=`<div class="row" style="margin-bottom:8px"><h3>${C.P.role==="acq"?"My target":"My own target"} · score ${s.score}%</h3><select data-q style="width:auto">${qs.map(k=>`<option ${k===q?"selected":""}>${k}</option>`).join("")}</select></div>
     <div class="dks">${bar("Active merchants",s.active,s.tN)}${bar("Total volume",s.total,s.tTotal,1)}${bar("VPC",s.vpc,s.tVpc,1)}${bar("Mix (CF)",s.mix,s.tMix,1)}</div>
     <div class="box" style="margin:10px 0 0">${s.overOpen?'<span class="tag ok">Over achievement unlocked</span>':`<span class="tag wr">Over achievement locked</span> ${fm(s.tMix-s.mix)} Mix to go`} <span class="mu">· Expected volume in open leads: ${fm(exp)}</span></div>${C.pace(q,s,C.cache.leads,now)}
-    ${wait.length?`<div class="box" style="margin:10px 0 0"><h3>Not active yet (${wait.length})</h3>${wait.slice(0,8).map(m=>row(m,C.saleSum(m)>=C.TG.activeAt?"Set activation date":fm(C.TG.activeAt-C.saleSum(m))+" to activate")).join("")}</div>`:""}
-    ${miss.length?`<div class="box" style="margin:10px 0 0;border-color:var(--wr)"><h3>Sales not entered for ${prev} (${miss.length})</h3>${miss.slice(0,8).map(m=>row(m,"Add sales")).join("")}</div>`:""}
     ${team.length?`<div class="tbl" style="margin-top:10px"><table><tr><th>ACQ</th><th>Active</th><th>VPC</th><th>Mix</th><th>Score</th></tr>${team.map(u=>{const t=C.targetStats(M,u.id,q,C.TG);return`<tr><td>${esc(u.name||u.email)}</td><td>${t.active} / ${t.tN}</td><td>${fm(t.vpc)}</td><td>${fm(t.mix)}</td><td>${t.score}%</td></tr>`}).join("")}</table></div>`:""}`;
     box.querySelector("[data-q]").onchange=e=>{q=e.target.value;draw()};box.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>C.merchantDetail(x.dataset.m))};
   C._tgDraw=draw;C.ensureMerchants(draw);C.ensureLeads(draw);draw()};
@@ -3250,6 +3246,13 @@ C.brandTab=box=>{const can=C.can("config","edit"),B=C.BR,d=can?"":"disabled",sta
   $("#bsv",box).onclick=()=>{const labels={},probs={},col=$("#bc",box).value;box.querySelectorAll("[data-lbl]").forEach(i=>{const v=i.value.trim().slice(0,30);if(v)labels[i.dataset.lbl]=v});box.querySelectorAll("[data-pb]").forEach(i=>probs[i.dataset.pb]=Math.min(100,Math.max(0,+i.value||0)));
     write({name:$("#bn",box).value.trim().slice(0,40),color:col==="#5046e5"?"":col,logo,labels,hidden:[...box.querySelectorAll("[data-hide]:checked")].map(x=>x.dataset.hide)},probs)};
   $("#brs",box).onclick=async()=>{if(await C.confirm("Reset branding?","Name, logo, colour, labels and hidden items go back to default.","Reset",true))write({})}};
+})();
+
+/* ===== merchants always show the lead's current industry, size and name ===== */
+(function(){const C=window.CRM,live=C.live;
+const sync=()=>{const L=new Map((C.cache.leads||[]).map(l=>[l.id,l]));(C.cache.merchants||[]).forEach(m=>{const l=L.get(m.id);if(l)["name","category","size"].forEach(k=>{if(l[k])m[k]=l[k]})})};
+C.live=(key,q,cb)=>live(key,q,key==="leads"||key==="merchants"?()=>{sync();cb&&cb();if(key==="leads"&&C._mW)C._mW.forEach(f=>f())}:cb);
+const em=C.ensureMerchants;C.ensureMerchants=cb=>{C.ensureLeads(()=>{});em(cb)};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
