@@ -223,7 +223,7 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261224-workspace2";</script>
+<script>window.CRM_BUILD="20261225-pipeline7";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -2855,9 +2855,7 @@ const showPrompt=()=>{if(!pend)return;const p=pend;pend=null;clearTimeout(pTimer
   box.innerHTML=`<div>Did you reach ${who}?</div>${ls.length>1?`<select id="cps">${ls.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>`:""}<div class="row"><button data-oc="Answered" class="p">Answered</button><button data-oc="No answer">No answer</button><button data-oc="Busy">Busy</button><button data-oc="">Later</button></div>`;
   document.body.appendChild(box);const auto=setTimeout(hidePrompt,90000);
   box.onclick=async e=>{const b=e.target.closest("[data-oc]");if(!b)return;clearTimeout(auto);const oc=b.dataset.oc,id=ls.length>1?box.querySelector("#cps").value:(ls[0]&&ls[0].id);hidePrompt();if(!oc)return;
-    if(oc==="Answered"){C.activityForm(id,false,"Call","Answered");return}
-    if(!id){C.activityForm(undefined,false,"Call",oc);return}
-    try{await C.logQuickCall(id,oc);C.toast("Call logged: "+oc,"ok")}catch(er){C.toast(netMsg(er),"bad")}}};
+    if(id)C.logScreen(id,undefined,oc);else C.activityForm(undefined,false,"Call",oc)}};
 if(!C._x13){C._x13=true;
   document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="tel:"]');if(!a||!C.P||!C.can("activities","create"))return;
     const m=C.matchLeadsByPhone(C.cache.leads,a.getAttribute("href")).filter(l=>C.canEdit("leads",l));pend={at:Date.now(),ids:m.map(l=>l.id)};away=false;clearTimeout(pTimer);pTimer=setTimeout(()=>{if(pend&&!document.hidden&&!away)showPrompt()},6000)},true);
@@ -3046,7 +3044,7 @@ C.tabBar=(T,cur)=>{const G=[["Profile",["overview","discovery","custom"]],["Enga
   has=k=>T.find(t=>t[0]===k),on=G.find(g=>g[1].includes(cur))||G[0],sub=on[1].filter(has);
   return`<div class="tabs">${G.map(g=>`<button data-tb="${g[1][0]}" class="${g===on?"on":""}">${g[0]}</button>`).join("")}</div>${sub.length>1?`<div class="chips">${sub.map(k=>`<button class="chip ${k===cur?"on":""}" data-tb="${k}">${has(k)[1]}</button>`).join("")}</div>`:""}`};
 
-C.logScreen=(id,tid)=>{const l=lead(id);if(!l||!C.canEdit("leads",l))return C.toast("Only the lead owner can log on this lead.","bad");
+C.logScreen=(id,tid,pre)=>{const l=lead(id);if(!l||!C.canEdit("leads",l))return C.toast("Only the lead owner can log on this lead.","bad");
   const task=(l.tasks||[]).find(t=>t.id===tid),type=task&&task.type!=="Call"?(["Visit","Meeting"].includes(task.type)?task.type:"Other"):"Call",call=type==="Call",today=C.today();
   C.modal(`<div class="row"><h3>${esc(l.name)}</h3><button class="g" id="cx">${C.ico("x")}</button></div>${task?`<div class="mu">${esc(task.title)}</div>`:""}
   ${call?'<label class="lb" style="margin-top:8px">Result *</label><select id="lo"><option value="">Select…</option><option>Answered</option><option>No answer</option><option>Busy</option></select>':""}
@@ -3055,7 +3053,7 @@ C.logScreen=(id,tid)=>{const l=lead(id);if(!l||!C.canEdit("leads",l))return C.to
   <div class="chips" style="margin:8px 0">${[["Tomorrow",1],["In 3 days",3],["In a week",7]].map(x=>`<button class="chip" data-d="${x[1]}">${x[0]}</button>`).join("")}</div><input id="ld" type="date" min="${today}">
   <label class="lb" style="margin-top:8px">Stage</label><select id="lst">${C.opts("stages").map(s=>`<option value="${esc(s.id)}" ${s.id===l.stage?"selected":""}>${esc(s.label)}</option>`).join("")}</select>
   <div class="err" id="le"></div><button class="p" id="lv" style="width:100%">Save</button>`,"sm");
-  $("#cx").onclick=C.closeModal;
+  $("#cx").onclick=C.closeModal;if(pre&&call)$("#lo").value=pre;
   $("#md").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{let d=C.addDays(today,+b.dataset.d);while([5,6].includes(new Date(d+"T12:00:00").getDay()))d=C.addDays(d,1);$("#ld").value=d});
   $("#lv").onclick=async()=>{const out=call?$("#lo").value:"",note=$("#ln2").value.trim().slice(0,2000),due=$("#ld").value,st=C.stage($("#lst").value),err=t=>{$("#le").textContent=t};
     if(call&&!out)return err("Choose the result.");if((!call||out==="Answered")&&!note)return err("Write what happened.");if(!due&&!(st&&st.terminal))return err("Choose the next follow-up date.");
@@ -3068,10 +3066,12 @@ C.logScreen=(id,tid)=>{const l=lead(id);if(!l||!C.canEdit("leads",l))return C.to
     catch(e){$("#lv").disabled=false;err("Could not save: "+(e.message||e))}};
 };
 C.taskDoneDialog=C.logScreen;
-const af=C.activityForm;C.activityForm=(id,back,type,out)=>type==="Call"&&id?C.logScreen(id):af(id,back,type,out);
+const af=C.activityForm;C.activityForm=(id,back,type,out)=>type==="Call"&&id?C.logScreen(id,undefined,out):af(id,back,type,out);
 
-const today={render(el){el.innerHTML='<div id="tg"></div><div id="wl"></div>';
-  C.targetCard($("#tg",el));
+const today={render(el){el.innerHTML='<div id="tg" class="box" style="cursor:pointer"></div><div id="wl"></div>';
+  const line=()=>{const b=$("#tg",el);if(!b||!document.body.contains(el))return;const s=C.targetStats(C.cache.merchants,C.P.id,C.qKey(C.today()),C.TG),f=n=>Math.round(n).toLocaleString("en-US");
+    b.innerHTML=`<b>My target:</b> Active ${s.active}/${s.tN} · Volume ${f(s.total)}/${f(s.tTotal)} · Mix ${f(s.mix)}/${f(s.tMix)} <span class="mu">›</span>`;b.onclick=()=>{location.hash="#/overview"}};
+  C._tgDraw=line;C.ensureMerchants(line);line();
   const draw=()=>{if(!document.body.contains(el))return;const t=C.today(),all=(C.cache.leads||[]).filter(l=>!l.archived&&C.inFollow(l)),L=all.filter(l=>l.ownerId===C.P.id);
     const G=[["Overdue",L.filter(l=>l.nextFollowUp&&l.nextFollowUp<t),"bad"],["Today",L.filter(l=>l.nextFollowUp===t),"wr"],["No next step",L.filter(l=>!l.nextFollowUp&&!term(l)),""]];
     const team=C.P.role==="acq"?"":C.usersInScope(C.P,C.users).filter(u=>u.role==="acq").map(u=>`<div class="li"><span style="flex:1">${esc(u.name||u.email)}</span><span class="tag">${all.filter(l=>l.ownerId===u.id&&l.nextFollowUp&&l.nextFollowUp<t).length} overdue</span></div>`).join("");
@@ -3087,15 +3087,50 @@ const O=C._O,compose=(id,V)=>{C.pages[id]={can:()=>true,render(el){const vis=V.f
   el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(k)}}};
 const overview=C.pages.dashboard;
 compose("dashboard",[["today","Today",today],["cal","Upcoming",O.calendar],["all","All tasks",O.tasks],["week","Weekly plan",{render:el=>C._weekRender(el)}]]);
-compose("reports",[["overview","Overview",overview],["reports","Reports",O.reports],["team","Team Performance",O.team],["activities","Activities",O.activities]]);
+C.pages.overview={can:()=>true,render(el){overview.render(el);const b=document.createElement("div");b.style.marginBottom="14px";el.insertBefore(b,el.querySelector("#dbody"));C.targetCard(b)}};
+compose("reports",[["reports","Reports",O.reports],["team","Team Performance",O.team],["activities","Activities",O.activities]]);
 compose("leads",[["list","List",O.leads],["board","Board",O.pipeline],["field","Field mode",{render:el=>C._fieldRender(el)}],["silent","Not contacted",O.silent]]);
-const L={dashboard:"Workspace",reports:"Performance",data:"Data Management",config:"Administration"};
-C.NAV=C.NAV.filter(n=>n.id!=="tasks").map(n=>({...n,label:L[n.id]||n.label}));
+const L={dashboard:"Workspace",reports:"Reports",data:"Data Management",config:"Administration"};
+C.NAV=C.NAV.filter(n=>n.id!=="tasks").map(n=>({...n,label:L[n.id]||n.label,icon:n.id==="dashboard"?"tasks":n.icon}));
+C.NAV.splice(1,0,{id:"overview",label:"Dashboard",icon:"dash"});
 Object.assign(C.ALIAS,{tasks:["dashboard","all"],calltoday:["dashboard","today"],calendar:["dashboard","cal"],activities:["reports","activities"],silent:["leads","silent"]});
 C.openTasksView=v=>C.openView("dashboard",v);
 const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);if(C.P.role!=="acq")return;
   ["reports","data","config"].forEach(i=>{const b=document.querySelector('.side [data-nav="'+i+'"]');if(b)b.style.display="none"});
-  const um=$("#um"),f=um.onclick;um.onclick=e=>{f(e);$("#umm").insertAdjacentHTML("afterbegin",'<button data-nav="reports">Performance</button><button data-nav="data">Data Management</button>')}};
+  const um=$("#um"),f=um.onclick;um.onclick=e=>{f(e);$("#umm").insertAdjacentHTML("afterbegin",'<button data-nav="reports">Reports</button><button data-nav="data">Data Management</button>')}};
+})();
+
+/* ===== extras17.js: pipeline export ===== */
+(function(){
+const C=window.CRM,esc=C.esc,$=C.$;
+C.PIPE_HEAD=["COMPANY NAME","KEY PERSON","Phone Num","MCC","BRANCHES","LOCATION","STAGE","PROBABILITY","EXP VOL","RATES NEEDED","BNPL NEEDED (CF)","MIGS NEEDED","SOLFA NEEDED","competition","SOURCE","LAST CALL","SALES NAME","FEEDBACK"];
+C.pipelineRows=leads=>(leads||[]).filter(l=>!l.archived).map(l=>{const k=C.keyPerson(l),s=C.stage(l.stage)||{},label=s.label||"",v=(+l.expVpc||0)+(+l.expMix||0),
+  stage=/^(new|contacted)$/i.test(label)?"Lead":label,
+  prob=s.terminal==="won"?"90% - 100%":s.terminal==="lost"?"0 - 10%":/^lead$/i.test(stage)?"10% - 20%":/proposal/i.test(label)?"30% - 40%":/negotiat/i.test(label)?"50% - 60%":"",
+  cat=C.lbl("businessCategories",l.category),mcc=/restaurant|food|caf/i.test(cat)?"F&B":/fashion/i.test(cat)?"Fashion":/electronic/i.test(cat)?"Electro":/beauty/i.test(cat)?"Cosmetics":cat,
+  vol=!v?"":v>=1e6?String(+(v/1e6).toFixed(2)).replace(".",",")+"M":Math.round(v/1e3)+"K";
+  return[l.name||"",k.name,k.phone,mcc,l.branches===""||l.branches==null?"":+l.branches,l.sourceDetail||((l.discovery||{}).locs||[]).filter(Boolean).join("; "),stage,prob,vol,
+    l.ratesNeeded||"",l.bnplNeeded||"No",l.migsNeeded||"No",l.needsWC?"Yes":"No",(l.competitors||[]).join(", "),C.lbl("sources",l.source).toUpperCase(),
+    l.lastContactDate?new Date(l.lastContactDate+"T00:00:00Z"):"",l.ownerName||C.uname(l.ownerId),l.lastCallNote||l.lastCallOutcome||""]});
+C.pipelineBook=async rows=>{const wb=new window.ExcelJS.Workbook(),ws=wb.addWorksheet("Sheet1",{views:[{state:"frozen",xSplit:1,ySplit:1}]}),
+  W=[20,20,24,13,15,22,15,14,13,16,22,18,19,16,13,13,23,70],line={style:"thin",color:{argb:"FF000000"}};
+  ws.columns=W.map(width=>({width}));ws.addRow(C.PIPE_HEAD);rows.forEach(r=>ws.addRow(r));
+  ws.eachRow((row,n)=>row.eachCell({includeEmpty:true},(c,i)=>{c.border={top:line,left:line,bottom:line,right:line};
+    c.font={name:"Aptos Narrow",size:11,bold:n===1,color:{argb:n===1?"FFFFFFFF":"FF000000"}};
+    if(n===1){c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF002060"}};c.alignment={horizontal:"center",vertical:"middle"}}
+    else{if(i===3||i===5||i===16)c.alignment={horizontal:"right"};if(i===3)c.numFmt="@";if(i===16)c.numFmt="dd-mmm-yy"}}));
+  ws.autoFilter={from:{row:1,column:1},to:{row:rows.length+1,column:C.PIPE_HEAD.length}};return wb};
+C.exportPipeline=async()=>{const rows=C.pipelineRows(C.cache.leads);if(!rows.length)return C.toast("No leads to export.","bad");
+  try{if(!window.ExcelJS)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const wb=await C.pipelineBook(rows);C.download((C.P.name||"My")+" pipeline.xlsx",await wb.xlsx.writeBuffer(),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}
+  catch(e){C.toast("Could not create the Excel file. Check your internet connection and try again.","bad")}};
+[C._O.leads,C._O.pipeline].forEach(pg=>{const r=pg.render;pg.render=function(el){r.call(this,el);const b=document.createElement("button");b.innerHTML=C.ico("download")+"Export pipeline";b.onclick=C.exportPipeline;b.style.marginBottom="10px";el.insertBefore(b,el.children[1]||null)}});
+/* the three "needed" fields on the lead */
+const fs=C.followSummaryHtml;
+C.followSummaryHtml=r=>{const d=C.canEdit("leads",r)?"":"disabled",yn=(k,l)=>`<div><label class="lb">${l}</label><select data-k="${k}" ${d}>${["","Yes","No"].map(x=>`<option ${(r[k]||"")===x?"selected":""}>${x}</option>`).join("")}</select></div>`;
+  return fs(r)+`<div class="g2" data-pl="${esc(r.id)}" style="margin-top:10px"><div><label class="lb">Rates needed</label><input data-k="ratesNeeded" value="${esc(r.ratesNeeded||"")}" ${d}></div>${yn("bnplNeeded","BNPL needed (CF)")}${yn("migsNeeded","MIGS needed")}</div>`};
+document.addEventListener("change",async e=>{const w=e.target.closest&&e.target.closest("[data-pl]");if(!w)return;
+  try{await C.db.collection(C.COL.leads).doc(w.dataset.pl).update({[e.target.dataset.k]:e.target.value.trim().slice(0,200),updatedAt:C.TS()});C.toast("Saved","ok")}catch(x){C.toast("Could not save: "+x.message,"bad")}});
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
