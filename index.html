@@ -223,7 +223,7 @@ a.g{display:inline-flex;align-items:center;padding:6px;border-radius:10px;color:
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261225-pipeline7";</script>
+<script>window.CRM_BUILD="20261225-stage9";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -783,7 +783,7 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
         {k:"name",label:"Brand name",w:200,get:r=>r.name||"",html:r=>`<b>${esc(r.name)}</b>${isArch(r)?' <span class="tag">archived</span>':""}`},
         {k:"kp",label:"Key person",w:160,get:r=>C.keyPerson(r).name},
         {k:"kpn",label:"Number",w:190,get:r=>C.keyPerson(r).phone,html:r=>{const p=C.keyPerson(r).phone;return esc(p)+(p?" "+C.phoneLinks(p):"")},csv:r=>C.keyPerson(r).phone},
-        {k:"stage",label:"Pipeline stage",w:150,get:r=>(C.stage(r.stage)||{}).label||"",html:r=>C.stagePill(r.stage)},
+        {k:"stage",label:"Pipeline stage",w:150,get:r=>(C.stage(r.stage)||{}).label||"",html:r=>C.stageSelect(r)},
         {k:"lco",label:"Last call outcome",w:140,get:r=>r.lastCallOutcome||""},
         {k:"nfu",label:"Next follow-up",w:130,get:r=>r.nextFollowUp||""},
         {k:"la",label:"Last activity",w:320,get:r=>{const a=C.lastActivity(r);return a?a.text:""},html:r=>{const a=C.lastActivity(r);return a?`<div>${esc(a.text||"Activity")}</div><div class="mu">${esc(C.fmtDate(a.at))}</div>`:""},csv:r=>{const a=C.lastActivity(r);return a?C.fmtDate(a.at)+" "+a.text:""}},
@@ -3071,13 +3071,19 @@ const af=C.activityForm;C.activityForm=(id,back,type,out)=>type==="Call"&&id?C.l
 const today={render(el){el.innerHTML='<div id="tg" class="box" style="cursor:pointer"></div><div id="wl"></div>';
   const line=()=>{const b=$("#tg",el);if(!b||!document.body.contains(el))return;const s=C.targetStats(C.cache.merchants,C.P.id,C.qKey(C.today()),C.TG),f=n=>Math.round(n).toLocaleString("en-US");
     b.innerHTML=`<b>My target:</b> Active ${s.active}/${s.tN} · Volume ${f(s.total)}/${f(s.tTotal)} · Mix ${f(s.mix)}/${f(s.tMix)} <span class="mu">›</span>`;b.onclick=()=>{location.hash="#/overview"}};
-  C._tgDraw=line;C.ensureMerchants(line);line();
+  C._tgDraw=line;const lim={};C.ensureMerchants(()=>{line();draw()});line();
   const draw=()=>{if(!document.body.contains(el))return;const t=C.today(),all=(C.cache.leads||[]).filter(l=>!l.archived&&C.inFollow(l)),L=all.filter(l=>l.ownerId===C.P.id);
+    const by=(a,b)=>String(a.nextFollowUp||"").localeCompare(String(b.nextFollowUp||""))||C.taskTimeKey(a).localeCompare(C.taskTimeKey(b))||C.ms(a.createdAt)-C.ms(b.createdAt);L.sort(by);
     const G=[["Overdue",L.filter(l=>l.nextFollowUp&&l.nextFollowUp<t),"bad"],["Today",L.filter(l=>l.nextFollowUp===t),"wr"],["No next step",L.filter(l=>!l.nextFollowUp&&!term(l)),""]];
     const team=C.P.role==="acq"?"":C.usersInScope(C.P,C.users).filter(u=>u.role==="acq").map(u=>`<div class="li"><span style="flex:1">${esc(u.name||u.email)}</span><span class="tag">${all.filter(l=>l.ownerId===u.id&&l.nextFollowUp&&l.nextFollowUp<t).length} overdue</span></div>`).join("");
-    $("#wl",el).innerHTML=G.map(g=>g[1].length?`<h3 style="margin:16px 0 8px">${g[0]} (${g[1].length})</h3>${g[1].slice(0,50).map(l=>{const p=C.keyPerson(l);return`<div class="box row" data-l="${esc(l.id)}" style="cursor:pointer;margin-bottom:8px"><span style="flex:1;min-width:0"><b>${esc(l.name)}</b> <span class="tag ${g[2]}">${esc(l.nextStep||g[0])}</span><div class="mu">${esc([p.name,l.lastCallOutcome,l.lastCallNote].filter(Boolean).join(" · ").slice(0,100))}</div></span><span>${C.phoneLinks(p.phone)}<button class="p" data-log="${esc(l.id)}">Log call</button></span></div>`}).join("")}`:"").join("")||`<div class="box mu">${C.cache.leads?"Nothing due today.":"Loading…"}</div>`;
+    $("#wl",el).innerHTML=G.map(g=>g[1].length?`<h3 style="margin:16px 0 8px">${g[0]} (${g[1].length})</h3>${g[1].slice(0,lim[g[0]]||50).map(l=>{const p=C.keyPerson(l);return`<div class="box row" data-l="${esc(l.id)}" style="cursor:pointer;margin-bottom:8px"><span style="flex:1;min-width:0"><b>${esc(l.name)}</b> <span class="tag ${g[2]}">${esc(l.nextStep||g[0])}</span><div class="mu">${esc([p.name,l.lastCallOutcome,l.lastCallNote].filter(Boolean).join(" · ").slice(0,100))}</div></span><span>${C.phoneLinks(p.phone)}<button class="p" data-log="${esc(l.id)}">Log call</button></span></div>`}).join("")}${g[1].length>(lim[g[0]]||50)?`<button data-more="${g[0]}">Show more</button>`:""}`:"").join("")||`<div class="box mu">${C.cache.leads?"Nothing due today.":"Loading…"}</div>`;
+    const worked=new Set((C.cache.leads||[]).filter(l=>(l.activities||[]).some(a=>a.date===t&&a.by===C.P.id)).map(l=>l.id)).size;
+    $("#wl",el).insertAdjacentHTML("afterbegin",`<div class="mu" style="margin-bottom:4px">Today: ${worked} lead${worked===1?"":"s"} worked · ${G[0][1].length+G[1][1].length} left</div>`);
+    const mon=+t.slice(0,4)*12+ +t.slice(5,7)-1,idx=k=>+k.slice(0,4)*12+ +k.slice(5,7)-1,prev=Math.floor((mon-1)/12)+"-"+C.pad((mon-1)%12+1),mine=(C.cache.merchants||[]).filter(m=>m.ownerId===C.P.id&&!m.archived&&m.merchantStatus!=="churned");
+    [["Not active yet",mine.filter(m=>!m.activeDate).sort((a,b)=>C.saleSum(b)-C.saleSum(a)),m=>C.saleSum(m)>=C.TG.activeAt?"Set activation date":Math.round(C.TG.activeAt-C.saleSum(m)).toLocaleString("en-US")+" to activate"],
+     ["Sales not entered for "+prev,mine.filter(m=>!(m.sales||{})[prev]&&C.ms(m.wonAt)<Date.parse(t.slice(0,7)+"-01")&&(!m.activeDate||mon-1<=idx(m.activeDate)+C.TG.months-1)),()=>"Add sales"]].forEach(x=>{if(x[1].length)$("#wl",el).insertAdjacentHTML("beforeend",`<div class="box" style="margin-top:16px"><h3>${x[0]} (${x[1].length})</h3>${x[1].map(m=>`<div class="li" data-m="${esc(m.id)}" style="cursor:pointer"><span style="flex:1"><b>${esc(m.name)}</b></span><span class="mu">${x[2](m)}</span></div>`).join("")}</div>`)});
     if(team)$("#wl",el).insertAdjacentHTML("beforeend",`<div class="box" style="margin-top:16px"><h3>My team</h3>${team}</div>`)};
-  el.onclick=e=>{const b=e.target.closest("[data-log]"),c=e.target.closest("[data-l]");if(b)C.logScreen(b.dataset.log);else if(c&&!e.target.closest("a"))C.leadDetail(c.dataset.l)};
+  el.onclick=e=>{const b=e.target.closest("[data-log]"),c=e.target.closest("[data-l]"),m=e.target.closest("[data-m]"),mo=e.target.closest("[data-more]");if(mo){lim[mo.dataset.more]=(lim[mo.dataset.more]||50)+50;return draw()}if(m)return C.merchantDetail(m.dataset.m);if(b)C.logScreen(b.dataset.log);else if(c&&!e.target.closest("a"))C.leadDetail(c.dataset.l)};
   C.ensureLeads(draw);draw()}};
 
 const O=C._O,compose=(id,V)=>{C.pages[id]={can:()=>true,render(el){const vis=V.filter(v=>!v[2].can||v[2].can());let k;try{k=localStorage.getItem("crm_v_"+id)}catch(e){}if(!vis.some(v=>v[0]===k))k=vis[0][0];
@@ -3133,6 +3139,14 @@ document.addEventListener("change",async e=>{const w=e.target.closest&&e.target.
   try{await C.db.collection(C.COL.leads).doc(w.dataset.pl).update({[e.target.dataset.k]:e.target.value.trim().slice(0,200),updatedAt:C.TS()});C.toast("Saved","ok")}catch(x){C.toast("Could not save: "+x.message,"bad")}});
 })();
 
+/* stage dropdown in the leads list */
+(function(){const C=window.CRM,esc=C.esc,$=C.$;
+C.stageSelect=l=>!C.canEdit("leads",l)||(C.stage(l.stage)||{}).terminal==="won"?C.stagePill(l.stage):`<select data-stl="${esc(l.id)}" style="width:100%;min-height:0;padding:4px 8px">${C.opts("stages").concat(C.opts("stages",1).filter(x=>x.id===l.stage&&x.active===false)).map(x=>`<option value="${esc(x.id)}" ${x.id===l.stage?"selected":""}>${esc(x.label)}</option>`).join("")}</select>`;
+document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.dataset.stl)return;const l=(C.cache.leads||[]).find(x=>x.id===t.dataset.stl),st=C.stage(t.value);if(!l||!st)return;
+  if(st.terminal==="lost"){t.value=l.stage;C.stageDialog(l);$("#ns").value=st.id;$("#ns").onchange();return}
+  try{if(st.terminal==="won"&&!(await C.confirm("Mark as Won?",l.name+" becomes a merchant.","Mark as Won"))){t.value=l.stage;return}
+    await C.changeStage(l,st.id);C.toast("Moved to "+st.label,"ok")}catch(er){t.value=l.stage;C.toast(er.message||String(er),"bad")}});
+})();
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
 document.documentElement.dataset.theme=localStorage.getItem("crm_theme")||"light";
 CRM.init();
