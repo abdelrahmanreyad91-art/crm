@@ -235,7 +235,7 @@ select:hover{border-color:var(--pr)}option{background:var(--sf);color:var(--tx)}
 select[data-stl]{border-radius:99px;font-weight:600;font-size:12.5px;height:30px;border-color:transparent;background-color:color-mix(in srgb,var(--c) 14%,var(--sf))}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261225-clean10";</script>
+<script>window.CRM_BUILD="20261225-sheet11";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -3009,7 +3009,7 @@ C.targetCard=box=>{
     const row=(m,x)=>`<div class="li" data-m="${esc(m.id)}" style="cursor:pointer"><span style="flex:1"><b>${esc(m.name)}</b></span><span class="mu">${x}</span></div>`;
     box.innerHTML=`<div class="row" style="margin-bottom:8px"><h3>${C.P.role==="acq"?"My target":"My own target"} · score ${s.score}%</h3><select data-q style="width:auto">${qs.map(k=>`<option ${k===q?"selected":""}>${k}</option>`).join("")}</select></div>
     <div class="dks">${bar("Active merchants",s.active,s.tN)}${bar("Total volume",s.total,s.tTotal,1)}${bar("VPC",s.vpc,s.tVpc,1)}${bar("Mix (CF)",s.mix,s.tMix,1)}</div>
-    <div class="box" style="margin:10px 0 0">${s.overOpen?'<span class="tag ok">Over achievement unlocked</span>':`<span class="tag wr">Over achievement locked</span> ${fm(s.tMix-s.mix)} Mix to go`} <span class="mu">· Expected volume in open leads: ${fm(exp)}</span></div>
+    <div class="box" style="margin:10px 0 0">${s.overOpen?'<span class="tag ok">Over achievement unlocked</span>':`<span class="tag wr">Over achievement locked</span> ${fm(s.tMix-s.mix)} Mix to go`} <span class="mu">· Expected volume in open leads: ${fm(exp)}</span></div>${C.pace(q,s,C.cache.leads,now)}
     ${wait.length?`<div class="box" style="margin:10px 0 0"><h3>Not active yet (${wait.length})</h3>${wait.slice(0,8).map(m=>row(m,C.saleSum(m)>=C.TG.activeAt?"Set activation date":fm(C.TG.activeAt-C.saleSum(m))+" to activate")).join("")}</div>`:""}
     ${miss.length?`<div class="box" style="margin:10px 0 0;border-color:var(--wr)"><h3>Sales not entered for ${prev} (${miss.length})</h3>${miss.slice(0,8).map(m=>row(m,"Add sales")).join("")}</div>`:""}
     ${team.length?`<div class="tbl" style="margin-top:10px"><table><tr><th>ACQ</th><th>Active</th><th>VPC</th><th>Mix</th><th>Score</th></tr>${team.map(u=>{const t=C.targetStats(M,u.id,q,C.TG);return`<tr><td>${esc(u.name||u.email)}</td><td>${t.active} / ${t.tN}</td><td>${fm(t.vpc)}</td><td>${fm(t.mix)}</td><td>${t.score}%</td></tr>`}).join("")}</table></div>`:""}`;
@@ -3178,6 +3178,45 @@ const page={render(el){el.innerHTML=`<div class="row" style="margin-bottom:12px"
   if(C._spotUn)C._spotUn();list=null;draw();
   C._spotUn=C.db.collection(C.COL.views).where("uid","==",C.P.id).onSnapshot(s=>{list=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})})).filter(x=>x.page==="spots").sort((a,b)=>C.ms(b.createdAt)-C.ms(a.createdAt));draw()},e=>C.toast("Could not load: "+e.message,"bad"));C._unsubs.push(C._spotUn);C.ensureLeads(draw)}};
 C.spotsPage=page;C.saveSpot=form;})();
+/* ===== import the pipeline sheet as it is + weekly pace ===== */
+(function(){const C=window.CRM,$=C.$,low=s=>String(s==null?"":s).trim().toLowerCase();
+const MCC={"f&b":"restaurant",electro:"electronic",cosmetics:"beauty",fashion:"fashion"};
+const phones=v=>String(v??"").split(/[-\/،,;]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=7).map(d=>/^1\d{9}$/.test(d)||/^[23]\d{8}$/.test(d)?"0"+d:d);
+C.sheetDate=v=>{const f=(y,m,d)=>m>=1&&m<=12&&d>=1&&d<=31?(y<100?2000+y:y)+"-"+C.pad(m)+"-"+C.pad(d):null;
+  if(v instanceof Date){const x=new Date(v.getTime()+432e5);return f(x.getFullYear(),x.getMonth()+1,x.getDate())}
+  const p=String(v||"").trim().split(/[-\/ ]+/);if(p.length!==3)return null;const mon="janfebmaraprmayjunjulaugsepoctnovdec".indexOf(low(p[1]).slice(0,3));
+  return f(+p[2],isNaN(+p[1])?(mon<0?0:mon/3+1):+p[1],+p[0])};
+C.sheetRow=o=>{const g=k=>String(o[k]??"").trim(),cats=C.opts("businessCategories"),m=low(g("mcc")),key=MCC[m]||m,
+  cat=(key&&cats.find(c=>low(c.label).includes(key)))||cats.find(c=>low(c.label)==="other")||cats[0]||{},
+  sn=low(g("stage")),stages=C.opts("stages"),st=stages.find(s=>low(s.label)===sn)||C.firstStage(),ph=phones(o["phone num"]),
+  vol=C.parseAmount(g("exp vol").replace(",",".")),src=C.opts("sources").find(s=>low(s.label)===low(g("source"))),yes=k=>/^y/i.test(g(k))?"Yes":g(k)?"No":"",br=parseInt(g("branches"),10);
+  const lead={name:g("company name"),category:cat.id||"",size:"",priority:"normal",source:src?src.id:"",sourceDetail:g("location"),inMall:"",cashier:"",paymobStatus:"Unknown",branches:br>=0?br:"",groupBrands:"",notes:"",products:[],
+    contacts:(ph.length?ph:[""]).map((p,i)=>({id:C.id(),name:i?"":g("key person"),phone:p,role:""})).filter(c=>c.name||c.phone),
+    competitors:g("competition")?[g("competition")]:[],tags:m&&low(cat.label)==="other"?[g("mcc")]:[],expVpc:vol>0?vol:0,expMix:0,ratesNeeded:g("rates needed"),bnplNeeded:yes("bnpl needed (cf)"),migsNeeded:yes("migs needed"),
+    needsWC:yes("solfa needed")==="Yes",lastContactDate:C.sheetDate(o["last call"]),lastCallNote:g("feedback"),stage:st.id,status:st.status};
+  if(st.terminal==="lost")lead.lostReason=(C.opts("lostReasons").find(r=>/other/i.test(r.label))||{}).id||"other";
+  return{lead,won:st.terminal==="won"}};
+C.importSheet=()=>{const i=document.createElement("input");i.type="file";i.accept=".xlsx,.xls,.csv";i.onchange=async()=>{try{
+  await C._loadXlsx();const wb=XLSX.read(await i.files[0].arrayBuffer(),{type:"array",cellDates:true});
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[low(k),v])));
+  if(!rows.length||!("company name" in rows[0]))return C.toast('The first tab needs a "COMPANY NAME" column.',"bad");
+  const seen=new Set((C.cache.leads||[]).map(l=>low(l.name))),good=[];rows.forEach(r=>{const x=C.sheetRow(r),n=low(x.lead.name);if(n&&!seen.has(n)){seen.add(n);good.push(x)}});
+  if(!good.length)return C.toast("Nothing new to import.","bad");const won=good.filter(x=>x.won).length;
+  if(!(await C.confirm("Import "+good.length+" leads?",won+" are Won and will also appear in Merchants. "+(rows.length-good.length)+" rows are skipped (empty or already there).","Import")))return;
+  const col=C.db.collection(C.COL.leads);good.forEach(x=>x.ref=col.doc());
+  for(let k=0;k<good.length;k+=10){const b=C.db.batch();good.slice(k,k+10).forEach(x=>{b.set(x.ref,C.stamp({...x.lead,lastActivityAt:null}));
+      if(x.won){const l=x.lead,at=l.lastContactDate?firebase.firestore.Timestamp.fromDate(new Date(l.lastContactDate+"T12:00:00")):C.TS();
+        b.set(C.db.collection(C.COL.merchants).doc(x.ref.id),C.stamp({leadId:x.ref.id,name:l.name,category:l.category,size:"",branches:l.branches||0,cashier:"",paymobStatus:"Unknown",contacts:l.contacts,wonAt:at,merchantStatus:"active",handoverStatus:"under_acq"}))}});
+    await b.commit()}
+  await C.audit({action:"lead.import",recType:"leads",recId:"sheet",section:"import",after:{imported:good.length,won}});C.toast("Imported "+good.length+" leads","ok")}
+  catch(e){C.toast("Import stopped: "+(e.message||e)+". Run it again; saved rows are skipped.","bad")}};i.click()};
+const r=C._O.leads.render;C._O.leads.render=function(el){r.call(this,el);if(!C.can("leads","create"))return;const b=document.createElement("button");b.innerHTML=C.ico("upload")+"Import pipeline sheet";b.onclick=C.importSheet;b.style.cssText="margin:0 0 10px 8px";el.insertBefore(b,el.children[2]||null)};
+C.pace=(q,s,leads,today)=>{const y=+q.slice(0,4),n=+q.slice(6),end=Date.UTC(y,n*3,0),start=Date.UTC(y,(n-1)*3,1),now=Math.max(start,Date.parse(today));if(now>end)return"";
+  const weeks=Math.max(1,Math.ceil((end-now+864e5)/6048e5)),months=n*3-new Date(now).getUTCMonth(),needA=Math.max(0,s.tN-s.active),needV=Math.max(0,s.tTotal-s.total),P=C.forecastDefaults(C.opts("stages",1)),
+    can=(leads||[]).filter(l=>l.ownerId===C.P.id&&!l.archived&&!((C.stage(l.stage)||{}).terminal)).reduce((a,l)=>a+((+l.expVpc||0)+(+l.expMix||0))*(P[l.stage]||0)/100,0)*months,f=v=>Math.round(v).toLocaleString("en-US");
+  return`<div class="box" style="margin:10px 0 0"><b>${weeks} weeks left.</b> Per week: ${(needA/weeks).toFixed(1)} activations and ${f(needV/weeks)} volume.${needV?` <span class="tag ${can>=needV?"ok":"bad"}">Open leads could add up to about ${f(can)}: ${can>=needV?"enough":"not enough"}</span>`:""}</div>`};
+})();
+
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
 document.documentElement.dataset.theme=localStorage.getItem("crm_theme")||"light";
 CRM.init();
