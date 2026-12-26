@@ -235,7 +235,7 @@ select:hover{border-color:var(--pr)}option{background:var(--sf);color:var(--tx)}
 select[data-stl]{border-radius:99px;font-weight:600;font-size:12.5px;height:30px;border-color:transparent;background-color:color-mix(in srgb,var(--c) 14%,var(--sf))}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261225-final14";</script>
+<script>window.CRM_BUILD="20261225-lean19";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -824,7 +824,7 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
         {k:"status",label:"Lead status",type:"select",opts:()=>C.opts("statuses",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.status===v},
         {k:"source",label:"Lead source",type:"select",opts:()=>C.opts("sources",1).map(i=>({v:i.id,l:i.label})),test:(r,v)=>r.source===v},
         {k:"paymob",label:"Paymob integration status",type:"select",opts:()=>C.INTEGRATION.map(x=>({v:x,l:x})),test:(r,v)=>(r.paymobStatus||"Unknown")===v},
-        {k:"fu",label:"Follow-up",type:"select",opts:()=>[{v:"today",l:"Due today"},{v:"overdue",l:"Overdue"},{v:"none",l:"No follow-up date"}],test:(r,v)=>C.chipTest("fu",v,r)},{k:"hot",label:"Lead score",type:"select",opts:()=>[{v:"Hot",l:"Hot"},{v:"Warm",l:"Warm"},{v:"Cold",l:"Cold"}],test:(r,v)=>C.chipTest("hot",v,r)},{k:"sil",label:"No activity for",type:"select",opts:()=>[{v:"7",l:"7+ days"},{v:"14",l:"14+ days"},{v:"30",l:"30+ days"}],test:(r,v)=>C.chipTest("sil",v,r)},{k:"nph",label:"Phone",type:"select",opts:()=>[{v:"1",l:"Missing"}],test:(r,v)=>C.chipTest("nph",v,r)},
+        {k:"fu",label:"Follow-up",type:"select",opts:()=>[{v:"today",l:"Due today"},{v:"overdue",l:"Overdue"},{v:"none",l:"No follow-up date"}],test:(r,v)=>C.chipTest("fu",v,r)},{k:"sil",label:"No activity for",type:"select",opts:()=>[{v:"7",l:"7+ days"},{v:"14",l:"14+ days"},{v:"30",l:"30+ days"}],test:(r,v)=>C.chipTest("sil",v,r)},{k:"nph",label:"Phone",type:"select",opts:()=>[{v:"1",l:"Missing"}],test:(r,v)=>C.chipTest("nph",v,r)},
         {k:"wc",label:"Needs working capital",type:"select",opts:()=>[{v:"yes",l:"Yes"}],test:(r,v)=>!!r.needsWC},{k:"lco",label:"Last call outcome",type:"select",opts:()=>C.CALL_OUT.map(x=>({v:x,l:x})),test:(r,v)=>r.lastCallOutcome===v},{k:"nfu",label:"Next follow-up",type:"date",test:(r,v)=>!!r.nextFollowUp&&(!v.from||r.nextFollowUp>=v.from)&&(!v.to||r.nextFollowUp<=v.to)},
         {k:"added",label:"Date added",type:"date",test:(r,v)=>C.dateIn(r.createdAt,v)},
         {k:"last",label:"Last activity",type:"date",test:(r,v)=>C.dateIn(r.lastActivityAt,v)},
@@ -974,7 +974,6 @@ const TABS=[
  {id:"roles",label:"Roles & permissions",ok:()=>C.can("users","view")||C.can("config","view")},
  {id:"org",label:"Organization",ok:()=>C.can("users","view")},
  {id:"lead",label:"Lead acquisition settings",ok:()=>C.can("config","view")},
- {id:"score",label:"Lead score",ok:()=>C.can("config","view")},
  {id:"req",label:"Required fields",ok:()=>C.can("config","view")},
  {id:"cf",label:"Custom fields",ok:()=>C.can("config","view")},
  {id:"wa",label:"WhatsApp templates",ok:()=>C.can("config","view")},
@@ -1180,11 +1179,11 @@ C.keyPerson=l=>{const cs=(l.contacts||[]).filter(c=>c.name||c.phone),k=cs.find(c
 C.pages.pipeline={can:()=>C.can("leads","view"),render(el){
   const own=C.usersInScope(C.P,C.users).map(u=>`<option value="${esc(u.id)}">${esc(u.name||u.email)}</option>`).join("");
   el.innerHTML=`<div class="ph"><div><h1>Pipeline</h1><div class="mu">Drag a card to another stage. Click a card to open the lead.</div></div></div><div id="ps" class="kpis"></div>
-  <div class="tools"><input id="pq" placeholder="Search brand, owner, contact, tag…"><select id="po"><option value="">All owners</option>${own}</select><select id="pt"><option value="">All scores</option><option>Hot</option><option>Warm</option><option>Cold</option></select><label class="li" style="cursor:pointer"><input type="checkbox" id="pc" style="width:auto;min-height:0"><span>Hide Won / Lost</span></label></div><div id="pb" class="kb"><div class="box mu">Loading…</div></div>`;
+  <div class="tools"><input id="pq" placeholder="Search brand, owner, contact, tag…"><select id="po"><option value="">All owners</option>${own}</select><select id="pt" style="display:none"><option value="">All scores</option><option>Hot</option><option>Warm</option><option>Cold</option></select><label class="li" style="cursor:pointer"><input type="checkbox" id="pc" style="width:auto;min-height:0"><span>Hide Won / Lost</span></label></div><div id="pb" class="kb"><div class="box mu">Loading…</div></div>`;
   const hue=id=>[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%360,ini=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
   const fdate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
   const card=(r,today)=>{const can=C.canEdit("leads",r),sc=C.leadScore(r),tier=C.leadTier(sc),d=daysIn(r),ph=((r.contacts||[]).find(c=>c.phone)||{}).phone,fu=r.nextFollowUp;
-    return`<div class="kk ${can?"mine":""}" draggable="${can}" data-id="${esc(r.id)}"><div class="kk-top"><span class="av" style="background:hsl(${hue(r.id)} 62% 46%)">${esc(ini(r.name))}</span><span class="kk-name"><b>${esc(r.name)}</b><span class="mu">${esc([C.lbl("businessCategories",r.category),C.lbl("businessSizes",r.size)].filter(Boolean).join(" · "))}</span></span><span class="sc ${tier}" title="Lead score: ${tier}">${sc}</span></div>
+    return`<div class="kk ${can?"mine":""}" draggable="${can}" data-id="${esc(r.id)}"><div class="kk-top"><span class="av" style="background:hsl(${hue(r.id)} 62% 46%)">${esc(ini(r.name))}</span><span class="kk-name"><b>${esc(r.name)}</b><span class="mu">${esc([C.lbl("businessCategories",r.category),C.lbl("businessSizes",r.size)].filter(Boolean).join(" · "))}</span></span></div>
     <div class="kk-meta">${r.branches?`<span>${C.ico("store")} ${esc(r.branches)}</span>`:""}<span class="${d>=30?"b":d>=14?"w":""}">${d}d in stage</span>${fu?`<span class="${fu<today?"b":fu===today?"w":""}">Follow-up ${esc(fdate(fu))}</span>`:""}</div>
     ${r.lastCallOutcome||r.nextStep?`<div style="margin-bottom:6px;font-size:12px">${r.lastCallOutcome?`<span class="tag ${/Interested$/.test(r.lastCallOutcome)&&!/^Not/.test(r.lastCallOutcome)?"ok":/Not interested|No answer|Busy/.test(r.lastCallOutcome)?"wr":""}">${esc(r.lastCallOutcome)}</span> `:""}${r.nextStep?`<span class="mu">Next: ${esc(r.nextStep)}</span>`:""}</div>`:""}<div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${r.needsWC?'<span class="tag wr">Working capital</span>':""}${C.prioTag(r.priority)}${(r.tags||[]).slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
     <div class="kk-foot"><span class="mu">${esc(String(r.ownerName||C.uname(r.ownerId)).split(" ")[0])}</span><span>${C.phoneLinks?C.phoneLinks(ph):""}</span></div></div>`};
@@ -1193,7 +1192,7 @@ C.pages.pipeline={can:()=>C.can("leads","view"),render(el){
     const rows=(C.cache.leads||[]).filter(r=>!r.archived&&(!o||r.ownerId===o)&&(!tr||C.leadTier(C.leadScore(r))===tr)&&(!q||[r.name,r.ownerName,(r.tags||[]).join(" "),(r.contacts||[]).map(c=>c.name+" "+c.phone).join(" ")].join(" ").toLowerCase().includes(q)));
     const all=C.opts("stages",1),first=C.firstStage(),sts=all.filter(s=>(s.active!==false||rows.some(r=>r.stage===s.id))&&!(hide&&s.terminal)),sid=r=>all.some(s=>s.id===r.stage)?r.stage:(first||{}).id,term=r=>(C.stage(r.stage)||{}).terminal;
     const open=rows.filter(r=>!term(r));
-    $("#ps",el).innerHTML=[["Open leads",open.length],["Hot leads",open.filter(r=>C.leadTier(C.leadScore(r))==="Hot").length],["Follow-ups overdue",open.filter(r=>r.nextFollowUp&&r.nextFollowUp<today).length],["Stuck 14+ days",open.filter(r=>daysIn(r)>=14).length]].map(k=>`<div class="kpi"><span class="mu">${k[0]}</span><b>${k[1]}</b></div>`).join("");
+    $("#ps",el).innerHTML=[["Open leads",open.length],["Follow-ups overdue",open.filter(r=>r.nextFollowUp&&r.nextFollowUp<today).length],["Stuck 14+ days",open.filter(r=>daysIn(r)>=14).length]].map(k=>`<div class="kpi"><span class="mu">${k[0]}</span><b>${k[1]}</b></div>`).join("");
     $("#pb",el).innerHTML=sts.map(s=>{const rs=rows.filter(r=>sid(r)===s.id).sort((a,b)=>C.ms(b.updatedAt)-C.ms(a.updatedAt));
       return`<div class="kc" data-st="${esc(s.id)}" style="--c:${C.stageColor(s.id)}"><div class="kc-h"><b>${esc(s.label)}</b><span class="n">${rs.length}</span></div><div class="kc-b">${rs.map(r=>card(r,today)).join("")||'<div class="mu" style="text-align:center;padding:18px 0">No leads</div>'}</div></div>`}).join("")||'<div class="box mu">No stages configured.</div>';
   };
@@ -1252,7 +1251,7 @@ C.leadDetail=(id,t0)=>{
   };
   const draw=()=>{
     const r=get();if(!r)return C.closeModal();const ro=!C.canEdit("leads",r),ls=C.leadScore(r);
-    C.modal(`<div class="row" style="margin-bottom:10px"><div><h2>${esc(r.name)}</h2><div class="mu">${C.stagePill(r.stage)} ${tierTag(ls)}</div></div><button class="g" id="cx">${C.ico("x")}</button></div>
+    C.modal(`<div class="row" style="margin-bottom:10px"><div><h2>${esc(r.name)}</h2><div class="mu">${C.stagePill(r.stage)} </div></div><button class="g" id="cx">${C.ico("x")}</button></div>
     ${ro?`<div class="mu" style="margin-bottom:8px">Read-only: ${r.archived?"this lead is archived.":"you can edit only the leads you own."}</div>`:""}
     ${C.tabBar(TABS,tab)}<div id="tbody">${body(r,ro)}</div>`,"lg");
     $("#cx").onclick=C.closeModal;
@@ -1350,9 +1349,15 @@ C.pages.activities={can:()=>C.can("activities","view"),render(el){
   C.ensureLeads(()=>{if(!T)mk();else T.body()});if(C.cache.leads)mk();
 }};
 
+C.bulkDeleteTasks=async(ids,done)=>{const by={};let skip=0;ids.forEach(i=>{const[l,t]=i.split(":");if(C.canEdit("leads",lead(l)||{}))(by[l]=by[l]||new Set()).add(t);else skip++});
+  const n=ids.length-skip;if(!n)return C.toast("You can delete only tasks on your own leads.","bad");
+  if(!(await C.confirm("Delete "+n+" task"+(n===1?"":"s")+"?","This cannot be undone."+(skip?" "+skip+" on other people’s leads will be skipped.":""),"Delete",true)))return;
+  let ok=0;try{for(const l of Object.keys(by)){await C.taskUpdate(l,a=>a.filter(x=>!by[l].has(x.id)));ok+=by[l].size}
+    await C.audit({action:"task.bulk_delete",recType:"leads",recId:"bulk",section:"tasks",after:{tasks:ok}});done();C.toast(ok+" deleted","ok")}
+  catch(e){C.toast("Stopped after "+ok+" tasks: "+(e.message||e),"bad")}};
 /* ---------- Tasks page ---------- */
 C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
-  el.innerHTML=`<div class="ph"><div><h1>Tasks &amp; Follow-ups</h1><div class="mu">Follow-ups on leads in your scope</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button id="rmd">${C.ico("bell")}Reminders</button><button id="rsch">${C.ico("calendar")}Reschedule overdue</button>${C.can("tasks","create")?`<button class="p" id="nt">${C.ico("plus")}New task</button>`:""}</div></div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
+  el.innerHTML=`<div class="ph"><div><h1>Tasks &amp; Follow-ups</h1><div class="mu">Follow-ups on leads in your scope</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button id="sela">${C.ico("check")}Select all</button><button id="rmd">${C.ico("bell")}Reminders</button><button id="rsch">${C.ico("calendar")}Reschedule overdue</button>${C.can("tasks","create")?`<button class="p" id="nt">${C.ico("plus")}New task</button>`:""}</div></div><div id="tk"></div><div id="tt"><div class="box mu">Loading…</div></div>`;
   let T=null;const rows=()=>C.flatTasks(C.cache.leads,C.today());
   const kp=()=>{const a=rows(),n=s=>a.filter(r=>r.state===s).length,w=C.addDays(C.today(),7);
     $("#tk",el).innerHTML=C.kpiHtml([{id:"overdue",label:"Overdue",value:n("overdue")},{id:"today",label:"Due today",value:n("today")},{id:"week",label:"Next 7 days",value:a.filter(r=>!r.done&&r.due>=C.today()&&r.due<=w).length},{id:"open",label:"All open",value:a.filter(r=>!r.done).length},{id:"done",label:"Done",value:n("done")}])};
@@ -1361,13 +1366,14 @@ C.pages.tasks={can:()=>C.can("tasks","view"),render(el){
     cols:[{k:"title",label:"Task",w:260,get:r=>r.title||"",html:r=>`<b>${esc(r.title)}</b>`},{k:"brand",label:"Brand",w:180,get:r=>r.brand||""},{k:"type",label:"Type",w:130,get:r=>r.type||""},{k:"due",label:"Due",w:150,get:r=>(r.due||"")+(r.time?" "+r.time:""),html:r=>esc(r.due||"")+(r.time?" "+esc(C.fmtTime(r.time)):""),csv:r=>(r.due||"")+(r.time?" "+r.time:"")},{k:"state",label:"Status",w:110,get:r=>r.state,html:r=>stTag(r.state)},{k:"src",label:"From activity",w:180,get:r=>r.src||""},{k:"owner",label:"Lead owner",w:150,get:r=>r.ownerName||""}],
     filters:[{k:"state",label:"Status",type:"select",allLabel:"All",opts:()=>[{v:"open",l:"Open"},{v:"overdue",l:"Overdue"},{v:"today",l:"Due today"},{v:"upcoming",l:"Upcoming"},{v:"done",l:"Done"}],test:(r,v)=>v==="open"?!r.done:r.state===v},
       {k:"owner",label:"Lead owner",type:"select",opts:own,test:(r,v)=>r.ownerId===v},{k:"type",label:"Type",type:"select",opts:()=>C.TASK_TYPES.map(x=>({v:x,l:x})),test:(r,v)=>r.type===v},{k:"due",label:"Due date",type:"date",test:(r,v)=>(!v.from||r.due>=v.from)&&(!v.to||r.due<=v.to)}],
+    bulk:[{label:"Delete selected",icon:"trash",danger:1,fn:(ids,done)=>C.bulkDeleteTasks(ids,done)}],
     rowActions:r=>C.canEdit("leads",lead(r.leadId)||{})?`<button class="g" data-ra="${r.done?"reopen":"done"}" data-id="${esc(r.id)}" title="${r.done?"Reopen":"Mark done"}">${C.ico("check")}</button><button class="g d" data-ra="delete" data-id="${esc(r.id)}" title="Delete task">${C.ico("trash")}</button>`:"",
     onAction:async(a,id)=>{const [lid,tid]=id.split(":");try{if(a==="delete")await C.deleteTask(lid,tid);else{await C.taskToggle(lid,tid,a==="done");if(a!=="done")C.toast("Reopened","ok")}}catch(e){C.toast(e.message||String(e),"bad")}},
     onOpen:id=>C.leadDetail(id.split(":")[0])});
     T.f={state:"open"};T.fopen=!(window.matchMedia&&matchMedia("(max-width:860px)").matches);T.mount($("#tt",el))};
   C.on(el,"click","[data-kpi]",(e,t)=>{if(!T)return;const k=t.dataset.kpi;T.f={};
     if(k==="week"){T.f.due={from:C.today(),to:C.addDays(C.today(),7)};T.f.state="open"}else T.f.state=k;T.page=1;T.fopen=true;T.mountTools();T.body()});
-  const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();const rsc0=$("#rsch",el);if(rsc0)rsc0.onclick=()=>C.rescheduleDialog();const rmd0=$("#rmd",el);if(rmd0)rmd0.onclick=()=>C.reminderSettings();
+  const nt=$("#nt",el);if(nt)nt.onclick=()=>C.taskForm();$("#sela",el).onclick=()=>{if(!T)return;T.all.forEach(r=>T.sel.add(r.id));T.body()};const rsc0=$("#rsch",el);if(rsc0)rsc0.onclick=()=>C.rescheduleDialog();const rmd0=$("#rmd",el);if(rmd0)rmd0.onclick=()=>C.reminderSettings();
   C.ensureLeads(()=>{kp();if(!T)mk();else T.body()});if(C.cache.leads){kp();mk()}
 }};
 })();
@@ -1511,7 +1517,7 @@ C.pages.competitors={can:()=>C.can("competitors","view"),render(el){
     const rs=Object.entries(s.reasons).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag">${esc(C.lbl("lostReasons",k))} · ${v}</span>`).join(" ");
     C.modal(`<div class="row" style="margin-bottom:10px"><div><h2>${esc(s.name)}</h2><div class="mu">${s.total} leads · ${s.active} active · ${s.won} won · ${s.lost} lost${s.winRate==null?"":" · win rate "+s.winRate+"%"}</div></div><button class="g" id="cx">${C.ico("x")}</button></div>
     ${rs?`<div style="margin-bottom:10px"><div class="mu" style="margin-bottom:4px">Why we lost against it</div>${rs}</div>`:""}
-    <div class="tbl"><table><tr><th>Brand</th><th>Stage</th><th>Owner</th><th>Lead score</th></tr>${s.leads.map(l=>`<tr class="r" data-lid="${esc(l.id)}"><td><b>${esc(l.name)}</b></td><td>${C.stagePill(l.stage)}</td><td>${esc(l.ownerName||C.uname(l.ownerId))}</td><td>${C.leadScore?C.leadScore(l):""}</td></tr>`).join("")}</table></div>`,"lg");
+    <div class="tbl"><table><tr><th>Brand</th><th>Stage</th><th>Owner</th></tr>${s.leads.map(l=>`<tr class="r" data-lid="${esc(l.id)}"><td><b>${esc(l.name)}</b></td><td>${C.stagePill(l.stage)}</td><td>${esc(l.ownerName||C.uname(l.ownerId))}</td></tr>`).join("")}</table></div>`,"lg");
     $("#cx").onclick=C.closeModal;$("#md").querySelectorAll("[data-lid]").forEach(r=>r.onclick=()=>C.leadDetail(r.dataset.lid));
   };
   const mk=()=>{T=new C.Table({key:"competitors",exportName:"competitors",searchHint:"Search competitor…",rowId:r=>r.key,rows:()=>stats,sort:{k:"total",dir:"desc"},empty:"No competitors recorded on your leads yet.",
@@ -1539,11 +1545,10 @@ C.RB={ds:{
   leads:{label:"Leads",rows:()=>(C.cache.leads||[]).filter(l=>!l.archived),date:r=>C.ms(r.createdAt),
     dims:{stage:{label:"Pipeline stage",get:r=>(C.stage(r.stage)||{}).label||"",order:()=>C.opts("stages",1).map(s=>s.label)},status:{label:"Status",get:r=>lab("statuses",r.status)},source:{label:"Lead source",get:r=>lab("sources",r.source)},
       category:{label:"Industry",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},priority:{label:"Priority",get:r=>lab("priorities",r.priority)},
-      owner:dimOwner,month:dimMonth("Month added",r=>C.ms(r.createdAt)),paymob:{label:"Paymob integration",get:r=>r.paymobStatus||"Unknown"},lostReason:{label:"Lost reason",get:r=>lab("lostReasons",r.lostReason)},
-      tier:{label:"Lead score tier",get:r=>C.leadScore?C.leadTier(C.leadScore(r)):"",order:()=>["Hot","Warm","Cold"]}},
+      owner:dimOwner,month:dimMonth("Month added",r=>C.ms(r.createdAt)),paymob:{label:"Paymob integration",get:r=>r.paymobStatus||"Unknown"},lostReason:{label:"Lost reason",get:r=>lab("lostReasons",r.lostReason)}},
     measures:{count:{label:"Number of leads",fn:rs=>rs.length},won:{label:"Won",fn:rs=>rs.filter(r=>term(r)==="won").length},lost:{label:"Lost",fn:rs=>rs.filter(r=>term(r)==="lost").length},
       winrate:{label:"Win rate (won ÷ closed)",pct:1,fn:rs=>pct(rs.filter(r=>term(r)==="won").length,rs.filter(r=>term(r)==="won"||term(r)==="lost").length)},
-      avgscore:{label:"Average lead score",fn:rs=>C.leadScore&&rs.length?Math.round(sum(rs,C.leadScore)/rs.length):0},branches:{label:"Total branches",fn:rs=>sum(rs,r=>r.branches)}}},
+      branches:{label:"Total branches",fn:rs=>sum(rs,r=>r.branches)}}},
   merchants:{label:"Merchants",rows:()=>(C.cache.merchants||[]).filter(m=>!m.archived),date:r=>C.ms(r.wonAt),
     dims:{state:{label:"Status",get:r=>C.MSTATE?C.MSTATE[C.merchantState(r)]:""},owner:dimOwner,category:{label:"Industry",get:r=>lab("businessCategories",r.category)},size:{label:"Business size",get:r=>lab("businessSizes",r.size)},
       month:dimMonth("Month won",r=>C.ms(r.wonAt)),paymob:{label:"Paymob integration",get:r=>r.paymobStatus||"Unknown"},churn:{label:"Churn reason",get:r=>r.churnReason||""}},
@@ -1906,7 +1911,7 @@ C.findPhoneDup=(contacts,leads,exceptId)=>{const ks=new Set((contacts||[]).map(c
 C.parseTags=s=>{const o=[];String(s||"").split(/[,،;؛]/).map(x=>x.trim().slice(0,30)).filter(Boolean).forEach(x=>{if(!o.some(y=>y.toLowerCase()===x.toLowerCase()))o.push(x)});return o.slice(0,10)};
 C.leadSummary=l=>{const sc=C.leadScore(l),cs=(l.contacts||[]).map(c=>[c.name,c.role,c.phone].filter(Boolean).join(" - ")).join("; ");
   return["Brand: "+l.name,"Stage: "+((C.stage(l.stage)||{}).label||""),"Category: "+C.lbl("businessCategories",l.category)+" | Size: "+C.lbl("businessSizes",l.size)+(l.branches!==""&&l.branches!=null?" | Branches: "+l.branches:""),
-    cs&&"Contacts: "+cs,(l.competitors||[]).length&&"Competitors: "+l.competitors.join(", "),(l.products||[]).length&&"Wants: "+l.products.map(p=>C.lbl("payProducts",p)).join(", "),"Lead score: "+sc+" ("+C.leadTier(sc)+")","Owner: "+(l.ownerName||"")].filter(Boolean).join("\n")};
+    cs&&"Contacts: "+cs,(l.competitors||[]).length&&"Competitors: "+l.competitors.join(", "),(l.products||[]).length&&"Wants: "+l.products.map(p=>C.lbl("payProducts",p)).join(", "),"Owner: "+(l.ownerName||"")].filter(Boolean).join("\n")};
 C.vcard=l=>{const e=s=>String(s||"").replace(/[\\,;]/g,"\\$&").replace(/\n/g," ");
   return(l.contacts||[]).filter(c=>c.name||c.phone).map(c=>{const n=C.waNumber(c.phone);return["BEGIN:VCARD","VERSION:3.0","FN:"+e(c.name||l.name),"ORG:"+e(l.name),c.role?"TITLE:"+e(c.role):"",n?"TEL;TYPE=CELL:+"+n:(c.phone?"TEL;TYPE=CELL:"+e(c.phone):""),"END:VCARD"].filter(Boolean).join("\r\n")}).join("\r\n")};
 C.mapsUrl=l=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([l.name,l.sourceDetail].filter(Boolean).join(" "));
@@ -2235,7 +2240,7 @@ C.pages.team={can:()=>C.P&&C.P.role!=="acq"&&C.can("leads","view"),render(el){
   const col=(k,l,w,f)=>({k,label:l,w,get:f||(r=>r[k])});
   const mk=()=>{T=new C.Table({key:"team",exportName:"team-performance",searchHint:"Search name…",rowId:r=>r.id,rows,sort:{k:"won",dir:"desc"},empty:"No team members in your scope.",search:r=>r.name,
     cols:[{k:"name",label:"ACQ",w:180,get:r=>r.name,html:r=>`<b>${esc(r.name)}</b>`},col("leads","Leads",80),col("open","Open",80),col("won","Won",80),col("lost","Lost",80),{k:"winRate",label:"Win rate",w:100,get:r=>r.winRate,html:r=>r.winRate==null?"—":r.winRate+"%",csv:r=>r.winRate==null?"":r.winRate+"%"},
-      col("new30","New leads (period)",140),col("wonP","Won (period)",120),col("acts30","Activities (period)",150),col("overdue","Overdue tasks",120),col("merchants","Merchants",100),col("handed","Handed over",110),col("churned","Churned",100),col("avgScore","Avg lead score",120)],filters:[]});T.mount($("#tt",el))};
+      col("new30","New leads (period)",140),col("wonP","Won (period)",120),col("acts30","Activities (period)",150),col("overdue","Overdue tasks",120),col("merchants","Merchants",100),col("handed","Handed over",110),col("churned","Churned",100)],filters:[]});T.mount($("#tt",el))};
   const go=()=>{kp();if(!T)mk();else T.body()};C.ensureLeads(go);C.ensureMerchants(go);if(C.cache.leads)go();
   $("#tdp",el).onchange=e=>{C._teamDays=+e.target.value;go()};
 }};
@@ -2588,8 +2593,7 @@ C.pages.dashboard={can:()=>true,render(el){
     <div class="dcard c6"><h3>New leads per week</h3>${C.chartSvg("column",st.weekly)||""}</div>
     <div class="dcard c6"><h3>Activity, last 14 days</h3>${C.chartSvg("line",st.daily)||""}</div>
     <div class="dcard c6"><h3>Lead sources</h3>${C.chartSvg("donut",st.sources)||'<div class="mu">No data.</div>'}</div>
-    <div class="dcard c6"><h3>Lead quality</h3><div class="mix">${["Hot","Warm","Cold"].map((t,i)=>`<i style="width:${st.mix[t]/mixT*100}%;background:${["var(--ok)","var(--wr)","var(--mu)"][i]}"></i>`).join("")}</div><div class="row" style="justify-content:flex-start;gap:18px;margin-top:10px">${["Hot","Warm","Cold"].map((t,i)=>`<span><span style="color:${["var(--ok)","var(--wr)","var(--mu)"][i]}">●</span> ${t} <b>${st.mix[t]}</b></span>`).join("")}</div></div>
-    <div class="dcard c6"><h3>Merchants<a data-go="merchants">Open</a></h3><div class="tile3"><div><b>${st.mer.under}</b><span class="mu">With ACQ</span></div><div><b>${st.mer.handed}</b><span class="mu">Handed over</span></div><div><b>${st.mer.churned}</b><span class="mu">Churned</span></div></div></div>
+    <div class="dcard c12"><h3>Merchants<a data-go="merchants">Open</a></h3><div class="tile3"><div><b>${st.mer.under}</b><span class="mu">With ACQ</span></div><div><b>${st.mer.handed}</b><span class="mu">Handed over</span></div><div><b>${st.mer.churned}</b><span class="mu">Churned</span></div></div></div>
     ${team&&st.board.length?`<div class="dcard c12"><h3>Team leaderboard<a data-go="reports">Full report</a></h3><div class="tbl" style="box-shadow:none"><table><tr><th style="width:40px">#</th><th>ACQ</th><th>Won this month</th><th>Activities (14d)</th><th>Open leads</th><th>Overdue tasks</th></tr>${st.board.map((x,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><b>${esc(x.name||C.uname(x.id))}</b></td><td>${x.won}</td><td>${x.acts}</td><td>${x.open}</td><td>${x.overdue?`<span class="tag bad">${x.overdue}</span>`:0}</td></tr>`).join("")}</table></div></div>`:""}</div>
     ${C.P.role==="admin"?`<div class="mu" style="margin-top:16px;text-align:end">Database reads this session: ${C._reads||0} documents. The free plan allows about 50,000 reads a day for the whole team.</div>`:""}`};
   C.on(el,"click","[data-go]",(e,t)=>{if(e.target.closest("input,a[href]"))return;go(t.dataset.go)});
@@ -2608,7 +2612,7 @@ C.chipTest=(k,v,r)=>{const t=C.today(),open=!term(r);
   if(k==="sil"){const x=C.silentInfo(r,Date.now());return open&&x.days!=null&&x.days>=+v}
   if(k==="nph")return!C.keyPerson(r).phone;
   if(k==="wc")return!!r.needsWC;return true};
-C.CHIPS=[["Due today",{fu:"today"}],["Overdue",{fu:"overdue"}],["No follow-up date",{fu:"none"}],["Hot",{hot:"Hot"}],["Silent 7+ days",{sil:"7"}],["Working capital",{wc:"yes"}],["No phone",{nph:"1"}]];
+C.CHIPS=[["Due today",{fu:"today"}],["Overdue",{fu:"overdue"}],["No follow-up date",{fu:"none"}],["Silent 7+ days",{sil:"7"}],["Working capital",{wc:"yes"}],["No phone",{nph:"1"}]];
 C.reloadLeads=()=>{C.cache._lim=(C.cache._lim||1500)+1500;if(C._liveUn&&C._liveUn.leads)C._liveUn.leads();C.liveLeads(()=>C._leadWatchers.forEach(f=>f()))};
 C.leadChips=(el,T)=>{const box=el.querySelector("#qf");if(!box||!T)return;const L=(C.cache.leads||[]).filter(r=>!r.archived),f=T.f||{};
   const on=c=>{const k=Object.keys(c[1])[0];return f[k]===c[1][k]};
@@ -3049,7 +3053,7 @@ C.tgTab=async box=>{await C.loadUsers();const can=C.P.role==="admin"||C.can("con
 /* ===== extras16.js: Workspace, one after-call screen, grouped tabs ===== */
 (function(){
 const C=window.CRM,esc=C.esc,$=C.$,term=l=>((C.stage(l.stage)||{}).terminal)||"",lead=id=>(C.cache.leads||[]).find(x=>x.id===id);
-C.tabBar=(T,cur)=>{const G=[["Profile",["overview","discovery","custom"]],["Engagement",["activity","tasks"]],["History",["notes","timeline"]],["Scoring",["score"]]],
+C.tabBar=(T,cur)=>{const G=[["Profile",["overview","discovery","custom"]],["Engagement",["activity","tasks"]],["History",["notes","timeline"]]],
   has=k=>T.find(t=>t[0]===k),on=G.find(g=>g[1].includes(cur))||G[0],sub=on[1].filter(has);
   return`<div class="tabs">${G.map(g=>`<button data-tb="${g[1][0]}" class="${g===on?"on":""}">${g[0]}</button>`).join("")}</div>${sub.length>1?`<div class="chips">${sub.map(k=>`<button class="chip ${k===cur?"on":""}" data-tb="${k}">${has(k)[1]}</button>`).join("")}</div>`:""}`};
 
@@ -3101,10 +3105,10 @@ const O=C._O,compose=(id,V)=>{C.pages[id]={can:()=>true,render(el){const vis=V.f
   const show=k=>{try{localStorage.setItem("crm_v_"+id,k)}catch(e){}el.querySelectorAll("[data-vt]").forEach(b=>b.classList.toggle("on",b.dataset.vt===k));const s=document.createElement("div");el.lastElementChild.replaceChildren(s);const v=vis.find(x=>x[0]===k)[2];v.render.call(v,s)};
   el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(k)}}};
 const overview=C.pages.dashboard;
-compose("dashboard",[["today","Today",today],["cal","Upcoming",O.calendar],["all","All tasks",O.tasks],["week","Weekly plan",{render:el=>C._weekRender(el)}]]);
+compose("dashboard",[["today","Today",today],["cal","Upcoming",O.calendar],["all","All tasks",O.tasks]]);
 C.pages.overview={can:()=>true,render(el){overview.render(el);const b=document.createElement("div");b.style.marginBottom="14px";el.insertBefore(b,el.querySelector("#dbody"));C.targetCard(b)}};
 compose("reports",[["reports","Reports",O.reports],["team","Team Performance",O.team],["activities","Activities",O.activities]]);
-compose("leads",[["list","List",O.leads],["board","Board",O.pipeline],["field","Field mode",{render:el=>C._fieldRender(el)}],["silent","Not contacted",O.silent],["spots","Saved places",{render:el=>C.spotsPage.render(el)}]]);
+compose("leads",[["list","List",O.leads],["board","Board",O.pipeline],["spots","Saved places",{render:el=>C.spotsPage.render(el)}],["map","Map",{render:el=>C.mapPage.render(el)}]]);
 const L={dashboard:"Workspace",reports:"Reports",data:"Data Management",config:"Administration"};
 C.NAV=C.NAV.filter(n=>n.id!=="tasks").map(n=>({...n,label:L[n.id]||n.label,icon:n.id==="dashboard"?"tasks":n.icon}));
 C.NAV.splice(1,0,{id:"overview",label:"Dashboard",icon:"dash"});
@@ -3221,7 +3225,7 @@ C.BR=cached();C.PROBS={};
 C.lb=(k,d)=>esc(((C.BR.labels||{})[k])||d);
 C.hid=k=>(C.BR.hidden||[]).includes(k);
 const NAV=[["dashboard","Workspace"],["overview","Dashboard"],["leads","Leads"],["merchants","Merchants"],["data","Data Management"],["reports","Reports"],["config","Administration"]],
- TABS=[["dashboard.today","Today"],["dashboard.cal","Upcoming"],["dashboard.all","All tasks"],["dashboard.week","Weekly plan"],["leads.list","List"],["leads.board","Board"],["leads.field","Field mode"],["leads.silent","Not contacted"],["leads.spots","Saved places"],["reports.reports","Reports"],["reports.team","Team Performance"],["reports.activities","Activities"]],
+ TABS=[["dashboard.today","Today"],["dashboard.cal","Upcoming"],["dashboard.all","All tasks"],["leads.list","List"],["leads.board","Board"],["leads.spots","Saved places"],["leads.map","Map"],["reports.reports","Reports"],["reports.team","Team Performance"],["reports.activities","Activities"]],
  LOCK=["dashboard","config","dashboard.today","leads.list"];
 C.applyBrand=()=>{const B=C.BR;let st=document.getElementById("brcss");if(!st){st=document.createElement("style");st.id="brcss";document.head.appendChild(st)}
   st.textContent=/^#[0-9a-f]{6}$/i.test(B.color||"")?`:root,:root[data-theme="dark"]{--pr:${B.color};--prs:color-mix(in srgb,${B.color} 14%,var(--sf))}`:"";
@@ -3253,6 +3257,52 @@ C.brandTab=box=>{const can=C.can("config","edit"),B=C.BR,d=can?"":"disabled",sta
 const sync=()=>{const L=new Map((C.cache.leads||[]).map(l=>[l.id,l]));(C.cache.merchants||[]).forEach(m=>{const l=L.get(m.id);if(l)["name","category","size"].forEach(k=>{if(l[k])m[k]=l[k]})})};
 C.live=(key,q,cb)=>live(key,q,key==="leads"||key==="merchants"?()=>{sync();cb&&cb();if(key==="leads"&&C._mW)C._mW.forEach(f=>f())}:cb);
 const em=C.ensureMerchants;C.ensureMerchants=cb=>{C.ensureLeads(()=>{});em(cb)};
+})();
+
+/* ===== map: search an area by industry (OpenStreetMap), map + details list ===== */
+(function(){const C=window.CRM,esc=C.esc,$=C.$,low=s=>String(s||"").trim().toLowerCase();
+const KINDS={"Restaurants":["amenity","restaurant|fast_food"],"Cafés":["amenity","cafe"],"Fashion":["shop","clothes|shoes|bag|boutique"],"Electronics":["shop","electronics|mobile_phone|computer"],"Cosmetics & Beauty":["shop","cosmetics|beauty|perfumery|hairdresser"],"Furniture":["shop","furniture|interior_decoration"],"Accessories & Jewelry":["shop","jewelry|watches|fashion_accessories"],"Supermarkets":["shop","supermarket|convenience"],"Pharmacies":["amenity","pharmacy"],"Clinics":["amenity","clinic|dentist|doctors"],"Gyms":["leisure","fitness_centre"],"Hotels":["tourism","hotel"],"Education":["amenity","school|college|language_school"]};
+const load=()=>window.L?Promise.resolve():new Promise((ok,no)=>{const u="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/",c=document.createElement("link");c.rel="stylesheet";c.href=u+"leaflet.min.css";document.head.appendChild(c);
+  const s=document.createElement("script");s.src=u+"leaflet.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+let last={area:"",kinds:["Restaurants"],res:[]};
+C.mapPage={async render(el){
+  el.innerHTML=`<div class="box"><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="ma" placeholder="Area or mall, e.g. Nasr City, City Stars" value="${esc(last.area)}"><button class="p" id="mf">${C.ico("search")}Search</button><button id="mv">Search this area</button></div>
+   <div class="chk" style="margin-top:10px">${Object.keys(KINDS).map(k=>`<label><input type="checkbox" value="${esc(k)}" ${last.kinds.includes(k)?"checked":""}>${esc(k)}</label>`).join("")}</div></div>
+  <div class="row" style="margin-bottom:8px"><span class="mu" id="mm">Loading map…</span><span><button id="mr">${C.ico("pin")}Visit route</button> <button id="mx">${C.ico("download")}Export list</button></span></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap"><div id="map" style="flex:2 1 420px;height:65vh;border-radius:12px;border:1px solid var(--bd);position:relative;z-index:0"></div><div id="ml" style="flex:1 1 280px;max-height:65vh;overflow:auto"></div></div>`;
+  try{await load()}catch(e){$("#mm",el).textContent="Could not load the map. Check your internet connection.";return}
+  if(!document.body.contains(el))return;const X=window.L,say=t=>$("#mm",el).textContent=t;
+  const map=X.map($("#map",el)).setView([30.0444,31.2357],11);X.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
+  const mine=X.layerGroup().addTo(map),found=X.layerGroup().addTo(map),marks=[],picked=new Set();
+  const myLeads=()=>{mine.clearLayers();(C.cache.leads||[]).filter(l=>!l.archived&&l.geo).forEach(l=>{const d=document.createElement("div");d.innerHTML=`<b>${esc(l.name)}</b><br>${esc((C.stage(l.stage)||{}).label||"")}<br>`;const b=document.createElement("button");b.textContent="Open lead";b.onclick=()=>C.leadDetail(l.id);d.appendChild(b);
+    X.circleMarker([+l.geo.lat,+l.geo.lng],{radius:10,weight:3,color:"#111827",fillColor:C.stageColor(l.stage),fillOpacity:1}).bindPopup(d).addTo(mine)})};
+  const inCrm=x=>(C.cache.leads||[]).some(l=>low(l.name)===low(x.name));
+  const show=fit=>{found.clearLayers();marks.length=0;const R=last.res;
+    R.forEach((x,i)=>{marks[i]=X.circleMarker(x.p,{radius:7,weight:2,color:"#fff",fillColor:inCrm(x)?"#0e9f6e":"#5046e5",fillOpacity:1}).bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.kind)}`).addTo(found)});
+    if(fit&&R.length)map.fitBounds(R.map(x=>x.p),{maxZoom:17,padding:[25,25]});
+    $("#ml",el).innerHTML=R.map((x,i)=>`<div class="box" data-i="${i}" style="cursor:pointer;margin-bottom:8px;padding:10px"><input type="checkbox" data-v ${picked.has(i)?"checked":""} title="Add to visit route" style="min-height:0;margin-inline-end:6px"><b>${esc(x.name)}</b> <span class="tag">${esc(x.kind)}</span>${inCrm(x)?' <span class="tag ok">In your leads</span>':""}
+      <div class="mu">${esc(x.addr)}</div>${x.phone?`<div>${esc(x.phone)} ${C.phoneLinks(x.phone)}</div>`:""}<div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px"><a class="g" href="https://www.google.com/maps/search/?api=1&query=${x.p[0]},${x.p[1]}" target="_blank" rel="noopener">${C.ico("pin")}Location</a>${/^https?:\/\//i.test(x.web)?`<a class="g" href="${esc(x.web)}" target="_blank" rel="noopener">Website</a>`:""}${inCrm(x)?"":'<button data-a="save">Save</button><button data-a="lead">Add as lead</button>'}</div></div>`).join("")};
+  $("#ml",el).onclick=async e=>{const c=e.target.closest("[data-i]");if(!c||e.target.closest("a"))return;if(e.target.matches("[data-v]")){e.target.checked?picked.add(+c.dataset.i):picked.delete(+c.dataset.i);return}const x=last.res[+c.dataset.i],a=e.target.closest("[data-a]"),loc="https://maps.google.com/?q="+x.p[0]+","+x.p[1];
+    if(!a){map.setView(x.p,18);marks[+c.dataset.i].openPopup();return}
+    if(a.dataset.a==="lead"){C.quickAdd();$("#qn").value=x.name;$("#qp").value=x.phone;$("#qd").value=last.area;$("#qnt").value=[x.addr,loc].filter(Boolean).join("\n");return}
+    a.disabled=true;try{await C.db.collection(C.COL.views).add({uid:C.P.id,page:"spots",name:x.name,link:x.web||"",location:loc,note:[x.kind,x.phone].filter(Boolean).join(" · "),createdAt:C.TS()});a.textContent="Saved"}catch(err){a.disabled=false;C.toast("Could not save","bad")}};
+  const search=async view=>{if(view&&map.getZoom()<14)return say("Zoom in closer first.");const area=view?"this area":$("#ma",el).value.trim(),kinds=[...el.querySelectorAll(".chk input:checked")].map(i=>i.value),btn=$("#mf",el);if(!area)return say("Write an area first.");if(!kinds.length)return say("Choose at least one industry.");
+    btn.disabled=true;say("Searching…");
+    try{let s,n,w,e;if(view){const b=map.getBounds();s=b.getSouth();n=b.getNorth();w=b.getWest();e=b.getEast()}else{const g=await(await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&q="+encodeURIComponent(area))).json();
+      if(!g.length){say("Area not found. Try the English name or a bigger area.");btn.disabled=false;return}
+      [s,n,w,e]=g[0].boundingbox.map(Number);if(n-s<.006){s-=.004;n+=.004}if(e-w<.006){w-=.004;e+=.004}}
+      const q=`[out:json][timeout:40];(${kinds.map(k=>`nwr["${KINDS[k][0]}"~"^(${KINDS[k][1]})$"]["name"](${s},${w},${n},${e});`).join("")});out center 600;`,
+        r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:q})});if(!r.ok)throw 0;
+      const res=(await r.json()).elements.map(o=>{const t=o.tags||{};return{name:t["name:en"]||t.name,p:o.lat!=null?[o.lat,o.lon]:o.center&&[o.center.lat,o.center.lon],
+        kind:kinds.find(k=>new RegExp("^("+KINDS[k][1]+")$").test(t[KINDS[k][0]]||""))||"",phone:t.phone||t["contact:phone"]||t["contact:mobile"]||"",web:t.website||t["contact:website"]||t["contact:facebook"]||"",
+        addr:[t["addr:housenumber"],t["addr:street"],t["addr:suburb"]||t["addr:city"]].filter(Boolean).join(" ")}}).filter(x=>x.p&&x.name).sort((a,b)=>a.name.localeCompare(b.name));
+      last={area:view?"":area,kinds,res};picked.clear();show(!view);say(res.length+" places in "+area+(res.length>=600?" (limit reached, choose a smaller area)":"")+". Green = already in your leads.")}
+    catch(x){say("Search failed. The free map service may be busy, try again in a minute.")}btn.disabled=false};
+  $("#mf",el).onclick=()=>search();$("#mv",el).onclick=()=>search(true);$("#ma",el).onkeydown=e=>{if(e.key==="Enter")search()};
+  $("#mr",el).onclick=()=>{const P=[...picked].map(i=>last.res[i].p.join(","));if(!P.length)return C.toast("Tick the places you want to visit first.","bad");if(P.length>10)return C.toast("Google Maps takes up to 10 stops.","bad");
+    window.open("https://www.google.com/maps/dir/?api=1&destination="+P[P.length-1]+(P.length>1?"&waypoints="+encodeURIComponent(P.slice(0,-1).join("|")):""),"_blank","noopener")};
+  $("#mx",el).onclick=()=>{if(!last.res.length)return C.toast("Search first.","bad");C.download("places-"+C.today()+".csv",C.csv([["Name","Industry","Phone","Address","Website","Location"],...last.res.map(x=>[x.name,x.kind,x.phone,x.addr,x.web,"https://maps.google.com/?q="+x.p[0]+","+x.p[1]])]))};
+  C.ensureLeads(()=>{if(document.body.contains(el)){myLeads();show()}});myLeads();say(last.res.length?last.res.length+" places in "+last.area:"Write an area, choose industries, then Search.");show(true)}};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
