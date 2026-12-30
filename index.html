@@ -235,7 +235,7 @@ select:hover{border-color:var(--pr)}option{background:var(--sf);color:var(--tx)}
 select[data-stl]{border-radius:99px;font-weight:600;font-size:12.5px;height:30px;border-color:transparent;background-color:color-mix(in srgb,var(--c) 14%,var(--sf))}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#5046e5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>window.CRM_BUILD="20261225-lean19";</script>
+<script>window.CRM_BUILD="20261225-merge24";</script>
 </head>
 <body>
 <div id="app"></div>
@@ -788,7 +788,7 @@ C.pages.leads={can:()=>C.can("leads","view"),render(el){
     $("#lk",el).innerHTML=C.kpiHtml([{id:"",label:"Total leads",value:a.length},{id:"new",label:"New",value:n("new")},{id:"active",label:"Active",value:n("active")},{id:"won",label:"Won",value:n("won")},{id:"lost",label:"Lost",value:n("lost")}]);
   };
   const mkTable=()=>{
-    T=new C.Table({key:"leads",exportName:"leads",searchHint:"Search brand, owner, contact, cashier…",rowId:r=>r.id,rows,empty:"No leads match the current filters.",
+    T=new C.Table({key:"leads",searchHint:"Search brand, owner, contact, cashier…",rowId:r=>r.id,rows,empty:"No leads match the current filters.",
       sort:{k:"added",dir:"desc"},
       search:r=>[r.name,r.ownerName,r.cashier,r.groupBrands,(r.tags||[]).join(" "),C.lbl("businessCategories",r.category),(r.contacts||[]).map(c=>c.name+" "+c.phone).join(" "),(r.competitors||[]).join(" ")].join(" "),
       cols:[
@@ -975,7 +975,7 @@ const TABS=[
  {id:"org",label:"Organization",ok:()=>C.can("users","view")},
  {id:"lead",label:"Lead acquisition settings",ok:()=>C.can("config","view")},
  {id:"req",label:"Required fields",ok:()=>C.can("config","view")},
- {id:"cf",label:"Custom fields",ok:()=>C.can("config","view")},
+ {id:"cf",label:"Custom fields",ok:()=>C.can("config","view")&&(C.CF||[]).length>0},
  {id:"wa",label:"WhatsApp templates",ok:()=>C.can("config","view")},
  {id:"brand",label:"Branding & Layout",ok:()=>C.can("config","view")},
  {id:"targets",label:"Targets",ok:()=>C.can("config","view")},
@@ -984,7 +984,7 @@ const TABS=[
 C.pages.config={can:()=>TABS.some(t=>t.ok()),render(el){
   const tabs=TABS.filter(t=>t.ok());let cur=C._cfgTab&&tabs.some(t=>t.id===C._cfgTab)?C._cfgTab:tabs[0].id;
   el.innerHTML=`<div class="ph"><div><h1>Configuration</h1><div class="mu">Users, permissions, organization and system lists</div></div></div><div class="tabs">${tabs.map(t=>`<button data-tb="${t.id}" class="${t.id===cur?"on":""}">${t.label}</button>`).join("")}</div><div id="cb"></div>`;
-  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,score:b2=>C.scoreWeightsTab(b2),req:b3=>C.reqTab(b3),cf:b4=>C.cfTab(b4),wa:b5=>C.waTab(b5),audit:auditTab,targets:b6=>C.tgTab(b6),brand:b7=>C.brandTab(b7)})[id](b)};
+  const show=id=>{cur=C._cfgTab=id;el.querySelectorAll("[data-tb]").forEach(b=>b.classList.toggle("on",b.dataset.tb===id));const o=$("#cb",el),b=o.cloneNode(false);o.replaceWith(b);b.innerHTML='<div class="box mu">Loading…</div>';({users:usersTab,roles:rolesTab,org:orgTab,lead:leadTab,req:b3=>C.reqTab(b3),cf:b4=>C.cfTab(b4),wa:b5=>C.waTab(b5),audit:auditTab,targets:b6=>C.tgTab(b6),brand:b7=>C.brandTab(b7)})[id](b)};
   C.on(el,"click","[data-tb]",(e,t)=>show(t.dataset.tb));C._cfgShow=show;show(cur);
 }};
 
@@ -1299,21 +1299,6 @@ const leadPick=(id)=>id?`<div class="mu" style="margin-bottom:8px">${esc((lead(i
 const opts=(a,cur)=>a.map(x=>`<option ${x===cur?"selected":""}>${x}</option>`).join("");
 
 /* ---------- forms ---------- */
-C.activityForm=(leadId,back)=>{
-  if(leadId&&!C.canEdit("leads",lead(leadId)||{}))return C.toast("You can log activities only on your own active leads.","bad");
-  C.modal(`<div class="row" style="margin-bottom:10px"><h2>Log activity</h2><button class="g" id="cx">${C.ico("x")}</button></div>${leadPick(leadId)}
-  <div class="g2" style="margin-top:8px"><div><label class="lb">Type</label><select id="at">${opts(C.ACT_TYPES)}</select></div><div><label class="lb">Date</label><input id="ad" type="date" value="${C.today()}"></div>
-  <div class="fu"><label class="lb">Outcome</label><select id="ao"><option value="">—</option>${opts(C.ACT_OUT)}</select></div><div class="fu"><label class="lb">Notes</label><textarea id="an" rows="3"></textarea></div></div>
-  <div class="err" id="ae"></div><div class="row" style="justify-content:flex-end;gap:8px"><button id="ac">Cancel</button><button class="p" id="as">${C.ico("save")}Save</button></div>`,"sm");
-  const done=()=>back?C.leadDetail(leadId):C.closeModal();
-  $("#cx").onclick=$("#ac").onclick=done;
-  $("#as").onclick=async()=>{const id=leadId||$("#fl").value,l=lead(id);if(!l)return $("#ae").textContent="Choose a lead.";
-    const a={id:C.id(),type:$("#at").value,date:$("#ad").value||C.today(),outcome:$("#ao").value,notes:$("#an").value.trim().slice(0,2000),by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()};
-    if(!a.notes&&!a.outcome)return $("#ae").textContent="Add an outcome or a note.";
-    try{await C.db.collection(C.COL.leads).doc(id).update({activities:firebase.firestore.FieldValue.arrayUnion(a),lastActivityAt:C.TS(),updatedAt:C.TS()});
-      await C.audit({action:"activity.create",recType:"leads",recId:id,section:"activity",after:{type:a.type,outcome:a.outcome},rec:l});C.toast("Activity saved","ok");done()}
-    catch(e){$("#ae").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
-};
 C.taskForm=(leadId,back)=>{
   if(leadId&&!C.canEdit("leads",lead(leadId)||{}))return C.toast("You can add tasks only on your own active leads.","bad");
   C.modal(`<div class="row" style="margin-bottom:10px"><h2>New task / follow-up</h2><button class="g" id="cx">${C.ico("x")}</button></div>${leadPick(leadId)}
@@ -1665,7 +1650,7 @@ C.renderShell=function(){
   top.insertBefore(gs,sp);
   const bw=document.createElement("div");bw.style.position="relative";
   bw.innerHTML=`<button class="g" id="bl" title="Notifications" style="position:relative">${bell}<span id="bb" class="tag bad" style="display:none;position:absolute;top:0;inset-inline-end:0;padding:0 5px;background:var(--sf)"></span></button><div class="menu" id="bm" style="display:none;inset-inline-end:0;top:44px;width:340px"></div>`;
-  um.parentElement.parentElement.insertBefore(bw,um.parentElement);
+  bw.style.display="none";um.parentElement.parentElement.insertBefore(bw,um.parentElement);
   const gi=$("#gs"),gm=$("#gsm"),bm=$("#bm");
   const run=()=>{const gr=C.globalSearch(gi.value,{leads:C.cache.leads,merchants:C.cache.merchants});
     gm.style.display=gi.value.trim().length<2?"none":"block";
@@ -1682,7 +1667,7 @@ C.renderShell=function(){
     if(n){const it=notes(false).find(x=>x.key===n.dataset.bn);markRead([n.dataset.bn]);bm.style.display="none";draw();if(it)openItem(it)}
     else if(a&&a.dataset.bm==="all"){markRead(notes(false).map(x=>x.key));draw()}
     else if(a){bm.style.display="none";location.hash="#/notifications"}});
-  gi.addEventListener("click",e=>e.stopPropagation());gm.addEventListener("click",e=>e.stopPropagation(),true);
+  gi.addEventListener("click",e=>e.stopPropagation());gm.addEventListener("click",e=>e.stopPropagation());
   setTimeout(()=>{needData();draw()},1200);
 };
 if(!C._searchBound){C._searchBound=true;
@@ -1817,7 +1802,7 @@ C._importPage={render(el){
       await C.audit({action:"lead.import",recType:"leads",recId:"import",section:"import",after:{imported:good.length,rows:plan.length}});C.toast("Imported "+good.length+" leads","ok");$("#ip",el).innerHTML=`<div class="box">Imported ${good.length} leads. Close this window to see them in the list.</div>`}
     catch(e){b0.disabled=false;C.toast("Import stopped: "+(e.code==="permission-denied"?"permission denied (check your profile hierarchy).":(e.message||e)),"bad")}};
   $("#if",el).onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#ip",el).innerHTML='<div class="box mu">Reading file…</div>';
-    try{accept(await readFile(f))}catch(x){rows=null;$("#ip",el).innerHTML=`<div class="box" style="color:var(--bad)">${esc(x.message||x)}</div>`}};
+    try{const first=await readFile(f);if((first[0]||[]).some(h=>/^company name$/i.test(String(h).trim()))){C.closeModal();return C.importSheet(f)}accept(first)}catch(x){rows=null;$("#ip",el).innerHTML=`<div class="box" style="color:var(--bad)">${esc(x.message||x)}</div>`}};
   const accept=all=>{if(all.length<2)throw new Error("The file has no data rows.");if(all.length>2001)throw new Error("Maximum 2000 rows per file.");hdr=all[0];rows=all.slice(1);if(C.importMap(hdr).name==null)throw new Error('No "Brand name" column found in the first row.');draw()};
   $("#gl",el).onclick=async()=>{const u=$("#gu",el).value.trim(),m=u.match(/\/spreadsheets\/d\/([\w-]+)/);if(!m)return C.toast("Paste a Google Sheets link","bad");const g=(u.match(/[#&?]gid=(\d+)/)||[])[1];
     $("#ip",el).innerHTML='<div class="box mu">Reading the sheet…</div>';
@@ -1859,23 +1844,6 @@ C.leadScoreParts=l=>{l=l||{};const W=C.SW.weights,sz=String(C.lbl("businessSizes
   return Object.keys(SWL).map(k=>[SWL[k],Math.round(f[k]*W[k]),W[k]])};
 C.leadScore=l=>Math.min(100,C.leadScoreParts(l).reduce((a,p)=>a+p[1],0));
 C.leadTier=n=>n>=C.SW.hot?"Hot":n>=C.SW.warm?"Warm":"Cold";
-C.scoreWeightsTab=box=>{
-  const can=C.can("config","edit");let S=JSON.parse(JSON.stringify(C.SW));
-  const tot=()=>Object.values(S.weights).reduce((a,b)=>a+(+b||0),0);
-  box.innerHTML=`<div class="box" style="max-width:760px"><div class="row"><div><h3>Lead score weights</h3><div class="mu">How many of the 100 points each criterion is worth. The total must be exactly 100.</div></div>${can?`<button class="p" id="ws">${C.ico("save")}Save</button>`:""}</div>
-  <div class="g2" style="margin-top:12px">${Object.keys(SWL).map(k=>`<div><label class="lb">${SWL[k]}</label><input type="number" min="0" max="100" data-w="${k}" value="${S.weights[k]}" ${can?"":"disabled"}></div>`).join("")}
-  <div><label class="lb">Hot from (score)</label><input type="number" min="1" max="100" data-t="hot" value="${S.hot}" ${can?"":"disabled"}></div><div><label class="lb">Warm from (score)</label><input type="number" min="1" max="100" data-t="warm" value="${S.warm}" ${can?"":"disabled"}></div></div>
-  <div class="row" style="margin-top:12px"><b id="wt"></b>${can?'<button id="wr">Reset to defaults</button>':""}</div></div>`;
-  const upd=()=>{const t=tot(),e=$("#wt",box);e.textContent="Total: "+t+" / 100";e.style.color=t===100?"var(--ok)":"var(--bad)"};
-  const read=()=>{box.querySelectorAll("[data-w]").forEach(i=>S.weights[i.dataset.w]=i.value===""?"":+i.value);box.querySelectorAll("[data-t]").forEach(i=>S[i.dataset.t]=+i.value);upd()};
-  upd();box.addEventListener("input",read);
-  const wr=$("#wr",box);if(wr)wr.onclick=()=>{S=JSON.parse(JSON.stringify(C.SWDEF));C.scoreWeightsTab(box)};
-  const ws=$("#ws",box);if(ws)ws.onclick=async()=>{read();
-    if(tot()!==100)return C.toast("The weights must add up to exactly 100.","bad");if(!(S.hot>S.warm&&S.warm>0&&S.hot<=100))return C.toast("Hot must be higher than Warm, and both between 1 and 100.","bad");
-    try{await C.db.collection(C.COL.cfg).doc("scoring").set({weights:S.weights,hot:S.hot,warm:S.warm,updatedAt:C.TS(),updatedBy:C.P.id});
-      await C.audit({action:"config.scoring",recType:"config",recId:"scoring",section:"scoring",after:S});C.SW=C.swNorm(S);C.toast("Saved","ok")}
-    catch(e){C.toast("Could not save: "+(e.code==="permission-denied"?"permission denied":e.message||e),"bad")}};
-};
 const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);
   if(!C.cache._swOn&&C.P){C.cache._swOn=true;C._unsubs.push(C.db.collection(C.COL.cfg).doc("scoring").onSnapshot(d=>{C.SW=C.swNorm(d.exists?d.data():null)},()=>{}))}};
 
@@ -2054,21 +2022,6 @@ C.pages.merchants.render=function(el){mr0.call(this,el);const ph=el.querySelecto
 (function(){
 const C=window.CRM,esc=C.esc,$=C.$;
 const PAL=["#5046e5","#c026d3","#0e9f6e","#d97706","#0ea5e9","#e5484d","#64748b","#14b8a6"];
-/* ---------- pure: charts ---------- */
-C.chartSvg=(type,rows,o)=>{o=o||{};const R=(rows||[]).slice(0,type==="bar"?15:type==="donut"?8:24).map(r=>({k:String(r.key),v:Math.max(0,+r.value||0)}));if(!R.length)return"";
-  const fmt=v=>o.pct?v+"%":String(v),max=Math.max(1,...R.map(r=>r.v)),cut=(s,n)=>s.length>n?s.slice(0,n-1)+"…":s,E=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),W=720;
-  if(type==="bar"){const H=R.length*30+8;return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`+R.map((r,i)=>{const y=i*30+4,w=Math.max(Math.round(r.v/max*(W-300)),2);return`<text x="0" y="${y+17}" font-size="12" fill="currentColor">${E(cut(r.k,26))}</text><rect x="190" y="${y+3}" width="${w}" height="18" rx="5" fill="${PAL[i%8]}"/><text x="${196+w}" y="${y+17}" font-size="12" font-weight="600" fill="currentColor">${fmt(r.v)}</text>`}).join("")+"</svg>"}
-  if(type==="column"||type==="line"){const H=260,L=36,B=60,pw=W-L-10,ph=H-B-14,n=R.length,st=pw/n,X=i=>L+st*i+st/2,Y=v=>14+ph-(v/max)*ph;
-    let g=[0,.5,1].map(f=>`<line x1="${L}" x2="${W-10}" y1="${Y(max*f)}" y2="${Y(max*f)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(max*f)+4}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${Math.round(max*f)}</text>`).join("");
-    const lab=R.map((r,i)=>`<text x="${X(i)}" y="${H-B+14}" font-size="10" fill="currentColor" text-anchor="${n>8?"end":"middle"}"${n>8?` transform="rotate(-35 ${X(i)} ${H-B+14})"`:""}>${E(cut(r.k,12))}</text>`).join("");
-    if(type==="column")g+=R.map((r,i)=>{const bw=Math.min(46,st*.7),h=Math.max(r.v/max*ph,1);return`<rect x="${X(i)-bw/2}" y="${14+ph-h}" width="${bw}" height="${h}" rx="5" fill="${PAL[0]}"/><text x="${X(i)}" y="${14+ph-h-4}" font-size="10" text-anchor="middle" fill="currentColor">${fmt(r.v)}</text>`}).join("");
-    else g+=`<polyline fill="none" stroke="${PAL[0]}" stroke-width="2.5" points="${R.map((r,i)=>X(i)+","+Y(r.v)).join(" ")}"/>`+R.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(r.v)}" r="4" fill="${PAL[0]}"/><text x="${X(i)}" y="${Y(r.v)-8}" font-size="10" text-anchor="middle" fill="currentColor">${fmt(r.v)}</text>`).join("");
-    return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${lab}</svg>`}
-  if(type==="donut"){const tot=R.reduce((a,r)=>a+r.v,0);if(!tot||o.pct)return"";let a0=-Math.PI/2;const cx=110,cy=110,r1=100,r0=60,p=(a,q)=>[cx+q*Math.cos(a),cy+q*Math.sin(a)].map(x=>x.toFixed(1)).join(" ");
-    const arcs=R.map((r,i)=>{if(!r.v)return"";const a1=a0+r.v/tot*2*Math.PI,lg=a1-a0>Math.PI?1:0,d=r.v/tot>=.9999?`M${cx} ${cy-r1}A${r1} ${r1} 0 1 1 ${cx-.01} ${cy-r1}L${cx-.01} ${cy-r0}A${r0} ${r0} 0 1 0 ${cx} ${cy-r0}Z`:`M${p(a0,r1)}A${r1} ${r1} 0 ${lg} 1 ${p(a1,r1)}L${p(a1,r0)}A${r0} ${r0} 0 ${lg} 0 ${p(a0,r0)}Z`;a0=a1;return`<path d="${d}" fill="${PAL[i%8]}"/>`}).join("");
-    return`<svg viewBox="0 0 ${W} 220" width="100%" style="max-height:240px" role="img">${arcs}<text x="${cx}" y="${cy+7}" font-size="20" font-weight="700" text-anchor="middle" fill="currentColor">${tot}</text>${R.map((r,i)=>`<rect x="260" y="${14+i*24}" width="12" height="12" rx="3" fill="${PAL[i%8]}"/><text x="280" y="${25+i*24}" font-size="12" fill="currentColor">${E(cut(r.k,30))} · ${r.v} (${Math.round(r.v/tot*100)}%)</text>`).join("")}</svg>`}
-  return"";
-};
 /* ---------- pure: time in stage + forecast ---------- */
 C.stageTiming=(events,leads,stages)=>{
   const by={},cr={},acc={},won=[],sl=id=>(stages||[]).find(s=>s.id===id);(leads||[]).forEach(l=>cr[l.id]=C.ms(l.createdAt));
@@ -2141,48 +2094,6 @@ const num=n=>n==null||n===""||Number.isNaN(n)?"":String(n);
 
 /* ---------- Discovery ---------- */
 C.discoveryHtml=()=>'<div id="dsc"></div>';
-C.discoveryBind=(box,r,ro,save)=>{
-  const root=box.querySelector("#dsc"),d0=r.discovery||{},dis=ro?"disabled":"";
-  const D={size:r.size||"",parent:d0.parent||{is:false,name:""},otherBrands:[...(d0.otherBrands||[])],branches:num(r.branches),locs:[...(d0.locs||[])],contacts:(d0.contacts||[]).map(x=>({...x})),
-    revenue:num(d0.revenue),txns:num(d0.txns),ticket:num(d0.ticket),online:num(d0.online),
-    providers:(d0.providers&&d0.providers.length?d0.providers:(r.competitors||[]).map(n=>({name:n,rate:"",settle:null,methods:[]}))).map(x=>({name:x.name||"",rate:x.rate||"",settle:num(x.settle),methods:[...(x.methods||[])]})),products:[...(r.products||[])],note:d0.note||""};
-  const nb=()=>{const n=parseInt(D.branches,10);return Number.isInteger(n)&&n>0?Math.min(n,50):0};
-  const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)],kv=(row,k)=>row.querySelector(`[data-k="${k}"]`).value;
-  const collect=()=>{D.size=q("#dsz").value;D.parent={is:q("#dpi").checked,name:q("#dpn")?q("#dpn").value:D.parent.name};if(D.parent.is)D.otherBrands=qa("[data-ob]").map(i=>i.value);D.branches=q("#dbr").value.trim();D.locs=qa("[data-loc]").map(i=>i.value);
-    D.contacts=qa("[data-crow]").map(w=>({name:kv(w,"name"),role:kv(w,"role"),title:kv(w,"title"),phone:kv(w,"phone")}));D.revenue=q("#drv").value;D.txns=q("#dtx").value;D.ticket=q("#dtk").value;D.online=q("#don").value.trim();
-    D.providers=qa("[data-prow]").map(w=>({name:kv(w,"name"),rate:kv(w,"rate"),settle:kv(w,"settle"),methods:[...w.querySelectorAll("[data-m]:checked")].map(x=>x.value)}));D.products=qa("[data-prod]:checked").map(x=>x.value);D.note=q("#dnt").value};
-  const rm=(k,i)=>`<button class="g d" data-rm="${k}:${i}" ${dis} title="Remove">${C.ico("trash")}</button>`;
-  const render=()=>{const sz=C.opts("businessSizes"),pr=C.opts("payProducts"),n=nb(),on=D.online===""?null:+D.online,off=on!=null&&on>=0&&on<=100?100-on:"";
-    const est=(()=>{const a=C.parseAmount(D.revenue),b=C.parseAmount(D.txns);return a&&b?Math.round(a/b):null})();
-    root.innerHTML=`<div class="box"><h3>1 · Brand size &amp; structure</h3><div class="g2" style="margin-top:8px"><div><label class="lb">Brand size</label><select id="dsz" ${dis}><option value="">—</option>${sz.map(o=>`<option value="${esc(o.id)}" ${o.id===D.size?"selected":""}>${esc(o.label)}</option>`).join("")}</select></div>
-    <div><label class="lb">Number of branches</label><input id="dbr" type="number" min="0" max="500" value="${esc(D.branches)}" ${dis}></div>
-    <div class="fu"><label class="li" style="cursor:pointer"><input type="checkbox" id="dpi" ${D.parent.is?"checked":""} ${dis} style="width:auto;min-height:0"><span>Part of a parent company / group</span></label></div>
-    ${D.parent.is?`<div class="fu"><label class="lb">Parent company name</label><input id="dpn" value="${esc(D.parent.name)}" ${dis}></div><div class="fu"><label class="lb">Other brands of the group</label>${(D.otherBrands.length?D.otherBrands:[""]).map((b,i)=>`<div class="row" style="gap:6px;margin-bottom:6px"><input data-ob value="${esc(b)}" ${dis}>${rm("brand",i)}</div>`).join("")}<button data-add="brand" ${dis}>${C.ico("plus")}Add another brand</button></div>`:""}
-    ${n?`<div class="fu"><label class="lb">Branch locations</label><div class="g2">${Array.from({length:n},(_,i)=>`<input data-loc placeholder="Branch ${i+1} location" value="${esc(D.locs[i]||"")}" ${dis}>`).join("")}</div></div>`:""}</div>
-    <h4 style="margin:14px 0 6px">Brand contacts</h4>${D.contacts.map((c,i)=>`<div class="box" data-crow style="padding:8px;margin-bottom:6px"><div class="g2"><input data-k="name" placeholder="Name" value="${esc(c.name)}" ${dis}><input data-k="phone" type="tel" placeholder="Phone" value="${esc(c.phone)}" ${dis}><input data-k="role" placeholder="Role" value="${esc(c.role)}" ${dis}><div class="row" style="gap:6px"><input data-k="title" placeholder="Title" value="${esc(c.title)}" ${dis}>${rm("contact",i)}</div></div></div>`).join("")}<button data-add="contact" ${dis}>${C.ico("plus")}Add another contact</button></div>
-    <div class="box" style="margin-top:12px"><h3>2 · Revenue &amp; volumes</h3><div class="g2" style="margin-top:8px"><div><label class="lb">Estimated monthly revenue (EGP)</label><input id="drv" value="${esc(D.revenue)}" placeholder="e.g. 500k or 1.5m" ${dis}></div><div><label class="lb">Monthly transactions (count)</label><input id="dtx" value="${esc(D.txns)}" placeholder="e.g. 2000 or 2k" ${dis}></div>
-    <div><label class="lb">Average ticket size (EGP)</label><input id="dtk" value="${esc(D.ticket)}" ${dis}>${est&&!D.ticket?`<div class="mu">≈ ${est.toLocaleString("en-US")} from revenue ÷ transactions</div>`:""}</div><div></div>
-    <div><label class="lb">Online sales %</label><input id="don" type="number" min="0" max="100" value="${esc(D.online)}" ${dis}></div><div><label class="lb">Offline sales % (automatic)</label><input value="${off}" disabled></div></div></div>
-    <div class="box" style="margin-top:12px"><h3>3 · Current payment setup</h3><div class="mu">Starts from the competitors on the lead. One block per provider they use today.</div>${D.providers.map((p,i)=>`<div class="box" data-prow style="padding:8px;margin:8px 0"><div class="g2"><input data-k="name" placeholder="Provider" value="${esc(p.name)}" ${dis}><div class="row" style="gap:6px"><input data-k="rate" placeholder="Rate (e.g. 2.5%)" value="${esc(p.rate)}" ${dis}>${rm("provider",i)}</div><input data-k="settle" type="number" min="0" max="60" placeholder="Settlement (days)" value="${esc(p.settle)}" ${dis}></div>
-    <div class="chk" style="margin-top:6px">${C.PAY_METHODS.map(m=>`<label><input type="checkbox" data-m value="${esc(m)}" ${p.methods.includes(m)?"checked":""} ${dis}> ${esc(m)}</label>`).join("")}</div></div>`).join("")}<button data-add="provider" ${dis}>${C.ico("plus")}Add another provider</button></div>
-    <div class="box" style="margin-top:12px"><h3>4 · What they will take from us</h3><div class="chk" style="margin-top:8px">${pr.map(o=>`<label><input type="checkbox" data-prod value="${esc(o.id)}" ${D.products.includes(o.id)?"checked":""} ${dis}> ${esc(o.label)}</label>`).join("")||'<span class="mu">No products configured.</span>'}</div></div>
-    <div class="box" style="margin-top:12px"><h3>Note</h3><textarea id="dnt" rows="3" ${dis}>${esc(D.note)}</textarea></div>
-    ${ro?"":`<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="p" id="dsv">${C.ico("save")}Save discovery</button></div>`}`;
-    q("#dpi").onchange=()=>{collect();render()};q("#dbr").onchange=()=>{collect();D.locs=D.locs.slice(0,nb());render()};["#drv","#dtx"].forEach(s=>q(s).onchange=()=>{collect();render()});q("#don").onchange=()=>{collect();render()};
-    root.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{collect();const k=b.dataset.add;if(k==="brand")D.otherBrands.push("");else if(k==="contact")D.contacts.push({name:"",role:"",title:"",phone:""});else D.providers.push({name:"",rate:"",settle:"",methods:[]});render()});
-    root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{collect();const[k,i]=b.dataset.rm.split(":");({brand:D.otherBrands,contact:D.contacts,provider:D.providers})[k].splice(+i,1);render()});
-    const sv=q("#dsv");if(sv)sv.onclick=()=>{collect();const rev=C.parseAmount(D.revenue),tx=C.parseAmount(D.txns),tk=C.parseAmount(D.ticket),on=D.online===""?null:+D.online,br=D.branches===""?"":Number(D.branches),er=[];
-      if([rev,tx,tk].some(Number.isNaN))er.push("Revenue, transactions and ticket size must be numbers (500k and 1.5m are fine).");if(on!==null&&!(on>=0&&on<=100))er.push("Online sales % must be between 0 and 100.");
-      if(br!==""&&!(Number.isInteger(br)&&br>=0&&br<=500))er.push("Number of branches must be a whole number between 0 and 500.");if(D.providers.some(p=>p.settle!==""&&!(/^\d+$/.test(p.settle)&&+p.settle<=60)))er.push("Settlement days must be between 0 and 60.");
-      if(D.parent.is&&!D.parent.name.trim())er.push("Write the parent company name.");if(er.length)return C.toast(er[0],"bad");
-      const t=x=>String(x||"").trim().slice(0,200),disc={parent:{is:D.parent.is,name:D.parent.is?t(D.parent.name):""},otherBrands:D.parent.is?D.otherBrands.map(t).filter(Boolean):[],locs:D.locs.slice(0,br===""?0:Math.min(br,50)).map(t),
-        contacts:D.contacts.map(c=>({name:t(c.name),role:t(c.role),title:t(c.title),phone:t(c.phone)})).filter(c=>c.name||c.phone),revenue:rev,txns:tx,ticket:tk,online:on,
-        providers:D.providers.map(p=>({name:t(p.name),rate:t(p.rate),settle:p.settle===""?null:+p.settle,methods:p.methods})).filter(p=>p.name),note:String(D.note||"").trim().slice(0,2000)};
-      save({discovery:disc,branches:br,size:D.size||r.size||"",products:D.products},"lead.discovery","discovery",{discovery:r.discovery||null})};
-  };
-  render();
-};
-
 /* ---------- Custom fields ---------- */
 C.CF=[];
 const bs=C.renderShell;C.renderShell=function(){bs.apply(this,arguments);
@@ -2239,7 +2150,7 @@ C.pages.team={can:()=>C.P&&C.P.role!=="acq"&&C.can("leads","view"),render(el){
   const kp=()=>{const a=rows(),s=k=>a.reduce((x,o)=>x+o[k],0),w=s("won"),l=s("lost");$("#tk",el).innerHTML=C.kpiHtml([{id:"",label:"Leads",value:s("leads")},{id:"",label:"Won",value:w},{id:"",label:"Win rate",value:w+l?Math.round(w/(w+l)*100)+"%":"—"},{id:"",label:"Overdue tasks",value:s("overdue")}])};
   const col=(k,l,w,f)=>({k,label:l,w,get:f||(r=>r[k])});
   const mk=()=>{T=new C.Table({key:"team",exportName:"team-performance",searchHint:"Search name…",rowId:r=>r.id,rows,sort:{k:"won",dir:"desc"},empty:"No team members in your scope.",search:r=>r.name,
-    cols:[{k:"name",label:"ACQ",w:180,get:r=>r.name,html:r=>`<b>${esc(r.name)}</b>`},col("leads","Leads",80),col("open","Open",80),col("won","Won",80),col("lost","Lost",80),{k:"winRate",label:"Win rate",w:100,get:r=>r.winRate,html:r=>r.winRate==null?"—":r.winRate+"%",csv:r=>r.winRate==null?"":r.winRate+"%"},
+    cols:[{k:"name",label:"ACQ",w:180,get:r=>r.name,html:r=>`<b>${esc(r.name)}</b>`},col("leads","Leads",80),col("open","Open",80),col("won","Won",80),...[["active","Active (quarter)"],["vpc","VPC (quarter)"],["mix","Mix (quarter)"],["score","Score %"]].map(x=>({k:"q_"+x[0],label:x[1],w:130,get:r=>C.targetStats(C.cache.merchants,r.id,C.qKey(C.today()),C.TG)[x[0]]})),col("lost","Lost",80),{k:"winRate",label:"Win rate",w:100,get:r=>r.winRate,html:r=>r.winRate==null?"—":r.winRate+"%",csv:r=>r.winRate==null?"":r.winRate+"%"},
       col("new30","New leads (period)",140),col("wonP","Won (period)",120),col("acts30","Activities (period)",150),col("overdue","Overdue tasks",120),col("merchants","Merchants",100),col("handed","Handed over",110),col("churned","Churned",100)],filters:[]});T.mount($("#tt",el))};
   const go=()=>{kp();if(!T)mk();else T.body()};C.ensureLeads(go);C.ensureMerchants(go);if(C.cache.leads)go();
   $("#tdp",el).onchange=e=>{C._teamDays=+e.target.value;go()};
@@ -2316,37 +2227,6 @@ C.activityForm=(leadId,back,preType,preOut)=>{
       await C.audit({action:"activity.create",recType:"leads",recId:id,section:"activity",after:{type,outcome:a.outcome,followUp:nd||null},rec:l});C.toast(nd?"Activity and follow-up saved":"Activity saved","ok");done()}
     catch(e){$("#as").disabled=false;$("#ae").textContent="Could not save: "+(e.code==="permission-denied"?"permission denied (check the Firestore rules).":(e.message||e))}};
 };
-
-/* ---------- Call today ---------- */
-C.pages.calltoday={can:()=>C.can("leads","view"),render(el){
-  let scope="mine";const team=C.P.role!=="acq";
-  el.innerHTML=`<div class="ph"><div><h1>Call today</h1><div class="mu">Leads whose next follow-up is today or overdue (Won and Lost leads are left out).</div></div><div class="row" style="gap:8px;flex-wrap:wrap">${team?'<select id="cs" style="width:auto"><option value="mine">My leads</option><option value="scope">My whole scope</option></select>':""}<button id="rsc">Reschedule overdue</button></div></div><div id="ck"></div><div id="cl"></div>`;
-  const draw=()=>{const today=C.today(),L=(C.cache.leads||[]).filter(r=>!r.archived&&C.inFollow(r)&&r.nextFollowUp&&r.nextFollowUp<=today&&(scope==="scope"||r.ownerId===C.P.id)).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp)||C.taskTimeKey(a).localeCompare(C.taskTimeKey(b))||String(a.name).localeCompare(b.name));
-    const od=L.filter(r=>r.nextFollowUp<today).length;$("#ck",el).innerHTML=C.kpiHtml([{id:"",label:"Overdue",value:od},{id:"",label:"Due today",value:L.length-od}]);
-    $("#cl",el).innerHTML=L.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">${L.map(r=>{const kp=C.keyPerson(r),late=r.nextFollowUp<today,days=Math.round((Date.parse(today+"T12:00:00")-Date.parse(r.nextFollowUp+"T12:00:00"))/DAY),can=C.canEdit("leads",r);
-      return`<div class="box" data-lead="${esc(r.id)}" style="cursor:pointer"><div class="row"><b>${esc(r.name)}</b><span class="tag ${late?"bad":"wr"}">${late?days+"d overdue":"Today"+C.todayTimeLabel(r)}</span></div>
-      <div style="margin:6px 0">${esc(kp.name||"—")}${kp.role?` <span class="mu">· ${esc(kp.role)}</span>`:""}</div><div class="row" style="justify-content:flex-start;gap:6px">${kp.phone?`<span>${esc(kp.phone)}</span>${C.phoneLinks(kp.phone)}`:'<span class="mu">No phone</span>'}</div>
-      <div class="mu" style="margin-top:8px">Last call: ${r.lastCallOutcome?`<b>${esc(r.lastCallOutcome)}</b>`:"—"}${r.lastCallNote?" — "+esc(String(r.lastCallNote).slice(0,120)):""}</div>${r.nextStep?`<div style="margin-top:4px">Next: ${esc(r.nextStep)}</div>`:""}
-      ${can?`<div class="row" style="justify-content:flex-start;margin-top:10px"><button class="p" data-log="${esc(r.id)}">${C.ico("phone")}Log call</button></div>`:""}</div>`}).join("")}</div>`:`<div class="box mu" style="text-align:center">${C.cache.leads?"Nothing to call today.":"Loading…"}</div>`};
-  C.on(el,"click","[data-log]",(e,t)=>{e.stopPropagation();C.activityForm(t.dataset.log,false,"Call")});
-  C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("a,button,select"))return;C.leadDetail(t.dataset.lead)});
-  const cs=$("#cs",el);if(cs)cs.onchange=()=>{scope=cs.value;draw()};const rsb=$("#rsc",el);if(rsb)rsb.onclick=()=>C.rescheduleDialog();
-  C.ensureLeads(draw);draw();
-}};
-
-/* ---------- Not contacted ---------- */
-C.pages.silent={can:()=>C.can("leads","view"),render(el){
-  let days=+(()=>{try{return localStorage.getItem("crm_silent_days")}catch(e){return""}})()||7,T=null;const dt=ms=>ms?C.fmtDate(ms):"";
-  el.innerHTML=`<div class="ph"><div><h1>Not contacted</h1><div class="mu">Active leads with no activity for the number of days below, longest silence first. Won and Lost are left out.</div></div><div class="row" style="gap:8px"><label class="lb" style="margin:0">Days</label><input id="sd" type="number" min="1" max="365" value="${days}" style="width:90px"></div></div><div id="st"><div class="box mu">Loading…</div></div>`;
-  const rows=()=>C.silentLeads(C.cache.leads||[],days,Date.now()).map(x=>({id:x.l.id,r:x.l,days:x.days,never:x.never,last:x.last,kp:C.keyPerson(x.l),la:C.lastActivity(x.l)}));
-  const mk=()=>{T=new C.Table({key:"silent",exportName:"not-contacted",searchHint:"Search brand, person, number…",rowId:x=>x.id,rows,sort:{k:"days",dir:"desc"},empty:"Every active lead has been contacted recently.",search:x=>[x.r.name,x.kp.name,x.kp.phone,x.r.ownerName].join(" "),
-    cols:[{k:"name",label:"Brand",w:200,get:x=>x.r.name||"",html:x=>`<b>${esc(x.r.name)}</b>`},{k:"days",label:"Days silent",w:120,get:x=>x.days,html:x=>`<span class="tag ${x.days>=30?"bad":"wr"}">${x.days}</span>${x.never?' <span class="mu">never contacted</span>':""}`,csv:x=>x.days},
-      {k:"stage",label:"Stage",w:130,get:x=>(C.stage(x.r.stage)||{}).label||"",html:x=>C.stagePill(x.r.stage)},{k:"kp",label:"Key person",w:160,get:x=>x.kp.name},{k:"num",label:"Number",w:190,get:x=>x.kp.phone,html:x=>esc(x.kp.phone)+(x.kp.phone?" "+C.phoneLinks(x.kp.phone):""),csv:x=>x.kp.phone},
-      {k:"lad",label:"Last activity date",w:140,get:x=>x.never?null:x.last,html:x=>esc(x.never?"—":dt(x.last)),csv:x=>x.never?"":dt(x.last)},{k:"la",label:"Last activity",w:280,get:x=>x.la?x.la.text:""},{k:"owner",label:"Owner",w:150,get:x=>x.r.ownerName||C.uname(x.r.ownerId)}],
-    filters:[{k:"stage",label:"Stage",type:"select",opts:()=>C.opts("stages").filter(s=>!s.terminal).map(i=>({v:i.id,l:i.label})),test:(x,v)=>x.r.stage===v},{k:"owner",label:"Owner",type:"select",opts:()=>C.usersInScope(C.P,C.users).map(u=>({v:u.id,l:u.name||u.email})),test:(x,v)=>x.r.ownerId===v}],onOpen:id=>C.leadDetail(id)});T.mount($("#st",el))};
-  $("#sd",el).onchange=e=>{days=Math.max(1,Math.min(365,parseInt(e.target.value,10)||7));e.target.value=days;try{localStorage.setItem("crm_silent_days",String(days))}catch(x){}if(T)T.body()};
-  C.ensureLeads(()=>{if(!T)mk();else T.body()});if(C.cache.leads)mk();
-}};
 
 /* ---------- Archive button in the lead window + task delete ---------- */
 const la0=C.leadActions;
@@ -2458,10 +2338,10 @@ C.discoveryBind=(box,r,ro,save)=>{
   const D={size:r.size||"",parent:d0.parent||{is:false,name:""},otherBrands:[...(d0.otherBrands||[])],branches:num(r.branches),locs:[...(d0.locs||[])],
     revenue:num(d0.revenue!=null?d0.revenue:rs.monthlyRevenue),txns:num(d0.txns),ticket:num(d0.ticket),online:num(d0.online),
     providers:provs.map(x=>({name:x.name||"",rate:x.rate||"",settle:num(x.settle),methods:[...(x.methods||[])]})),products:[...(r.products||[])],note:d0.note||rs.notes||"",
-    website:pf.website||rs.website||"",social:pf.social||rs.social||"",description:pf.description||rs.description||"",pain:pf.painPoints||rs.painPoints||""};
+    vp:num(r.expVpc||""),mx:num(r.expMix||""),more:false,website:pf.website||rs.website||"",social:pf.social||rs.social||"",description:pf.description||rs.description||"",pain:pf.painPoints||rs.painPoints||""};
   const nb=()=>{const n=parseInt(D.branches,10);return Number.isInteger(n)&&n>0?Math.min(n,50):0};
   const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)],kv=(row,k)=>row.querySelector(`[data-k="${k}"]`).value;
-  const collect=()=>{D.website=q("#dw").value;D.social=q("#dso").value;D.description=q("#dd").value;D.pain=q("#dpp").value;D.size=q("#dsz").value;D.parent={is:q("#dpi").checked,name:q("#dpn")?q("#dpn").value:D.parent.name};if(D.parent.is)D.otherBrands=qa("[data-ob]").map(i=>i.value);
+  const collect=()=>{D.more=q("#dmore").open;D.website=q("#dw").value;D.social=q("#dso").value;D.description=q("#dd").value;D.pain=q("#dpp").value;D.size=q("#dsz").value;D.parent={is:q("#dpi").checked,name:q("#dpn")?q("#dpn").value:D.parent.name};if(D.parent.is)D.otherBrands=qa("[data-ob]").map(i=>i.value);
     D.branches=q("#dbr").value.trim();D.locs=qa("[data-loc]").map(i=>i.value);D.revenue=q("#drv").value;D.txns=q("#dtx").value;D.ticket=q("#dtk").value;D.online=q("#don").value.trim();
     D.providers=qa("[data-prow]").map(w=>({name:kv(w,"name"),rate:kv(w,"rate"),settle:kv(w,"settle"),methods:[...w.querySelectorAll("[data-m]:checked")].map(x=>x.value)}));D.products=qa("[data-prod]:checked").map(x=>x.value);D.note=q("#dnt").value};
   const rm=(k,i)=>`<button class="g d" data-rm="${k}:${i}" ${dis} title="Remove">${C.ico("trash")}</button>`;
@@ -2493,6 +2373,11 @@ C.discoveryBind=(box,r,ro,save)=>{
     <div class="box" style="margin-top:12px"><h3>5 · What they will take from us</h3><div class="chk" style="margin-top:8px">${pr.map(o=>`<label><input type="checkbox" data-prod value="${esc(o.id)}" ${D.products.includes(o.id)?"checked":""} ${dis}> ${esc(o.label)}</label>`).join("")||'<span class="mu">No products configured.</span>'}</div></div>
     <div class="box" style="margin-top:12px"><h3>Note</h3><textarea id="dnt" rows="3" ${dis}>${esc(D.note)}</textarea></div>
     ${ro?"":`<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="p" id="dsv">${C.ico("save")}Save discovery</button></div>`}`;
+    /* key facts first, the rest under More details */
+    const part=t=>[...root.children].find(x=>{const h=x.querySelector(":scope > h3");return h&&h.textContent.includes(t)}),pay=part("Current payment"),prod=part("will take"),rest=[part("Business profile"),part("structure"),part("Revenue"),part("Note")];
+    root.querySelectorAll("h3").forEach(h=>h.textContent=h.textContent.replace(/^\d · /,""));
+    const det=document.createElement("details");det.id="dmore";det.open=D.more;det.innerHTML='<summary style="cursor:pointer;margin:14px 0;font-weight:600">More details</summary>';rest.forEach(x=>det.appendChild(x));
+    root.prepend(pay,prod);prod.after(det);["#dtx","#dtk","#don"].forEach(k=>q(k).parentElement.style.display="none");const offBox=q("#don").parentElement.nextElementSibling;if(offBox)offBox.style.display="none";q("#drv").parentElement.style.display="none";
     q("#dpi").onchange=()=>{collect();render()};q("#dbr").onchange=()=>{collect();D.locs=D.locs.slice(0,nb());render()};["#drv","#dtx","#don"].forEach(s=>q(s).onchange=()=>{collect();render()});
     root.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{collect();const k=b.dataset.add;if(k==="brand")D.otherBrands.push("");else D.providers.push({name:"",rate:"",settle:"",methods:[]});render()});
     root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{collect();const[k,i]=b.dataset.rm.split(":");({brand:D.otherBrands,provider:D.providers})[k].splice(+i,1);render()});
@@ -2529,9 +2414,9 @@ const compose=(id,views)=>{P[id]={can:()=>views.some(okv),render(el){
     v.page.render.call(v.page,sub);
     const ph=sub.querySelector(".ph");if(ph){if(ph.children.length>1)ph.firstElementChild.style.display="none";else ph.style.display="none"}};
   el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(cur)}}};
-compose("leads",[{k:"list",label:"List",page:O.leads},{k:"board",label:"Board",page:O.pipeline},{k:"field",label:"Field mode",page:{can:()=>C.can("leads","view"),render(el){C._fieldRender(el)}}}]);
-compose("tasks",[{k:"list",label:"All tasks",page:O.tasks},{k:"week",label:"Weekly plan",page:{can:()=>C.can("tasks","view"),render(el){C._weekRender(el)}}},{k:"today",label:"Call today",page:O.calltoday},{k:"cal",label:"Calendar",page:O.calendar},{k:"activities",label:"Activities",page:O.activities},{k:"silent",label:"Not contacted",page:O.silent}]);
-compose("data",[{k:"contacts",label:"Contacts",page:O.contacts},{k:"competitors",label:"Competitors",page:O.competitors},{k:"quality",label:"Data quality",page:O.quality},{k:"dups",label:"Duplicates",page:{can:()=>C.can("leads","view"),render(el){C._dupRender(el)}}},{k:"archive",label:"Archive",page:O.archive}]);
+compose("leads",[{k:"list",label:"List",page:O.leads},{k:"board",label:"Board",page:O.pipeline}]);
+compose("tasks",[{k:"list",label:"All tasks",page:O.tasks},{k:"today",label:"Call today",page:O.calltoday},{k:"cal",label:"Calendar",page:O.calendar},{k:"activities",label:"Activities",page:O.activities},{k:"silent",label:"Not contacted",page:O.silent}]);
+compose("data",[{k:"quality",label:"Data quality",page:O.quality},{k:"dups",label:"Duplicates",page:{can:()=>C.can("leads","view"),render(el){C._dupRender(el)}}},{k:"archive",label:"Archive",page:O.archive}]);
 compose("reports",[{k:"reports",label:"Reports",page:O.reports},{k:"team",label:"Team performance",page:O.team}]);
 compose("config",[{k:"config",label:"Configuration",page:O.config},{k:"backup",label:"Backup & Restore",page:O.backup}]);
 C._O=O;
@@ -2594,7 +2479,7 @@ C.pages.dashboard={can:()=>true,render(el){
     <div class="dcard c6"><h3>Activity, last 14 days</h3>${C.chartSvg("line",st.daily)||""}</div>
     <div class="dcard c6"><h3>Lead sources</h3>${C.chartSvg("donut",st.sources)||'<div class="mu">No data.</div>'}</div>
     <div class="dcard c12"><h3>Merchants<a data-go="merchants">Open</a></h3><div class="tile3"><div><b>${st.mer.under}</b><span class="mu">With ACQ</span></div><div><b>${st.mer.handed}</b><span class="mu">Handed over</span></div><div><b>${st.mer.churned}</b><span class="mu">Churned</span></div></div></div>
-    ${team&&st.board.length?`<div class="dcard c12"><h3>Team leaderboard<a data-go="reports">Full report</a></h3><div class="tbl" style="box-shadow:none"><table><tr><th style="width:40px">#</th><th>ACQ</th><th>Won this month</th><th>Activities (14d)</th><th>Open leads</th><th>Overdue tasks</th></tr>${st.board.map((x,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><b>${esc(x.name||C.uname(x.id))}</b></td><td>${x.won}</td><td>${x.acts}</td><td>${x.open}</td><td>${x.overdue?`<span class="tag bad">${x.overdue}</span>`:0}</td></tr>`).join("")}</table></div></div>`:""}</div>
+    </div>
     ${C.P.role==="admin"?`<div class="mu" style="margin-top:16px;text-align:end">Database reads this session: ${C._reads||0} documents. The free plan allows about 50,000 reads a day for the whole team.</div>`:""}`};
   C.on(el,"click","[data-go]",(e,t)=>{if(e.target.closest("input,a[href]"))return;go(t.dataset.go)});
   C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("input,a,button"))return;C.leadDetail(t.dataset.lead)});
@@ -2751,89 +2636,6 @@ C.rescheduleDialog=()=>{
 };
 })();
 
-/* ===== extras12.js ===== */
-/* Weekly plan (one plan per user per working week, planned in blocks per day) + the fuller Quick add form */
-(function(){
-const C=window.CRM,esc=C.esc,$=C.$;
-/* ---------- pure logic ---------- */
-C.PLAN_TYPES={calls:{label:"Calls",unit:"calls",icon:"phone",color:"var(--pr)",count:true},meeting:{label:"Meetings",unit:"meetings",icon:"contacts",color:"#c026d3",count:true},
-  scan:{label:"Scanning / Prospecting",unit:"new leads",icon:"target",color:"var(--ok)",count:true,area:true},admin:{label:"Admin work",unit:"",icon:"tasks",color:"var(--mu)",count:false}};
-C.planStartFor=iso=>{const dow=new Date(iso+"T12:00:00").getDay(),ws=C.weekStart(iso,0);return dow===5||dow===6?C.addDays(ws,7):ws};
-C.planDays=ws=>[0,1,2,3,4].map(i=>C.addDays(ws,i));
-C.dayActuals=(leads,uid,iso)=>{let calls=0,meetings=0,scan=0;
-  (leads||[]).forEach(l=>{if(l.archived)return;(l.activities||[]).forEach(a=>{if(a.date!==iso||(a.by&&a.by!==uid))return;if(a.type==="Call")calls++;else if(a.type==="Meeting"||a.type==="Visit")meetings++});
-    if(l.ownerId===uid&&l.createdAt&&C.fmtDate(C.ms(l.createdAt))===iso)scan++});return{calls,meetings,scan}};
-C.daySched=(leads,uid,iso)=>{let calls=0,meetings=0;(leads||[]).forEach(l=>{if(l.archived||l.ownerId!==uid)return;(l.tasks||[]).forEach(t=>{if(t.due!==iso)return;if(t.type==="Call")calls++;else if(t.type==="Meeting"||t.type==="Visit")meetings++})});return{calls,meetings}};
-C.allocate=(blocks,act)=>{const rem={calls:act.calls,meeting:act.meetings,scan:act.scan};
-  return(blocks||[]).map(b=>{if(b.type==="admin")return{...b,max:1,done:b.checked?1:0};const max=+b.count||0,avail=rem[b.type]||0,use=Math.min(avail,max);rem[b.type]=avail-use;return{...b,max,done:b.checked?max:use}})};
-C.planSummary=(plan,leads,uid,ws)=>{const tot={calls:[0,0],meeting:[0,0],scan:[0,0],admin:[0,0]};let planned=0,done=0;
-  const per=C.planDays(ws).map(day=>{const blocks=(plan&&plan.days&&plan.days[day]&&plan.days[day].blocks)||[],act=C.dayActuals(leads,uid,day),al=C.allocate(blocks,act);
-    al.forEach(b=>{if(!tot[b.type])return;const d=Math.min(b.done,b.max);tot[b.type][0]+=b.max;tot[b.type][1]+=d;planned+=b.max;done+=d});return{day,blocks:al,act}});
-  return{per,tot,planned,done,pct:planned?Math.round(done/planned*100):null}};
-
-/* ---------- Weekly plan page ---------- */
-const COL=()=>(C.COL&&C.COL.plans)||"crm_plans";
-C._weekRender=el=>{
-  let ws=C.planStartFor(C.today()),plan=null,loaded=false,perr=null;
-  const ref=w=>C.db.collection(COL()).doc(C.P.id+"_"+w),fd=(iso,o)=>new Date(iso+"T12:00:00").toLocaleDateString("en-GB",o||{weekday:"short",day:"numeric",month:"short"}),T=C.PLAN_TYPES;
-  const listen=()=>{if(C._planUn){try{C._planUn()}catch(e){}}loaded=false;perr=null;
-    C._planUn=ref(ws).onSnapshot(d=>{plan=d.exists?d.data({serverTimestamps:"estimate"}):null;loaded=true;draw()},e=>{perr=e;loaded=true;draw()});C._unsubs.push(C._planUn)};
-  const cur=()=>JSON.parse(JSON.stringify({days:(plan&&plan.days)||{},focus:(plan&&plan.focus)||"",review:(plan&&plan.review)||{}}));
-  const fail=e=>C.toast(e.code==="permission-denied"?"Could not save the plan: permission denied. The Firestore rules need the crm_plans block (ask the admin).":"Could not save the plan: "+(e.message||e),"bad");
-  const save=async mut=>{const c=cur();mut(c);try{if(plan)await ref(ws).update({days:c.days,focus:c.focus,review:c.review,updatedAt:C.TS()});else await ref(ws).set(C.stamp({week:ws,days:c.days,focus:c.focus,review:c.review}));return true}catch(e){fail(e);return false}};
-  const copyWeek=async(from,to)=>{const dst=ref(to);let src,ex;if(from===ws)src=plan;else{try{const s0=await ref(from).get();src=s0.exists?s0.data():null}catch(e){src=null}}
-    try{const s=await dst.get();ex=s.exists?s.data():null}catch(e){ex=null}
-    const sd=(src&&src.days)||{};if(!Object.values(sd).some(d=>d.blocks&&d.blocks.length))return C.toast("The source week has no blocks to copy.","bad");
-    if(ex&&Object.values(ex.days||{}).some(d=>d.blocks&&d.blocks.length)&&!(await C.confirm("Replace the plan of that week?","It already has blocks. They will be replaced.","Replace",true)))return false;
-    const days={},shift=Math.round((Date.parse(to+"T12:00:00")-Date.parse(from+"T12:00:00"))/864e5);Object.keys(sd).forEach(d=>{days[C.addDays(d,shift)]={blocks:(sd[d].blocks||[]).map(b=>({...b,id:C.id(),checked:false}))}});
-    try{if(ex)await dst.update({days,updatedAt:C.TS()});else await dst.set(C.stamp({week:to,days,focus:"",review:{}}));C.toast("Plan copied","ok");return true}catch(e){fail(e);return false}};
-  el.innerHTML='<div class="wkh"></div><div class="wkb"></div>';
-  const blockDialog=(day,b)=>{const nb=!b;b=b||{type:"calls",count:"",area:"",note:""};
-    const areas=[...new Set((C.cache.leads||[]).map(l=>l.sourceDetail).filter(Boolean))].slice(0,40);
-    C.modal(`<div class="row"><h3>${nb?"Add a block":"Edit block"} · ${esc(fd(day))}</h3><button class="g" id="cx">${C.ico("x")}</button></div>
-    <div class="g2" style="margin-top:10px"><div><label class="lb">Type</label><select id="bt">${Object.keys(T).map(k=>`<option value="${k}" ${k===b.type?"selected":""}>${T[k].label}</option>`).join("")}</select></div><div id="bcw"><label class="lb" id="bcl">Target</label><input id="bc" type="number" min="1" max="500" value="${esc(b.count)}"></div>
-    <div class="fu" id="baw"><label class="lb">Area / place</label><input id="ba" list="bal" value="${esc(b.area)}" placeholder="e.g. Nasr City, City Stars mall"><datalist id="bal">${areas.map(a=>`<option value="${esc(a)}">`).join("")}</datalist></div>
-    <div class="fu"><label class="lb">Note (optional)</label><input id="bn" value="${esc(b.note)}" placeholder="e.g. follow up on the quotations"></div></div>
-    <datalist id="bz"></datalist><div class="err" id="be"></div><div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button id="bx">Cancel</button><button class="p" id="bs">${C.ico("save")}Save</button></div>`,"sm");
-    const sync=()=>{const t=T[$("#bt").value];$("#bcw").style.display=t.count?"":"none";$("#baw").style.display=t.area?"":"none";$("#bcl").textContent="Target ("+t.unit+")"};sync();$("#bt").onchange=sync;
-    $("#cx").onclick=$("#bx").onclick=C.closeModal;
-    $("#bs").onclick=async()=>{const type=$("#bt").value,t=T[type],cnt=parseInt($("#bc").value,10);if(t.count&&!(cnt>=1&&cnt<=500))return $("#be").textContent="Write a target between 1 and 500.";
-      const nbk={id:b.id||C.id(),type,count:t.count?cnt:0,area:t.area?$("#ba").value.trim().slice(0,120):"",note:$("#bn").value.trim().slice(0,200),checked:!!b.checked};
-      if(await save(c=>{const d=c.days[day]=c.days[day]||{blocks:[]};d.blocks=d.blocks||[];const i=d.blocks.findIndex(x=>x.id===nbk.id);if(i>=0)d.blocks[i]=nbk;else d.blocks.push(nbk)}))C.closeModal()};
-  };
-  const draw=()=>{if(!document.body.contains(el))return;const today=C.today(),days=C.planDays(ws),S=C.planSummary(plan,C.cache.leads,C.P.id,ws);
-    const hd=el.querySelector(".wkh");
-    hd.innerHTML=`<div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:12px"><div><h3 style="margin:0">${esc(fd(days[0]))} – ${esc(fd(days[4],{weekday:"short",day:"numeric",month:"short",year:"numeric"}))}</h3><div class="mu">${ws===C.planStartFor(today)?"This week":ws<C.planStartFor(today)?"Past week":"Upcoming week"} · work days Sunday to Thursday</div></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button id="wp" title="Previous week">${C.ico("l")}</button><button id="wt">This week</button><button id="wn" title="Next week">${C.ico("r")}</button><button id="wcp">Copy last week here</button><button id="wcn">Copy to next week</button></div></div>
-      <div class="wsum">${Object.keys(T).map(k=>{const [p,d]=S.tot[k];return`<div class="dcard"><div class="mu">${T[k].label}</div><b style="font-size:22px">${k==="admin"?d+" / "+p+" done":d+" / "+p}</b>${k!=="admin"?`<span class="mu"> ${T[k].unit}</span>`:""}<div class="bar" style="margin-top:8px"><i style="width:${p?Math.min(100,d/p*100):0}%;background:${T[k].color}"></i></div></div>`}).join("")}<div class="dcard"><div class="mu">Week completion</div><b style="font-size:22px">${S.pct==null?"—":S.pct+"%"}</b><div class="bar" style="margin-top:8px"><i style="width:${S.pct||0}%;background:var(--pr)"></i></div></div></div>
-      ${perr?`<div class="box" style="border-color:var(--bad);margin-bottom:12px">${perr.code==="permission-denied"?"The weekly plan needs a Firestore rules update (the crm_plans block). Ask the System Admin to publish the latest firestore.rules.":"Could not load the plan: "+esc(perr.message||perr.code)}</div>`:""}
-      <div class="dcard" style="margin-bottom:12px"><label class="lb">Focus of the week</label><input id="wf" value="${esc(plan&&plan.focus)}" placeholder="e.g. Close the 5 quotations and open 10 new cafes in Nasr City"></div>`;
-    el.querySelector(".wkb").innerHTML=`<div class="wk">${S.per.map(p=>{const sc=C.daySched(C.cache.leads,C.P.id,p.day),isT=p.day===today,past=p.day<today,tp=p.blocks.reduce((a,b)=>a+b.max,0),td=p.blocks.reduce((a,b)=>a+Math.min(b.done,b.max),0);
-      return`<div class="dcard wd ${isT?"today":""}" data-day="${p.day}"><h3>${esc(fd(p.day))} ${isT?'<span class="tag ok">Today</span>':""}<span class="mu" style="font-weight:400">${tp?Math.round(td/tp*100)+"%":""}</span></h3>
-      ${p.blocks.map(b=>{const t=T[b.type]||T.admin;return`<div class="wb" style="border-inline-start:4px solid ${t.color}"><div class="row"><b>${C.ico(t.icon)} ${esc(t.label)}</b><span><button class="g" data-edit="${p.day}|${esc(b.id)}" title="Edit">${C.ico("edit")}</button><button class="g d" data-del="${p.day}|${esc(b.id)}" title="Delete">${C.ico("trash")}</button></span></div>
-        ${b.area?`<div class="mu">${C.ico("target")} ${esc(b.area)}</div>`:""}${b.note?`<div class="mu">${esc(b.note)}</div>`:""}
-        ${t.count?`<div class="bar" style="margin:6px 0 2px"><i style="width:${b.max?Math.min(100,b.done/b.max*100):0}%;background:${t.color}"></i></div><div class="mu">${Math.min(b.done,b.max)} / ${b.max} ${t.unit}${b.done>b.max?` · +${b.done-b.max} extra`:""}</div>`:""}
-        <label class="li" style="cursor:pointer;margin-top:4px"><input type="checkbox" data-chk="${p.day}|${esc(b.id)}" ${b.checked?"checked":""} style="width:auto;min-height:0"><span class="mu">${t.count?"Mark as complete":"Done"}</span></label></div>`}).join("")||`<div class="mu" style="padding:10px 0">${past?"Nothing was planned.":"Nothing planned yet."}</div>`}
-      ${sc.calls||sc.meetings?`<div class="mu" style="margin:8px 0">Scheduled in your tasks: ${sc.calls} call${sc.calls===1?"":"s"}, ${sc.meetings} meeting${sc.meetings===1?"":"s"} <a data-use="${p.day}">Use these numbers</a></div>`:""}
-      <div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><button data-add="${p.day}">${C.ico("plus")}Add block</button>${p.day!==days[0]?`<button class="g" data-prev="${p.day}">Copy previous day</button>`:""}</div></div>`}).join("")}</div>
-      <div class="dcard" style="margin-top:12px"><h3>Review of the week</h3><div class="g2"><div><label class="lb">What worked</label><textarea id="rw" rows="3">${esc(plan&&plan.review&&plan.review.wins)}</textarea></div><div><label class="lb">What got in the way / carry over</label><textarea id="rb" rows="3">${esc(plan&&plan.review&&plan.review.blockers)}</textarea></div></div></div>`;
-    if(!loaded)hd.querySelector(".wsum").style.opacity=".5"};
-  C.on(el,"click","#wp",()=>{ws=C.addDays(ws,-7);listen()});C.on(el,"click","#wn",()=>{ws=C.addDays(ws,7);listen()});C.on(el,"click","#wt",()=>{ws=C.planStartFor(C.today());listen()});
-  C.on(el,"click","#wcp",async()=>{await copyWeek(C.addDays(ws,-7),ws)});C.on(el,"click","#wcn",async()=>{if(await copyWeek(ws,C.addDays(ws,7))){ws=C.addDays(ws,7);listen()}});
-  C.on(el,"click","[data-add]",(e,t)=>blockDialog(t.dataset.add));
-  C.on(el,"click","[data-edit]",(e,t)=>{const[d,id]=t.dataset.edit.split("|"),b=(((plan&&plan.days&&plan.days[d])||{}).blocks||[]).find(x=>x.id===id);if(b)blockDialog(d,b)});
-  C.on(el,"click","[data-del]",async(e,t)=>{const[d,id]=t.dataset.del.split("|");if(!(await C.confirm("Delete this block?","It is removed from the plan. Your logged calls and tasks are not affected.","Delete",true)))return;await save(c=>{const x=c.days[d];if(x)x.blocks=(x.blocks||[]).filter(b=>b.id!==id)})});
-  C.on(el,"click","[data-prev]",async(e,t)=>{const d=t.dataset.prev,pd=C.addDays(d,-1),src=((plan&&plan.days&&plan.days[pd])||{}).blocks||[];if(!src.length)return C.toast("The previous day has no blocks.","bad");
-    await save(c=>{const x=c.days[d]=c.days[d]||{blocks:[]};x.blocks=[...(x.blocks||[]),...src.map(b=>({...b,id:C.id(),checked:false}))]})});
-  C.on(el,"click","[data-use]",async(e,t)=>{e.preventDefault();const d=t.dataset.use,sc=C.daySched(C.cache.leads,C.P.id,d);
-    await save(c=>{const x=c.days[d]=c.days[d]||{blocks:[]};x.blocks=x.blocks||[];[["calls",sc.calls],["meeting",sc.meetings]].forEach(([ty,n])=>{if(!n)return;const b=x.blocks.find(y=>y.type===ty);if(b)b.count=n;else x.blocks.push({id:C.id(),type:ty,count:n,area:"",note:"",checked:false})})})});
-  el.addEventListener("change",async e=>{const k=e.target.closest("[data-chk]");if(k){const[d,id]=k.dataset.chk.split("|");await save(c=>{const b=(((c.days[d]||{}).blocks)||[]).find(x=>x.id===id);if(b)b.checked=k.checked});return}
-    if(e.target.id==="wf")await save(c=>{c.focus=e.target.value.trim().slice(0,300)});if(e.target.id==="rw"||e.target.id==="rb")await save(c=>{c.review=c.review||{};c.review[e.target.id==="rw"?"wins":"blockers"]=e.target.value.trim().slice(0,1000)})});
-  listen();C.ensureLeads(draw);draw();
-};
-
-})();
-
 /* ===== extras13.js ===== */
 /* Field work: call-log prompt, task times + reminders, GPS (Quick add, Field mode), offline-safe Quick add */
 (function(){
@@ -2942,19 +2744,6 @@ C.quickAdd=(opts)=>{
     if(res==="slow"){C.toast("Saved on this device. It uploads when the connection is back.","ok");C.closeModal();p.then(()=>{C.toast("“"+f.name+"” uploaded","ok");audit()},e=>C.toast("Could not upload “"+f.name+"”: "+netMsg(e),"bad"))}
     else{await audit();C.toast("Lead added","ok");C.closeModal()}};
 };
-/* Field mode page */
-C._fieldRender=el=>{let pos=null,radius=1000,msg="";
-  el.innerHTML=`<div class="ph"><div><h1>Field mode</h1><div class="mu">For scanning and prospecting: add leads where you stand and see the leads around you.</div></div></div><div id="fb"></div>`;
-  const draw=()=>{if(!document.body.contains(el))return;const today=C.dayActuals(C.cache.leads,C.P.id,C.today()).scan,nl=pos?C.nearLeads(C.cache.leads,pos,radius):null,all=(C.cache.leads||[]).filter(l=>!l.archived&&!term(l)),withGeo=all.filter(l=>l.geo).length;
-    $("#fb",el).innerHTML=`<div class="dcard" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:12px"><div><div class="mu">Scanned today</div><b style="font-size:30px">${today}</b> <span class="mu">new lead${today===1?"":"s"}</span></div><button class="p" id="fa" style="padding:14px 22px;font-size:16px">${C.ico("plus")}Add lead here</button></div></div>
-    <div class="dcard"><div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><h3 style="margin:0">Leads near me</h3><div class="row" style="gap:8px"><select id="fr" style="width:auto">${[[500,"500 m"],[1000,"1 km"],[3000,"3 km"],[10000,"10 km"],[0,"Any distance"]].map(o=>`<option value="${o[0]}" ${o[0]===radius?"selected":""}>${o[1]}</option>`).join("")}</select><button id="ff">${C.ico("pin")}${pos?"Refresh":"Find leads near me"}</button></div></div>
-      <div class="mu" style="margin-bottom:8px">${esc(msg)||(pos?"Your location was updated "+Math.max(0,Math.round((Date.now()-pos.at)/1000))+" s ago (±"+pos.acc+" m).":"Tap the button to use your location.")} ${withGeo}/${all.length} active leads have a saved location.</div>
-      ${nl?(nl.list.map(x=>`<div class="li" data-lead="${esc(x.l.id)}" style="cursor:pointer;align-items:flex-start"><span class="tag ok" style="min-width:64px;text-align:center">${C.fmtDist(x.d)}</span><span style="flex:1;min-width:0"><b>${esc(x.l.name)}</b> <span class="tag">${esc((C.stage(x.l.stage)||{}).label||"")}</span><div class="mu">${esc(x.l.sourceDetail||"")}${x.l.nextFollowUp?" · follow-up "+esc(x.l.nextFollowUp):""}</div></span>${C.phoneLinks((C.keyPerson(x.l)||{}).phone)}<a class="g" href="${C.dirUrl(x.l)}" target="_blank" rel="noopener" title="Directions">${C.ico("pin")}</a>${C.canEdit("leads",x.l)?`<button class="g" data-visit="${esc(x.l.id)}" title="Log a visit">${C.ico("contacts")}</button>`:""}</div>`).join("")||'<div class="mu" style="padding:12px 0">No leads with a saved location in this distance.</div>')+(nl.noGeo?`<div class="mu" style="margin-top:8px">${nl.noGeo} active lead${nl.noGeo===1?" has":"s have"} no saved location. Open a lead and tap “Save my current location” when you are there.</div>`:""):""}</div>`};
-  const find=async()=>{msg="Getting your location…";draw();try{pos=await C.getPosition();msg=""}catch(e){msg=e.message}draw()};
-  C.on(el,"click","#ff",find);C.on(el,"click","#fa",()=>C.quickAdd({geo:true}));C.on(el,"change","#fr",(e,t)=>{radius=+t.value;draw()});
-  C.on(el,"click","[data-visit]",(e,t)=>{e.stopPropagation();C.activityForm(t.dataset.visit,false,"Visit")});
-  C.on(el,"click","[data-lead]",(e,t)=>{if(e.target.closest("a,button"))return;C.leadDetail(t.dataset.lead)});
-  C.ensureLeads(draw);draw()};
 /* coverage by area in Reports */
 try{C.RB.ds.leads.dims.area={label:"Location / area",get:r=>r.sourceDetail||""}}catch(e){}
 })();
@@ -3013,7 +2802,7 @@ C.targetCard=box=>{
     box.innerHTML=`<div class="row" style="margin-bottom:8px"><h3>${C.P.role==="acq"?"My target":"My own target"} · score ${s.score}%</h3><select data-q style="width:auto">${qs.map(k=>`<option ${k===q?"selected":""}>${k}</option>`).join("")}</select></div>
     <div class="dks">${bar("Active merchants",s.active,s.tN)}${bar("Total volume",s.total,s.tTotal,1)}${bar("VPC",s.vpc,s.tVpc,1)}${bar("Mix (CF)",s.mix,s.tMix,1)}</div>
     <div class="box" style="margin:10px 0 0">${s.overOpen?'<span class="tag ok">Over achievement unlocked</span>':`<span class="tag wr">Over achievement locked</span> ${fm(s.tMix-s.mix)} Mix to go`} <span class="mu">· Expected volume in open leads: ${fm(exp)}</span></div>${C.pace(q,s,C.cache.leads,now)}
-    ${team.length?`<div class="tbl" style="margin-top:10px"><table><tr><th>ACQ</th><th>Active</th><th>VPC</th><th>Mix</th><th>Score</th></tr>${team.map(u=>{const t=C.targetStats(M,u.id,q,C.TG);return`<tr><td>${esc(u.name||u.email)}</td><td>${t.active} / ${t.tN}</td><td>${fm(t.vpc)}</td><td>${fm(t.mix)}</td><td>${t.score}%</td></tr>`}).join("")}</table></div>`:""}`;
+`;
     box.querySelector("[data-q]").onchange=e=>{q=e.target.value;draw()};box.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>C.merchantDetail(x.dataset.m))};
   C._tgDraw=draw;C.ensureMerchants(draw);C.ensureLeads(draw);draw()};
 
@@ -3031,7 +2820,7 @@ C.merchantDetail=function(id){md.apply(this,arguments);const m=(C.cache.merchant
   g("data-ad").onchange=e=>write({activeDate:e.target.value},"Activation date: "+(e.target.value||"cleared"));
   const b=g("data-ss");if(b)b.onclick=()=>{const mo=g("data-sm").value,v=C.parseAmount(g("data-sv").value)||0,x=C.parseAmount(g("data-sx").value)||0;
     if(!/^\d{4}-\d{2}$/.test(mo)||Number.isNaN(C.parseAmount(g("data-sv").value))||Number.isNaN(C.parseAmount(g("data-sx").value)))return C.toast("Check the month and numbers","bad");
-    const next={...S,[mo]:{v,m:x}},patch={sales:next};if(!m.activeDate&&C.saleSum({sales:next})>=C.TG.activeAt)patch.activeDate=C.today();
+    const next={...S,[mo]:{v,m:x}},patch={sales:next};if(!m.activeDate&&C.saleSum({sales:next})>=C.TG.activeAt)patch.activeDate=C.actDate(next);
     write(patch,mo+": VPC "+fm(v)+", Mix "+fm(x)+(patch.activeDate?" · activated "+patch.activeDate+" (you can change the date)":""))}};
 
 /* expected volume on the lead */
@@ -3066,13 +2855,17 @@ C.logScreen=(id,tid,pre)=>{const l=lead(id);if(!l||!C.canEdit("leads",l))return 
   <div class="chips" style="margin:8px 0">${[["Tomorrow",1],["In 3 days",3],["In a week",7]].map(x=>`<button class="chip" data-d="${x[1]}">${x[0]}</button>`).join("")}</div><input id="ld" type="date" min="${today}">
   <label class="lb" style="margin-top:8px">Stage</label><select id="lst">${C.opts("stages").map(s=>`<option value="${esc(s.id)}" ${s.id===l.stage?"selected":""}>${esc(s.label)}</option>`).join("")}</select>
   <div class="err" id="le"></div><button class="p" id="lv" style="width:100%">Save</button>`,"sm");
-  $("#cx").onclick=C.closeModal;if(pre&&call)$("#lo").value=pre;
+  $("#cx").onclick=C.closeModal;
+  if(call){const prev=(l.activities||[]).filter(a=>a.type==="Call").sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,2),twice=prev.length===2&&prev.every(a=>a.outcome==="No answer"),sel=$("#lo"),hint=document.createElement("div");sel.after(hint);
+    sel.onchange=()=>{const no=sel.value==="No answer";if(no&&!$("#ld").value){let d=C.addDays(today,1);while([5,6].includes(new Date(d+"T12:00:00").getDay()))d=C.addDays(d,1);$("#ld").value=d}
+      hint.innerHTML=no&&twice?`<div class="box" style="margin:8px 0 0;border-color:var(--wr)">No answer 3 times in a row. Try a visit or a WhatsApp message instead of another call. ${C.phoneLinks(C.keyPerson(l).phone)}</div>`:""};
+    if(pre){sel.value=pre;sel.onchange()}}
   $("#md").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{let d=C.addDays(today,+b.dataset.d);while([5,6].includes(new Date(d+"T12:00:00").getDay()))d=C.addDays(d,1);$("#ld").value=d});
   $("#lv").onclick=async()=>{const out=call?$("#lo").value:"",note=$("#ln2").value.trim().slice(0,2000),due=$("#ld").value,st=C.stage($("#lst").value),err=t=>{$("#le").textContent=t};
     if(call&&!out)return err("Choose the result.");if((!call||out==="Answered")&&!note)return err("Write what happened.");if(!due&&!(st&&st.terminal))return err("Choose the next follow-up date.");
     $("#lv").disabled=true;const by={by:C.P.id,byName:C.P.name||C.P.email,at:Date.now()},a={id:C.id(),type,date:today,outcome:out,notes:note,...by};
     const next=due&&!(st&&st.terminal==="lost")?{id:C.id(),title:$("#ls").value.trim().slice(0,200)||"Follow up",type:"Call",due,done:false,...by}:null;
-    try{await C._run(id,d=>{const tasks=(d.tasks||[]).map(t=>!t.done&&(t.id===tid||(t.due&&t.due<=today))?{...t,done:true,doneAt:Date.now(),activityId:a.id}:t);
+    try{await C._run(id,d=>{const tasks=(d.tasks||[]).map(t=>!t.done&&(t.id===tid||(t.type==="Call"&&t.due&&t.due<=today))?{...t,done:true,doneAt:Date.now(),activityId:a.id}:t);
         return{patch:{...C.applyActivity({...d,tasks},a,next,{}),lastActivityAt:C.TS()}}});
       await C.audit({action:"activity.create",recType:"leads",recId:id,section:"activity",after:{type,outcome:out,followUp:due||null},rec:l});C.toast("Saved","ok");C.closeModal();
       if(st&&st.id!==l.stage){if(st.terminal==="lost"){C.stageDialog(lead(id));$("#ns").value=st.id;$("#ns").onchange()}else if(st.terminal!=="won"||await C.confirm("Mark as Won?",l.name+" becomes a merchant.","Mark as Won"))await C.changeStage(lead(id),st.id)}}
@@ -3086,16 +2879,23 @@ const today={render(el){el.innerHTML='<div id="tg" class="box" style="cursor:poi
     b.innerHTML=`<b>My target:</b> Active ${s.active}/${s.tN} · Volume ${f(s.total)}/${f(s.tTotal)} · Mix ${f(s.mix)}/${f(s.tMix)} <span class="mu">›</span>`;b.onclick=()=>{location.hash="#/overview"}};
   C._tgDraw=line;const lim={};C.ensureMerchants(()=>{line();draw()});line();
   const draw=()=>{if(!document.body.contains(el))return;const t=C.today(),all=(C.cache.leads||[]).filter(l=>!l.archived&&C.inFollow(l)),L=all.filter(l=>l.ownerId===C.P.id);
-    const by=(a,b)=>String(a.nextFollowUp||"").localeCompare(String(b.nextFollowUp||""))||C.taskTimeKey(a).localeCompare(C.taskTimeKey(b))||C.ms(a.createdAt)-C.ms(b.createdAt);L.sort(by);
-    const G=[["Overdue",L.filter(l=>l.nextFollowUp&&l.nextFollowUp<t),"bad"],["Today",L.filter(l=>l.nextFollowUp===t),"wr"],["No next step",L.filter(l=>!l.nextFollowUp&&!term(l)),""]];
+    const mer=new Map((C.cache.merchants||[]).map(m=>[m.id,m])),label=l=>(C.stage(l.stage)||{}).label||"",vol=l=>(+l.expVpc||0)+(+l.expMix||0),waiting=l=>term(l)==="won"&&mer.has(l.id)&&!mer.get(l.id).activeDate,
+      due=L.filter(l=>l.nextFollowUp?l.nextFollowUp<=t:!term(l)||waiting(l)),date=(a,b)=>String(a.nextFollowUp||"9999").localeCompare(String(b.nextFollowUp||"9999"))||C.taskTimeKey(a).localeCompare(C.taskTimeKey(b)),
+      rank=l=>/negotiat/i.test(label(l))?0:1,closing=l=>/negotiat|proposal/i.test(label(l));
+    const G=[["Get them active",due.filter(waiting).sort((a,b)=>C.saleSum(mer.get(b.id))-C.saleSum(mer.get(a.id))||date(a,b)),"ok"],
+      ["Close to winning",due.filter(l=>!waiting(l)&&closing(l)).sort((a,b)=>rank(a)-rank(b)||vol(b)-vol(a)||date(a,b)),"wr"],
+      ["Other follow-ups",due.filter(l=>!waiting(l)&&!closing(l)).sort(date),""]];
+    const why=l=>{const late=l.nextFollowUp&&l.nextFollowUp<t?Math.round((Date.parse(t)-Date.parse(l.nextFollowUp))/864e5)+"d overdue":l.nextFollowUp?"Today"+C.todayTimeLabel(l):"No next step";
+      if(waiting(l)){const n=C.saleSum(mer.get(l.id));return(n?Math.round(Math.max(0,C.TG.activeAt-n)).toLocaleString("en-US")+" to activate":"Not selling yet")+" · steps "+C.ACTIVATION.filter(x=>(mer.get(l.id).activation||{})[x[0]]).length+"/"+C.ACTIVATION.length+" · "+late}
+      return(closing(l)?label(l)+(vol(l)?" · "+vol(l).toLocaleString("en-US"):"")+" · ":"")+late};
     const team=C.P.role==="acq"?"":C.usersInScope(C.P,C.users).filter(u=>u.role==="acq").map(u=>`<div class="li"><span style="flex:1">${esc(u.name||u.email)}</span><span class="tag">${all.filter(l=>l.ownerId===u.id&&l.nextFollowUp&&l.nextFollowUp<t).length} overdue</span></div>`).join("");
-    $("#wl",el).innerHTML=G.map(g=>g[1].length?`<h3 style="margin:16px 0 8px">${g[0]} (${g[1].length})</h3>${g[1].slice(0,lim[g[0]]||50).map(l=>{const p=C.keyPerson(l);return`<div class="box row" data-l="${esc(l.id)}" style="cursor:pointer;margin-bottom:8px"><span style="flex:1;min-width:0"><b>${esc(l.name)}</b> <span class="tag ${g[2]}">${esc(l.nextStep||g[0])}</span><div class="mu">${esc([p.name,l.lastCallOutcome,l.lastCallNote].filter(Boolean).join(" · ").slice(0,100))}</div></span><span>${C.phoneLinks(p.phone)}<button class="p" data-log="${esc(l.id)}">Log call</button></span></div>`}).join("")}${g[1].length>(lim[g[0]]||50)?`<button data-more="${g[0]}">Show more</button>`:""}`:"").join("")||`<div class="box mu">${C.cache.leads?"Nothing due today.":"Loading…"}</div>`;
+    $("#wl",el).innerHTML=G.map(g=>g[1].length?`<h3 style="margin:16px 0 8px">${g[0]} (${g[1].length})</h3>${g[1].slice(0,lim[g[0]]||50).map(l=>{const p=C.keyPerson(l);return`<div class="box row" data-l="${esc(l.id)}" style="cursor:pointer;margin-bottom:8px"><span style="flex:1;min-width:0"><b>${esc(l.name)}</b> <span class="tag ${g[2]}">${esc(why(l))}</span><div class="mu">${esc([l.nextStep,p.name,l.lastCallOutcome,l.lastCallNote].filter(Boolean).join(" · ").slice(0,100))}</div></span><span>${C.phoneLinks(p.phone)}<button class="p" data-log="${esc(l.id)}">Log call</button></span></div>`}).join("")}${g[1].length>(lim[g[0]]||50)?`<button data-more="${g[0]}">Show more</button>`:""}`:"").join("")||`<div class="box mu">${C.cache.leads?"Nothing due today.":"Loading…"}</div>`;
     const worked=new Set((C.cache.leads||[]).filter(l=>(l.activities||[]).some(a=>a.date===t&&a.by===C.P.id)).map(l=>l.id)).size;
-    $("#wl",el).insertAdjacentHTML("afterbegin",`<div class="mu" style="margin-bottom:4px">Today: ${worked} lead${worked===1?"":"s"} worked · ${G[0][1].length+G[1][1].length} left</div>`);
+    $("#wl",el).insertAdjacentHTML("afterbegin",`<div class="mu" style="margin-bottom:4px">Today: ${worked} lead${worked===1?"":"s"} worked · ${due.length} left</div>`);
     const mon=+t.slice(0,4)*12+ +t.slice(5,7)-1,idx=k=>+k.slice(0,4)*12+ +k.slice(5,7)-1,prev=Math.floor((mon-1)/12)+"-"+C.pad((mon-1)%12+1),mine=(C.cache.merchants||[]).filter(m=>m.ownerId===C.P.id&&!m.archived&&m.merchantStatus!=="churned");
-    [["Not active yet",mine.filter(m=>!m.activeDate).sort((a,b)=>C.saleSum(b)-C.saleSum(a)),m=>C.saleSum(m)>=C.TG.activeAt?"Set activation date":Math.round(C.TG.activeAt-C.saleSum(m)).toLocaleString("en-US")+" to activate"],
-     ["Sales not entered for "+prev,mine.filter(m=>!(m.sales||{})[prev]&&C.ms(m.wonAt)<Date.parse(t.slice(0,7)+"-01")&&(!m.activeDate||mon-1<=idx(m.activeDate)+C.TG.months-1)),()=>"Add sales"]].forEach(x=>{if(x[1].length)$("#wl",el).insertAdjacentHTML("beforeend",`<div class="box" style="margin-top:16px"><h3>${x[0]} (${x[1].length})</h3>${x[1].map(m=>`<div class="li" data-m="${esc(m.id)}" style="cursor:pointer"><span style="flex:1"><b>${esc(m.name)}</b></span><span class="mu">${x[2](m)}</span></div>`).join("")}</div>`)});
-    if(team)$("#wl",el).insertAdjacentHTML("beforeend",`<div class="box" style="margin-top:16px"><h3>My team</h3>${team}</div>`)};
+    [["Not active yet",mine.filter(m=>!m.activeDate&&!G[0][1].some(l=>l.id===m.id)).sort((a,b)=>C.saleSum(b)-C.saleSum(a)),m=>C.saleSum(m)>=C.TG.activeAt?"Set activation date":Math.round(C.TG.activeAt-C.saleSum(m)).toLocaleString("en-US")+" to activate"],
+     ["Sales not entered for "+prev,mine.filter(m=>!(m.sales||{})[prev]&&C.ms(m.wonAt)<Date.parse(t.slice(0,7)+"-01")&&(!m.activeDate||mon-1<=idx(m.activeDate)+C.TG.months-1)),()=>"Add sales"],["Sales dropped",mine.filter(m=>{const S=m.sales||{},k=i=>S[Math.floor(i/12)+"-"+C.pad(i%12+1)],a=k(mon-1),b=k(mon-2);return a&&b&&a.v+a.m<b.v+b.m&&(!m.activeDate||mon<=idx(m.activeDate)+C.TG.months-1)}),m=>{const S=m.sales,k=i=>S[Math.floor(i/12)+"-"+C.pad(i%12+1)],a=k(mon-1),b=k(mon-2);return Math.round((1-(a.v+a.m)/(b.v+b.m))*100)+"% lower than the month before"}]].forEach(x=>{if(x[1].length)$("#wl",el).insertAdjacentHTML("beforeend",`<div class="box" style="margin-top:16px"><h3>${x[0]} (${x[1].length})</h3>${x[1].map(m=>`<div class="li" data-m="${esc(m.id)}" style="cursor:pointer"><span style="flex:1"><b>${esc(m.name)}</b></span><span class="mu">${x[2](m)}</span></div>`).join("")}</div>`)});
+};
   el.onclick=e=>{const b=e.target.closest("[data-log]"),c=e.target.closest("[data-l]"),m=e.target.closest("[data-m]"),mo=e.target.closest("[data-more]");if(mo){lim[mo.dataset.more]=(lim[mo.dataset.more]||50)+50;return draw()}if(m)return C.merchantDetail(m.dataset.m);if(b)C.logScreen(b.dataset.log);else if(c&&!e.target.closest("a"))C.leadDetail(c.dataset.l)};
   C.ensureLeads(draw);draw()}};
 
@@ -3105,7 +2905,7 @@ const O=C._O,compose=(id,V)=>{C.pages[id]={can:()=>true,render(el){const vis=V.f
   const show=k=>{try{localStorage.setItem("crm_v_"+id,k)}catch(e){}el.querySelectorAll("[data-vt]").forEach(b=>b.classList.toggle("on",b.dataset.vt===k));const s=document.createElement("div");el.lastElementChild.replaceChildren(s);const v=vis.find(x=>x[0]===k)[2];v.render.call(v,s)};
   el.querySelectorAll("[data-vt]").forEach(b=>b.onclick=()=>show(b.dataset.vt));show(k)}}};
 const overview=C.pages.dashboard;
-compose("dashboard",[["today","Today",today],["cal","Upcoming",O.calendar],["all","All tasks",O.tasks]]);
+compose("dashboard",[["today","Today",today],["all","All tasks",O.tasks]]);
 C.pages.overview={can:()=>true,render(el){overview.render(el);const b=document.createElement("div");b.style.marginBottom="14px";el.insertBefore(b,el.querySelector("#dbody"));C.targetCard(b)}};
 compose("reports",[["reports","Reports",O.reports],["team","Team Performance",O.team],["activities","Activities",O.activities]]);
 compose("leads",[["list","List",O.leads],["board","Board",O.pipeline],["spots","Saved places",{render:el=>C.spotsPage.render(el)}],["map","Map",{render:el=>C.mapPage.render(el)}]]);
@@ -3129,7 +2929,7 @@ C.pipelineRows=leads=>(leads||[]).filter(l=>!l.archived).map(l=>{const k=C.keyPe
   cat=C.lbl("businessCategories",l.category),mcc=/restaurant|food|caf/i.test(cat)?"F&B":/fashion/i.test(cat)?"Fashion":/electronic/i.test(cat)?"Electro":/beauty/i.test(cat)?"Cosmetics":cat,
   vol=!v?"":v>=1e6?String(+(v/1e6).toFixed(2)).replace(".",",")+"M":Math.round(v/1e3)+"K";
   return[l.name||"",k.name,k.phone,mcc,l.branches===""||l.branches==null?"":+l.branches,l.sourceDetail||((l.discovery||{}).locs||[]).filter(Boolean).join("; "),stage,prob,vol,
-    l.ratesNeeded||"",l.bnplNeeded||"No",l.migsNeeded||"No",l.needsWC?"Yes":"No",(l.competitors||[]).join(", "),C.lbl("sources",l.source).toUpperCase(),
+    l.ratesNeeded||"",(l.bnplNeeded==="Yes"||(l.products||[]).some(x=>/bnpl|installment/i.test(C.lbl("payProducts",x)))?"Yes":"No"),l.migsNeeded||"No",l.needsWC?"Yes":"No",(l.competitors||[]).join(", "),C.lbl("sources",l.source).toUpperCase(),
     l.lastContactDate?new Date(l.lastContactDate+"T00:00:00Z"):"",l.ownerName||C.uname(l.ownerId),l.lastCallNote||l.lastCallOutcome||""]});
 C.pipelineBook=async rows=>{const wb=new window.ExcelJS.Workbook(),ws=wb.addWorksheet("Sheet1",{views:[{state:"frozen",xSplit:1,ySplit:1}]}),
   W=[20,20,24,13,15,22,15,14,13,16,22,18,19,16,13,13,23,70],line={style:"thin",color:{argb:"FF000000"}};
@@ -3147,7 +2947,7 @@ C.exportPipeline=async()=>{const rows=C.pipelineRows(C.cache.leads);if(!rows.len
 /* the three "needed" fields on the lead */
 const fs=C.followSummaryHtml;
 C.followSummaryHtml=r=>{const d=C.canEdit("leads",r)?"":"disabled",yn=(k,l)=>`<div><label class="lb">${l}</label><select data-k="${k}" ${d}>${["","Yes","No"].map(x=>`<option ${(r[k]||"")===x?"selected":""}>${x}</option>`).join("")}</select></div>`;
-  return fs(r)+`<div class="g2" data-pl="${esc(r.id)}" style="margin-top:10px"><div><label class="lb">Rates needed</label><input data-k="ratesNeeded" value="${esc(r.ratesNeeded||"")}" ${d}></div>${yn("bnplNeeded","BNPL needed (CF)")}${yn("migsNeeded","MIGS needed")}</div>`};
+  return fs(r)+`<div class="g2" data-pl="${esc(r.id)}" style="margin-top:10px"><div><label class="lb">Rates needed</label><input data-k="ratesNeeded" value="${esc(r.ratesNeeded||"")}" ${d}></div>${yn("migsNeeded","MIGS needed")}</div>`};
 document.addEventListener("change",async e=>{const w=e.target.closest&&e.target.closest("[data-pl]");if(!w)return;
   try{await C.db.collection(C.COL.leads).doc(w.dataset.pl).update({[e.target.dataset.k]:e.target.value.trim().slice(0,200),updatedAt:C.TS()});C.toast("Saved","ok")}catch(x){C.toast("Could not save: "+x.message,"bad")}});
 })();
@@ -3197,8 +2997,8 @@ C.sheetRow=o=>{const g=k=>String(o[k]??"").trim(),cats=C.opts("businessCategorie
     needsWC:yes("solfa needed")==="Yes",lastContactDate:C.sheetDate(o["last call"]),lastCallNote:g("feedback"),stage:st.id,status:st.status};
   if(st.terminal==="lost")lead.lostReason=(C.opts("lostReasons").find(r=>/other/i.test(r.label))||{}).id||"other";
   return{lead,won:st.terminal==="won"}};
-C.importSheet=()=>{const i=document.createElement("input");i.type="file";i.accept=".xlsx,.xls,.csv";i.onchange=async()=>{try{
-  await C._loadXlsx();const wb=XLSX.read(await i.files[0].arrayBuffer(),{type:"array",cellDates:true});
+C.importSheet=async file=>{try{
+  await C._loadXlsx();const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
   const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[low(k),v])));
   if(!rows.length||!("company name" in rows[0]))return C.toast('The first tab needs a "COMPANY NAME" column.',"bad");
   const seen=new Set((C.cache.leads||[]).map(l=>low(l.name))),good=[];rows.forEach(r=>{const x=C.sheetRow(r),n=low(x.lead.name);if(n&&!seen.has(n)){seen.add(n);good.push(x)}});
@@ -3210,8 +3010,7 @@ C.importSheet=()=>{const i=document.createElement("input");i.type="file";i.accep
         b.set(C.db.collection(C.COL.merchants).doc(x.ref.id),C.stamp({leadId:x.ref.id,name:l.name,category:l.category,size:"",branches:l.branches||0,cashier:"",paymobStatus:"Unknown",contacts:l.contacts,wonAt:at,merchantStatus:"active",handoverStatus:"under_acq"}))}});
     await b.commit()}
   await C.audit({action:"lead.import",recType:"leads",recId:"sheet",section:"import",after:{imported:good.length,won}});C.toast("Imported "+good.length+" leads","ok")}
-  catch(e){C.toast("Import stopped: "+(e.message||e)+". Run it again; saved rows are skipped.","bad")}};i.click()};
-const r=C._O.leads.render;C._O.leads.render=function(el){r.call(this,el);if(!C.can("leads","create"))return;const b=document.createElement("button");b.innerHTML=C.ico("upload")+"Import pipeline sheet";b.onclick=C.importSheet;b.style.cssText="margin:0 0 10px 8px";el.insertBefore(b,el.children[2]||null)};
+  catch(e){C.toast("Import stopped: "+(e.message||e)+". Run it again; saved rows are skipped.","bad")}};
 C.pace=(q,s,leads,today)=>{const y=+q.slice(0,4),n=+q.slice(6),end=Date.UTC(y,n*3,0),start=Date.UTC(y,(n-1)*3,1),now=Math.max(start,Date.parse(today));if(now>end)return"";
   const weeks=Math.max(1,Math.ceil((end-now+864e5)/6048e5)),months=n*3-new Date(now).getUTCMonth(),needA=Math.max(0,s.tN-s.active),needV=Math.max(0,s.tTotal-s.total),P=C.forecastDefaults(C.opts("stages",1)),
     can=(leads||[]).filter(l=>l.ownerId===C.P.id&&!l.archived&&!((C.stage(l.stage)||{}).terminal)).reduce((a,l)=>a+((+l.expVpc||0)+(+l.expMix||0))*(P[l.stage]||0)/100,0)*months,f=v=>Math.round(v).toLocaleString("en-US");
@@ -3225,7 +3024,7 @@ C.BR=cached();C.PROBS={};
 C.lb=(k,d)=>esc(((C.BR.labels||{})[k])||d);
 C.hid=k=>(C.BR.hidden||[]).includes(k);
 const NAV=[["dashboard","Workspace"],["overview","Dashboard"],["leads","Leads"],["merchants","Merchants"],["data","Data Management"],["reports","Reports"],["config","Administration"]],
- TABS=[["dashboard.today","Today"],["dashboard.cal","Upcoming"],["dashboard.all","All tasks"],["leads.list","List"],["leads.board","Board"],["leads.spots","Saved places"],["leads.map","Map"],["reports.reports","Reports"],["reports.team","Team Performance"],["reports.activities","Activities"]],
+ TABS=[["dashboard.today","Today"],["dashboard.all","All tasks"],["leads.list","List"],["leads.board","Board"],["leads.spots","Saved places"],["leads.map","Map"],["reports.reports","Reports"],["reports.team","Team Performance"],["reports.activities","Activities"]],
  LOCK=["dashboard","config","dashboard.today","leads.list"];
 C.applyBrand=()=>{const B=C.BR;let st=document.getElementById("brcss");if(!st){st=document.createElement("style");st.id="brcss";document.head.appendChild(st)}
   st.textContent=/^#[0-9a-f]{6}$/i.test(B.color||"")?`:root,:root[data-theme="dark"]{--pr:${B.color};--prs:color-mix(in srgb,${B.color} 14%,var(--sf))}`:"";
@@ -3303,6 +3102,39 @@ C.mapPage={async render(el){
     window.open("https://www.google.com/maps/dir/?api=1&destination="+P[P.length-1]+(P.length>1?"&waypoints="+encodeURIComponent(P.slice(0,-1).join("|")):""),"_blank","noopener")};
   $("#mx",el).onclick=()=>{if(!last.res.length)return C.toast("Search first.","bad");C.download("places-"+C.today()+".csv",C.csv([["Name","Industry","Phone","Address","Website","Location"],...last.res.map(x=>[x.name,x.kind,x.phone,x.addr,x.web,"https://maps.google.com/?q="+x.p[0]+","+x.p[1]])]))};
   C.ensureLeads(()=>{if(document.body.contains(el)){myLeads();show()}});myLeads();say(last.res.length?last.res.length+" places in "+last.area:"Write an area, choose industries, then Search.");show(true)}};
+})();
+
+/* ===== extras18: monthly sales sheet, activation checklist, weekly summary ===== */
+(function(){const C=window.CRM,esc=C.esc,$=C.$,mi=k=>+k.slice(0,4)*12+ +k.slice(5,7)-1,mk=i=>Math.floor(i/12)+"-"+C.pad(i%12+1),f=n=>Math.round(n||0).toLocaleString("en-US");
+C.ACTIVATION=[["docs","Documents collected"],["integration","Integration done"],["training","Merchant trained"],["firstTxn","First transaction"]];
+/* activation date comes from the month in which the sales reached the threshold */
+C.actDate=sales=>{let sum=0;for(const k of Object.keys(sales||{}).sort()){sum+=(+sales[k].v||0)+(+sales[k].m||0);if(sum>=C.TG.activeAt)return k===C.today().slice(0,7)?C.today():k+"-"+C.pad(new Date(+k.slice(0,4),+k.slice(5,7),0).getDate())}return""};
+const write=(m,patch,text)=>C.db.collection(C.COL.merchants).doc(m.id).update({...patch,updatedAt:C.TS(),timeline:firebase.firestore.FieldValue.arrayUnion({id:C.id(),at:Date.now(),type:"sales",by:C.P.id,byName:C.P.name||C.P.email,text})});
+const md=C.merchantDetail;C.merchantDetail=function(id){md.apply(this,arguments);const m=(C.cache.merchants||[]).find(x=>x.id===id),host=$("#md");if(!m||!host)return;
+  const can=m.ownerId===C.P.id&&m.handoverStatus!=="handed_over",A=m.activation||{},s=document.createElement("div");s.className="box";s.style.marginTop="14px";
+  s.innerHTML=`${m.activeDate?`<div class="mu" style="margin-bottom:8px">Sales count for your target until the end of <b>${mk(mi(m.activeDate)+C.TG.months-1)}</b></div>`:""}<h3>Activation checklist</h3>${C.ACTIVATION.map(x=>`<label class="li"><input type="checkbox" data-ac="${x[0]}" ${A[x[0]]?"checked":""} ${can?"":"disabled"} style="width:auto;min-height:0"><span>${x[1]}</span></label>`).join("")}`;
+  host.appendChild(s);s.onchange=async e=>{const k=e.target.dataset.ac;if(!k)return;m.activation={...(m.activation||{}),[k]:e.target.checked};
+    try{await write(m,{activation:m.activation},k+": "+(e.target.checked?"done":"not done"));C.toast("Saved","ok")}catch(x){C.toast("Could not save: "+x.message,"bad")}}};
+C.salesSheet=()=>{const mine=(C.cache.merchants||[]).filter(m=>m.ownerId===C.P.id&&!m.archived&&m.merchantStatus!=="churned").sort((a,b)=>String(a.name).localeCompare(b.name));
+  if(!mine.length)return C.toast("You have no merchants yet.","bad");
+  C.modal(`<div class="row"><h3>Monthly sales</h3><button class="g" id="cx">${C.ico("x")}</button></div><input type="month" id="sm" value="${C.today().slice(0,7)}" style="margin:8px 0;width:auto">
+  <div style="max-height:55vh;overflow:auto"><table><tr><th>Merchant</th><th>VPC</th><th>Mix (CF)</th></tr>${mine.map(m=>`<tr data-r="${esc(m.id)}"><td>${esc(m.name)}</td><td><input data-v inputmode="decimal"></td><td><input data-x inputmode="decimal"></td></tr>`).join("")}</table></div><button class="p" id="ss" style="width:100%;margin-top:10px">Save all</button>`,"lg");
+  $("#cx").onclick=C.closeModal;const rows=[...$("#md").querySelectorAll("[data-r]")],get=r=>mine.find(m=>m.id===r.dataset.r);
+  const fill=()=>rows.forEach(r=>{const s=(get(r).sales||{})[$("#sm").value];r.querySelector("[data-v]").value=s?s.v:"";r.querySelector("[data-x]").value=s?s.m:""});fill();$("#sm").onchange=fill;
+  $("#ss").onclick=async()=>{const mo=$("#sm").value,todo=[];if(!/^\d{4}-\d{2}$/.test(mo))return C.toast("Choose a month","bad");
+    for(const r of rows){const a=r.querySelector("[data-v]").value.trim(),b=r.querySelector("[data-x]").value.trim();if(!a&&!b)continue;const v=C.parseAmount(a)||0,x=C.parseAmount(b)||0,m=get(r),old=(m.sales||{})[mo];
+      if([C.parseAmount(a),C.parseAmount(b)].some(Number.isNaN))return C.toast("Check the numbers for "+m.name,"bad");if(old&&old.v===v&&old.m===x)continue;
+      const sales={...(m.sales||{}),[mo]:{v,m:x}},patch={sales};if(!m.activeDate&&C.actDate(sales))patch.activeDate=C.actDate(sales);todo.push([m,patch,mo+": VPC "+f(v)+", Mix "+f(x)])}
+    if(!todo.length)return C.toast("Nothing changed","bad");$("#ss").disabled=true;let n=0;
+    try{for(const t of todo){await write(...t);n++}await C.audit({action:"merchant.sales",recType:"merchants",recId:"sheet",section:"sales",after:{month:mo,merchants:n}});C.toast("Saved "+n,"ok");C.closeModal()}
+    catch(e){$("#ss").disabled=false;C.toast("Stopped after "+n+": "+(e.code==="permission-denied"?"permission denied (publish the new rules).":e.message),"bad")}}};
+const mr=C.pages.merchants.render;C.pages.merchants.render=function(el){mr.call(this,el);const b=document.createElement("button");b.className="p";b.style.marginBottom="10px";b.innerHTML=C.ico("edit")+"Monthly sales sheet";b.onclick=C.salesSheet;el.insertBefore(b,el.children[1]||null)};
+C.weekSummary=()=>{const t=C.today(),from=C.addDays(t,-6),in7=ms=>ms&&C.fmtDate(ms)>=from,L=(C.cache.leads||[]).filter(l=>l.ownerId===C.P.id&&!l.archived),M=(C.cache.merchants||[]).filter(m=>m.ownerId===C.P.id&&!m.archived),
+  A=L.flatMap(l=>l.activities||[]).filter(a=>a.date>=from&&a.date<=t),n=k=>A.filter(a=>a.type===k).length,s=C.targetStats(M,C.P.id,C.qKey(t),C.TG);
+  return[`Weekly summary (${from} to ${t}) - ${C.P.name||""}`,`Calls: ${n("Call")} | Visits: ${n("Visit")} | Meetings: ${n("Meeting")}`,`New leads: ${L.filter(l=>in7(C.ms(l.createdAt))).length} | Won: ${M.filter(m=>in7(C.ms(m.wonAt))).length} | Activated: ${M.filter(m=>m.activeDate>=from&&m.activeDate<=t).length}`,
+    `Quarter: Active ${s.active}/${s.tN} | Volume ${f(s.total)}/${f(s.tTotal)} | Mix ${f(s.mix)}/${f(s.tMix)} | Score ${s.score}%`].join("\n")};
+const ov=C.pages.overview.render;C.pages.overview.render=function(el){ov.call(this,el);C.ensureMerchants(()=>{});const b=document.createElement("button");b.innerHTML=C.ico("copy")+"Copy weekly summary";b.style.marginBottom="10px";
+  b.onclick=async()=>{const t=C.weekSummary();try{await navigator.clipboard.writeText(t);C.toast("Summary copied","ok")}catch(e){C.modal(`<h3>Weekly summary</h3><textarea rows="6">${esc(t)}</textarea>`,"sm")}};el.insertBefore(b,el.querySelector("#dbody"))};
 })();
 
 document.getElementById("ov").addEventListener("mousedown",function(e){if(e.target.id==="ov")CRM.closeModal()});
